@@ -157,6 +157,7 @@ async function init(stepsDone) {
     heli: basic(0), helipad: std(0x2c5566), sheet: std(0xfbf7f3, { side: THREE.DoubleSide }), flag: std(0x5f9c95, { side: THREE.DoubleSide }),
   };
   // Mjuka kort: en rundad ruta som tonar ut över en marginal. Mörka under hus och plattor (kontaktskugga), så att inget svävar.
+  // Samma kort, varma och additiva, är ljuset som faller på mark och väggar runt det som har ström.
   // Per kort i instansfärgen: r = hörnradie, g = styrka, b = marginal, allt i världsenheter.
   const card = (color, blending = THREE.NormalBlending) => new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending,
@@ -173,7 +174,7 @@ async function init(stepsDone) {
         #include <colorspace_fragment>
       }`,
   });
-  M.ao = card('#4c5488');
+  M.ao = card('#4c5488'); M.glow = card('#F2600C', THREE.AdditiveBlending); // glow: varmt ljus som faller på mark, plattor och väggar där batterierna driver något
   const waterT = { value: 0 }; // åns klocka, står still vid reducerad rörelse
   const C = {
     winDay: new Color('#86a6ae'), winDark: new Color('#0d2a35'), warm: new Color('#ffcf8f'),
@@ -219,7 +220,7 @@ async function init(stepsDone) {
   part('cloud', G.ico1, M.cloud, false, false, clouds); part('stone', new THREE.DodecahedronGeometry(1, 0), M.stone);
   part('disc', G.cyl, M.helipad); part('heli', G.box, M.heli, false, false); part('band', G.band, M.heli, false, false); // helikopterplattan
   part('dome', G.dome, M.clay); part('wire', G.ring, M.plinth, false); // radarkupol och stängseltråd
-  part('ao', G.plane, M.ao, false, false); // kontaktskuggor
+  part('ao', G.plane, M.ao, false, false); part('glow', G.plane, M.glow, false, false); // kontaktskuggor och batteriljus
 
   const dummy = new THREE.Object3D();
   function put(key, x, y, z, sx, sy, sz, ry = 0, owner = null, color = null) {
@@ -232,7 +233,9 @@ async function init(stepsDone) {
     P[key].items.push({ m: dummy.matrix.clone(), owner, color });
   }
   // Kontaktskugga: ett mjukt mörkt kort på marken runt ett fotavtryck (w × d, eller en cirkel med radien r). m = hur långt den når ut.
-  const shade = (x, y, z, w, d, ry, m, s = 1, r = 0, owner = null) => put3('ao', x, y, z, w + 2 * m, d + 2 * m, 1, -Math.PI / 2, 0, ry, owner, new Color(r, s, m));
+  const soft = (key, x, y, z, w, d, ry, m, s = 1, r = 0, owner = null) => put3(key, x, y, z, w + 2 * m, d + 2 * m, 1, -Math.PI / 2, 0, ry, owner, new Color(r, s, m));
+  const shade = (...a) => soft('ao', ...a), pool = (...a) => soft('glow', ...a); // pool: samma kort som ljus på marken
+  const disc = (key, x, y, z, R, m, s = 1) => soft(key, x, y, z, 2 * R, 2 * R, 0, m, s, R); // runt fotavtryck med radien R
   const anims = []; // rörliga detaljer på platserna (flagga, radar): { owner, obj, fn(t) }
   const footprints = [], lamps = [], batteries = [], litSpots = [], stageLamps = [];
   const LIFT = 0.45; // platsscenernas höjd över marken
@@ -282,13 +285,18 @@ async function init(stepsDone) {
       if (w >= 2.5 && d >= 2.5) { local('box' + t, w * 0.22, y, -d * 0.22, 0.8, 0.6, 1); local('slab' + t, w * 0.22, y + 0.6, -d * 0.22, 0.9, 0.06, 1.1); } // trapphus
     }
     if (win) windows(x, z, w, h, d, ry, win === 'B' ? 'winB' : 'winG', owner);
-    if (win === 'B') litSpots.push(new Vector3(x, h * 0.6, z));
+    if (win === 'B') { // batteridrivet hus: fönstren lyser upp marken runt huset och väggens nedre del
+      litSpots.push(new Vector3(x, h * 0.6, z));
+      pool(x, 0.27, z, w, d, ry, 4.2, 0.85, 0, owner);
+      const m = Math.min(2.4, h * 0.7);
+      for (const [fa, side] of FACES) { const a = ry + fa, half = (side ? w : d) / 2 + 0.015; put('glow', x + half * Math.sin(a), 0.26, z + half * Math.cos(a), side ? d : w, 2 * m, 1, a, owner, new Color(0, 0.75, m)); }
+    }
     footprints.push([x, z, Math.hypot(w, d) / 2]);
   }
   function battery(x, z, ry = 0, s = 1) {
     put('box', x, 0, z, 1.3 * s, 1 * s, 0.9 * s, ry);
     put('accent', x, 1 * s, z, 1.02 * s, 0.07, 0.5 * s, ry);
-    shade(x, 0.26, z, 1.3 * s, 0.9 * s, ry, 0.6);
+    shade(x, 0.26, z, 1.3 * s, 0.9 * s, ry, 0.6); disc('glow', x, 0.275, z, 0.5 * s, 3.2 * s, 0.9);
     batteries.push(new Vector3(x, 1.2 * s, z));
     footprints.push([x, z, 1 * s]);
   }
@@ -437,7 +445,7 @@ async function init(stepsDone) {
   });
   const mistMesh = strip(river, () => -17, () => 17, 1.3, 1.3, mist);
   put('pad', 0, 0, 0, 5.5, 0.12, 5.5); // torg
-  shade(0, 0.14, 0, 0, 0, 0, 1.4, 1, 4.05); // under mittbatteriets sockel
+  disc('ao', 0, 0.14, 0, 4.05, 1.4); disc('glow', 0, 0.215, 0, 4.05, 7, 0.5); // under mittbatteriets sockel, och dess sken över torget
 
   const ids = PLACES.map(p => p.id).filter(id => LAYOUT[id]);
   const roadDist = (x, z, [px, pz]) => {
@@ -636,7 +644,8 @@ async function init(stepsDone) {
     const [ox, oz] = LAYOUT[id].pos;
     // Scenen: en upphöjd skiva med mörkare kant och ljus ovansida, som en modellplatta. Allt på platsen lyfts med LIFT.
     // Under den ett bredare, lägre trappsteg, så att plattan blir en sockel med kant och inte en platt skiva.
-    put('stageEdge', ox, 0, oz, 9.95, 0.2, 9.95); shade(ox, 0.215, oz, 0, 0, 0, 3.4, 1, 9.95); shade(ox, 0.215, oz, 0, 0, 0, 0.9, 0.8, 9.25);
+    put('stageEdge', ox, 0, oz, 9.95, 0.2, 9.95); disc('ao', ox, 0.212, oz, 9.95, 2.8, 0.6); disc('ao', ox, 0.215, oz, 9.25, 0.9, 0.7);
+    disc('glow', ox, 0.22, oz, 9.95, 6, 0.34); disc('glow', ox, LIFT + 0.235, oz, 8.6, 0.4, 0.2); // scenlyktornas sken: ut över marken runt sockeln, och svagt över plattan
     put('stageEdge', ox, 0, oz, 9.25, LIFT + 0.16, 9.25); put('stage', ox, LIFT + 0.1, oz, 9.05, 0.12, 9.05);
     put('ring', ox, LIFT + 0.24, oz, 9.12, 9.12, 9.12);
     for (let a = 0; a < Math.PI * 2; a += Math.PI / 18) { // lyktring längs kanten, på batteri vid avbrott
@@ -684,7 +693,7 @@ async function init(stepsDone) {
   }
   { // vattentornet: pumparna står still, tornet räcker ungefär ett dygn
     const [x, z] = spot(22, 5.3, 2.8);
-    put('cylT', x, 0, z, 0.7, 6.6, 0.7); put('cylT', x, 6.4, z, 1.9, 2.2, 1.9); put('cylT', x, 8.6, z, 2.05, 0.2, 2.05); shade(x, 0.05, z, 0, 0, 0, 1.6, 1, 0.7);
+    put('cylT', x, 0, z, 0.7, 6.6, 0.7); put('cylT', x, 6.4, z, 1.9, 2.2, 1.9); put('cylT', x, 8.6, z, 2.05, 0.2, 2.05); disc('ao', x, 0.05, z, 0.7, 1.6);
     footprints.push([x, z, 2.8]); beacons.push({ p: new Vector3(x, 9.1, z), until: 24 });
   }
   for (let gx = -27; gx <= 27; gx += 3.7) for (let gz = -27; gz <= 27; gz += 3.7) {
@@ -1339,6 +1348,7 @@ async function init(stepsDone) {
     scene.environmentIntensity = lerp(d.env, n.env, night); renderer.toneMappingExposure = lerp(d.ex, n.ex, night);
 
     M.ao.uniforms.c.value.lerpColors(C.aoDay, C.aoNight, night); M.ao.uniforms.k.value = lerp(0.42, 0.7, night);
+    M.glow.uniforms.k.value = battK; P.glow.mesh.visible = battK > 0.01;
     M.winG.color.lerpColors(C.winDay, C.winDark, night).lerp(C.warm, gridK);
     M.winB.color.lerpColors(C.winDay, C.winDark, night).lerp(C.warm, gridK).lerp(ORANGE, battK);
     const flick = reduceMotion ? 1 : 0.75 + 0.25 * Math.sin(now * 0.013) * Math.sin(now * 0.0071);
