@@ -18,8 +18,25 @@
   canvas { display: block; touch-action: none; }
   button { font: inherit; color: inherit; cursor: pointer; }
 
-  .brand { position: fixed; top: 22px; left: 26px; font-weight: 700; letter-spacing: -.02em; font-size: 20px; }
-  .brand small { display: block; font-weight: 500; font-size: 12px; color: #3F6474; letter-spacing: 0; }
+  .top { position: fixed; z-index: 1; top: 18px; left: 22px; right: 22px; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; pointer-events: none; }
+  .top > * { pointer-events: auto; }
+  .brand { display: flex; flex-direction: column; gap: 6px; }
+  .logo { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none;
+    font-weight: 800; font-size: 20px; letter-spacing: .02em; text-transform: uppercase; }
+  .cellmark { display: inline-flex; align-items: center; }
+  .cellmark i { width: 26px; height: 15px; border: 2px solid currentColor; border-radius: 3px; background: linear-gradient(90deg, var(--glow) 0 68%, transparent 68%); }
+  .cellmark::after { content: ""; width: 3px; height: 7px; background: currentColor; border-radius: 0 2px 2px 0; }
+  .by { display: flex; align-items: center; gap: 6px; padding-left: 36px; font-size: 11px; font-weight: 500; color: #3F6474; text-decoration: none; }
+  .by svg { height: 10px; width: auto; fill: var(--ink); }
+  .menu { display: flex; gap: 2px; padding: 4px; border-radius: 999px; background: var(--glass);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 6px 24px rgba(0,0,0,.08); }
+  .menu a { color: inherit; text-decoration: none; font-size: 13px; font-weight: 500; padding: 8px 12px; border-radius: 999px; white-space: nowrap; }
+  .menu a:hover { background: rgba(0,0,0,.05); }
+  .menu a[aria-current=page] { background: var(--ink); color: #fff; }
+  .menu a:focus-visible, .menu-btn:focus-visible, .logo:focus-visible, .by:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .menu-btn { display: none; border: 0; border-radius: 999px; padding: 10px 16px; background: var(--glass);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 6px 24px rgba(0,0,0,.08);
+    font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
 
   .pins { position: fixed; inset: 0; pointer-events: none; }
   .pin { position: absolute; left: 0; top: 0; pointer-events: auto; border: 0; border-radius: 999px;
@@ -40,7 +57,7 @@
   .bar button:hover { background: rgba(0,0,0,.05); }
   .bar button[aria-pressed=true] { background: var(--ink); color: #fff; }
 
-  .card { position: fixed; top: 16px; left: 16px; bottom: 16px; width: min(420px, calc(100vw - 32px)); padding: 28px;
+  .card { position: fixed; z-index: 2; top: 16px; left: 16px; bottom: 16px; width: min(420px, calc(100vw - 32px)); padding: 28px;
     background: #fff; border-radius: 22px; box-shadow: 0 20px 60px rgba(0,0,0,.14); overflow: auto;
     transform: translateX(calc(-100% - 32px)); transition: transform .7s var(--ease); }
   body.open .card { transform: none; }
@@ -52,10 +69,21 @@
   .card .nav button { flex: 1; border: 0; border-radius: 999px; padding: 12px; background: #f1efea; font-weight: 600; }
 
   body.night { --glass: rgba(15,62,81,.75); color: #F5EAE5; }
-  body.night .brand small { color: #9ED2D3; }
+  body.night .by { color: #9ED2D3; }
+  body.night .by svg { fill: #F5EAE5; }
+  body.night .menu a:hover { background: rgba(255,255,255,.1); }
+  body.night .menu a[aria-current=page] { background: #F5EAE5; color: var(--ink); }
   body.night .card { color: var(--ink); }
 
+  @media (max-width: 1000px) {
+    .menu-btn { display: block; }
+    .nav-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+    .menu { display: none; flex-direction: column; align-items: stretch; border-radius: 18px; padding: 6px; min-width: 200px; }
+    .menu a { padding: 11px 14px; }
+    .top.menu-open .menu { display: flex; }
+  }
   @media (max-width: 760px) {
+    .logo { font-size: 16px; }
     .card { top: auto; height: 52vh; width: auto; right: 16px; transform: translateY(calc(100% + 32px)); }
     .bar input[type=range] { width: 70px; }
   }
@@ -63,7 +91,26 @@
 </style>
 </head>
 <body>
-<div class="brand">Cebon<small>Samhället</small></div>
+<header class="top" id="top">
+  <div class="brand">
+    <a class="logo" href="https://batteriberedskap.cebonsales.workers.dev/#start"><span class="cellmark" aria-hidden="true"><i></i></span>Batteriberedskap</a>
+    <a class="by" href="https://www.cebon.com/" aria-label="Ett initiativ från Cebon">Ett initiativ från
+      <svg viewBox="0 0 1279 283" aria-hidden="true"><path d="M141.6,0C62.8,0,0,61.3,0,141.3c0,80.4,62.8,141.3,141.6,141.3c50.6,0,93-24.9,115.4-63l-32.6-24.4c-18.8,29.4-46.5,47.2-82.4,47.2c-55.5,0-97.1-42.7-97.1-101.1S86.5,40.2,142,40.2c35.9,0,63.6,17.8,82.4,47.2L257,63C234.2,24.9,192.1,0,141.6,0z"/><path d="M477.6,4.6h-177V278h181.9v-39.4H343.8V152h100.8v-38.1H343.8v-70h133.8L477.6,4.6L477.6,4.6z"/><path fill-rule="evenodd" d="M699.7,77.5c0,21.1-8.2,38.9-22.8,51.4c31.8,10.4,50.6,35.6,50.6,69.6c0,46-34.3,79.6-87.3,79.6H524.7V4.6h94.2C667.9,4.6,699.7,34.8,699.7,77.5z M656.4,79.6c0-22-14.3-36.5-41.6-36.5h-47.7v73.8v18.9v18.9v84.9h69.4c30.6,0,47.3-16.6,47.3-42.3s-16.7-42.7-47.3-42.7h-41.3v-18.9v-18.9h19.7C642.2,116.8,656.4,101.5,656.4,79.6z"/><path d="M1234.3,11.2v164.4L1065.7,10.1v271.3h44.7v-164L1279,282.6V11.2H1234.3z"/><path d="M890.2,0C811.8,0,749,61.3,749,141.3s62.4,141.3,141.2,141.3c77.9,0,141.6-60.9,141.6-141.3C1031.7,61.3,968.1,0,890.2,0z M890.6,40.2c55.1,0,96.7,43.1,96.7,100.7c0,58.8-41.6,101.5-96.7,101.5c-55.9,0-96.7-42.7-96.7-101.5C793.9,82.9,834.7,40.2,890.6,40.2z"/></svg>
+    </a>
+  </div>
+  <div class="nav-wrap">
+    <button class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="menu">Meny</button>
+    <nav class="menu" id="menu" aria-label="Huvudmeny">
+      <a href="https://batteriberedskap.cebonsales.workers.dev/#privatpersoner">Privatpersoner</a>
+      <a href="https://batteriberedskap.cebonsales.workers.dev/#kommuner">Kommuner</a>
+      <a href="https://batteriberedskap.cebonsales.workers.dev/#myndigheter">Myndigheter</a>
+      <a href="https://batteriberedskap.cebonsales.workers.dev/#kunskap">Kunskapsbank</a>
+      <a href="https://batteriberedskap.cebonsales.workers.dev/#verktyg">Verktyg</a>
+      <a href="./" aria-current="page">Samhället</a>
+      <a href="https://batteriberedskap.cebonsales.workers.dev/#om">Om</a>
+    </nav>
+  </div>
+</header>
 <div class="pins" id="pins"></div>
 
 <div class="bar" role="toolbar" aria-label="Kontroller">
@@ -108,7 +155,7 @@ const ZONES = [
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Ljus per läge: varm sol + sval himmel på dagen, svalt månljus på natten. sky = golv, horisont, strax över, zenit.
 const MOOD = [
-  { sky: ['#ead9d0', '#f5eae5', '#f8ddcd', '#d5e6e6'], sun: '#ffb27f', si: 3.8, hs: '#cdd6f2', hg: '#c4b8ac', hi: 0.45, env: 0.3, ex: 1 },
+  { sky: ['#ead9d0', '#f5eae5', '#f8ddcd', '#d5e6e6'], sun: '#ffd3b0', si: 3.4, hs: '#c9d7f0', hg: '#d9cfc4', hi: 0.9, env: 0.3, ex: 1.05 },
   { sky: ['#071d27', '#0f3e51', '#0b2f3e', '#04131a'], sun: '#8fa6ff', si: 0.3, hs: '#2c3658', hg: '#030407', hi: 0.16, env: 0.03, ex: 1.55 },
 ];
 
@@ -154,7 +201,7 @@ controls.enablePan = false;
 
 const hemi = new THREE.HemisphereLight();
 const sun = new THREE.DirectionalLight();
-sun.position.set(32, 41, -54); // låg sol snett bakifrån: långa skuggor mot kameran
+sun.position.set(60, 36, -18); // låg sol från sidan: ena synliga sidan ljus, andra i sval skugga, långa skuggor
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -55, right: 55, top: 55, bottom: -55, near: 10, far: 200 });
@@ -212,6 +259,18 @@ for (const z of ZONES) {
 // Zoner
 const ringMat = mat(0xfd9215, { emissive: 0xfd9215, emissiveIntensity: 0.25, roughness: 0.4 });
 const zoneGroups = [];
+// Glöd vid hover: ett värde (amt) per zon styr ridå, ring och krusning.
+const glowT = { value: 0.4 }; // börjar en bit in så att den frysta krusningen (reducerad rörelse) syns utanför ringen
+const glowA = { value: new THREE.Color('#FD9215') }, glowB = { value: new THREE.Color('#F2600C') };
+const curtainGeo = new THREE.CylinderGeometry(9.2, 9.2, 12, 64, 1, true).translate(0, 6, 0); // växer från marken
+const rippleGeo = new THREE.RingGeometry(9.3, 9.65, 96).rotateX(-Math.PI / 2);
+const CURTAIN_VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
+const CURTAIN_FS = `uniform float t, amt; uniform vec3 a, b; varying vec2 vUv;
+  void main(){ float bands = .72 + .28 * sin((vUv.y * 3. - t * .45) * 6.2832);
+    gl_FragColor = vec4(mix(a, b, vUv.y), pow(1. - vUv.y, 1.3) * bands * amt * .6);
+    #include <colorspace_fragment>
+  }`;
+const glows = [];
 const BUILD = {
   militarbas(g) {
     for (const [x, z] of [[-3, -2], [3, -2]]) {
@@ -242,9 +301,18 @@ const BUILD = {
 ZONES.forEach((z, i) => {
   const g = new THREE.Group(); g.position.set(z.pos[0], 0, z.pos[1]); g.userData.zone = i;
   add(g, new THREE.CylinderGeometry(9, 9, 0.2, 64), 0xefe9df, 0, 0.1, 0);
-  const ring = add(g, new THREE.TorusGeometry(9.2, 0.14, 8, 96), ringMat, 0, 0.22, 0); ring.rotation.x = Math.PI / 2;
+  const ring = add(g, new THREE.TorusGeometry(9.2, 0.14, 8, 96), ringMat.clone(), 0, 0.22, 0); ring.rotation.x = Math.PI / 2;
   BUILD[z.id](g);
   world.add(g); zoneGroups.push(g);
+  // Glödet ligger i world, inte i zongruppen, så att zoneAt inte träffar det.
+  const curtain = new THREE.Mesh(curtainGeo, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    uniforms: { t: glowT, amt: { value: 0 }, a: glowA, b: glowB }, vertexShader: CURTAIN_VS, fragmentShader: CURTAIN_FS,
+  }));
+  const ripple = new THREE.Mesh(rippleGeo, new THREE.MeshBasicMaterial({ color: 0xfd9215, transparent: true, depthWrite: false, toneMapped: false }));
+  curtain.position.set(z.pos[0], 0.2, z.pos[1]); ripple.position.set(z.pos[0], 0.25, z.pos[1]);
+  world.add(curtain, ripple);
+  glows.push({ amt: 0, ring: ring.material, curtain, ripple });
 });
 
 // Träd utanför zoner och vägar (fast slump så att det ser likadant ut varje gång)
@@ -262,29 +330,46 @@ const pinsEl = document.getElementById('pins');
 const pins = ZONES.map((z, i) => {
   const b = document.createElement('button'); b.className = 'pin'; b.textContent = z.name;
   b.onclick = () => (location.hash = '#/omrade/' + z.id);
+  // Samma glöd för pekare och tangentbord (men inte för fokus som kommer från ett klick).
+  b.onpointerenter = () => (hovered = i);
+  b.onpointerleave = b.onblur = () => { if (hovered === i) hovered = -1; };
+  b.onfocus = () => { if (b.matches(':focus-visible')) hovered = i; };
   pinsEl.append(b); return b;
 });
 const tmp = new THREE.Vector3();
+let hovered = -1;
 
 // ---------- Kamera-flygning ----------
-let fly = null;
-function flyTo(pos, target) {
+// Fast längd, sfäriska koordinater runt målet och en liten dipp: kameran cirklar in och går aldrig över toppen.
+let fly = null, lastTouch = 0;
+const sph = new THREE.Spherical();
+function flyTo(pos, target, ms) {
   if (reduceMotion) { camera.position.copy(pos); controls.target.copy(target); fly = null; return; }
-  fly = { pos: pos.clone(), target: target.clone() };
+  controls.enableDamping = false; controls.update(); controls.enableDamping = true; // nollar kvarvarande fart från en dragning
+  const a = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
+  const b = new THREE.Spherical().setFromVector3(pos.clone().sub(target));
+  b.theta = a.theta + THREE.MathUtils.euclideanModulo(b.theta - a.theta + Math.PI, Math.PI * 2) - Math.PI; // kortaste vägen runt
+  fly = { t0: performance.now(), ms, a, b, from: controls.target.clone(), to: target.clone() };
 }
-controls.addEventListener('start', () => (fly = null));
+controls.addEventListener('start', () => { fly = null; lastTouch = performance.now(); });
+controls.addEventListener('end', () => (lastTouch = performance.now()));
 
 function zoneView(i) {
-  const [x, z] = ZONES[i].pos;
+  const [x, z] = ZONES[i].pos, r = 9;
   const center = new THREE.Vector3(x, 2, z);
-  const out = new THREE.Vector3(x, 0, z).normalize();
-  const pos = center.clone().add(out.multiplyScalar(26)).add(new THREE.Vector3(0, 22, 0));
-  // Flytta målet åt vänster så att zonen hamnar till höger om kortet (desktop).
-  const fwd = center.clone().sub(pos).normalize();
+  const out = new THREE.Vector3(x, 0, z).normalize(), side = new THREE.Vector3(-out.z, 0, out.x);
+  // Trekvartsvy, längre bort på smala skärmar så att zonen får plats i bredd.
+  const view = out.multiplyScalar(r * 3.6).add(side.multiplyScalar(r * 1.2)).setY(r * 2.2 + 8).multiplyScalar(fit());
+  // Flytta kamera och mål tillsammans så att zonen hamnar mitt i den fria ytan bredvid kortet.
+  const card = $('card'), dist = view.length();
+  const wpp = 2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / innerHeight; // världsenheter per pixel
+  const fwd = view.clone().negate().normalize();
   const right = new THREE.Vector3().crossVectors(fwd, camera.up).normalize();
-  // Desktop: zonen till höger om kortet. Mobil: zonen ovanför bottenkortet.
-  const off = innerWidth > 760 ? right.multiplyScalar(-7) : new THREE.Vector3(fwd.x, 0, fwd.z).normalize().multiplyScalar(-10);
-  return { pos: pos.add(off), target: center.add(off) };
+  const off = innerWidth > 760
+    ? right.multiplyScalar(-(16 + card.offsetWidth) / 2 * wpp) // desktop: zonen till höger om kortet
+    : new THREE.Vector3().crossVectors(right, fwd).multiplyScalar(-(16 + card.offsetHeight) / 2 * wpp); // mobil: ovanför bottenkortet
+  center.add(off);
+  return { pos: center.clone().add(view), target: center };
 }
 
 // ---------- Kort och routing ----------
@@ -295,14 +380,14 @@ function open(i) {
   $('kicker').textContent = z.kicker; $('title').textContent = z.name; $('text').textContent = z.text;
   document.body.classList.add('open');
   pins.forEach((p, j) => p.classList.toggle('active', j === i));
-  const v = zoneView(i); flyTo(v.pos, v.target);
+  const v = zoneView(i); flyTo(v.pos, v.target, 1700);
   $('card').focus({ preventScroll: true });
 }
 function close() {
   if (current < 0) return;
   const was = current; current = -1;
   document.body.classList.remove('open');
-  flyTo(OVERVIEW.pos, OVERVIEW.target);
+  flyTo(OVERVIEW.pos, OVERVIEW.target, 1500);
   pins[was].focus();
 }
 function route() {
@@ -310,6 +395,11 @@ function route() {
   i >= 0 ? open(i) : close();
 }
 addEventListener('hashchange', route);
+// Meny (smala skärmar): knappen fäller ut listan.
+const setMenu = on => { $('top').classList.toggle('menu-open', on); $('menu-btn').setAttribute('aria-expanded', on); };
+$('menu-btn').onclick = () => setMenu(!$('top').classList.contains('menu-open'));
+addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
+addEventListener('pointerdown', e => { if (!$('top').contains(e.target)) setMenu(false); });
 $('close').onclick = () => (location.hash = '#/');
 $('overview').onclick = () => (location.hash = '#/');
 $('next').onclick = () => (location.hash = '#/omrade/' + ZONES[(current + 1) % ZONES.length].id);
@@ -334,14 +424,15 @@ renderer.domElement.addEventListener('pointerup', e => {
   const i = zoneAt(e); if (i >= 0) location.hash = '#/omrade/' + ZONES[i].id;
 });
 renderer.domElement.addEventListener('pointermove', e => {
-  if (e.buttons) return;
-  renderer.domElement.style.cursor = zoneAt(e) >= 0 ? 'pointer' : 'grab';
+  if (e.buttons) { hovered = -1; return; }
+  hovered = zoneAt(e);
+  renderer.domElement.style.cursor = hovered >= 0 ? 'pointer' : 'grab';
 });
+renderer.domElement.addEventListener('pointerleave', () => (hovered = -1));
 
 // ---------- Kontroller ----------
-const sph = new THREE.Spherical();
 $('turn').oninput = e => {
-  fly = null;
+  fly = null; lastTouch = performance.now();
   const off = camera.position.clone().sub(controls.target); sph.setFromVector3(off);
   sph.theta = THREE.MathUtils.degToRad(+e.target.value);
   camera.position.copy(controls.target).add(off.setFromSpherical(sph));
@@ -351,7 +442,7 @@ $('night').onclick = e => {
   night = !night; e.currentTarget.setAttribute('aria-pressed', night);
   document.body.classList.toggle('night', night);
   setMood(night);
-  ringMat.emissiveIntensity = night ? 2.2 : 0.25;
+  ringMat.emissiveIntensity = night ? 2.2 : 0.25; // bas för korset och zonringarna (hover läggs ovanpå i loopen)
 };
 
 // ---------- Loop ----------
@@ -359,12 +450,41 @@ addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
 });
+const lerp = THREE.MathUtils.lerp;
+let last = performance.now(), idleK = 0, calm = 1, ct = 9, bobPrev = 0;
 renderer.setAnimationLoop(() => {
+  const now = performance.now(), dt = Math.min((now - last) / 1000, 0.1); last = now;
   if (fly) {
-    camera.position.lerp(fly.pos, 0.055); controls.target.lerp(fly.target, 0.055);
-    if (camera.position.distanceTo(fly.pos) < 0.05) fly = null;
+    const k = Math.min(1, (now - fly.t0) / fly.ms), e = k < 0.5 ? 4 * k * k * k : 1 - (2 - 2 * k) ** 3 / 2;
+    const { a, b } = fly;
+    controls.target.lerpVectors(fly.from, fly.to, e);
+    sph.set(lerp(a.radius, b.radius, e), Math.max(0.35, lerp(a.phi, b.phi, e) - Math.sin(Math.PI * e) * 0.12), lerp(a.theta, b.theta, e));
+    camera.position.copy(controls.target).add(tmp.setFromSpherical(sph));
+    if (k === 1) fly = null;
   }
-  controls.update();
+  // Tomgång: långsam pendling runt målet och en andning upp och ner. Lugnar sig vid hover.
+  const idle = !reduceMotion && !fly && now - lastTouch > 2500;
+  idleK += ((idle ? 1 : 0) - idleK) * (idle ? 0.012 : 0.2);
+  calm += ((hovered >= 0 ? 0 : 1) - calm) * 0.05;
+  ct += dt * calm;
+  controls.autoRotate = idleK > 0.001;
+  controls.autoRotateSpeed = (current >= 0 ? 0.22 : 0.46) * Math.sin(ct * 0.09) * idleK * calm;
+  const bob = reduceMotion ? 0 : Math.sin(ct * 0.32) * (current >= 0 ? 0.2 : 0.6) * idleK;
+  if (!fly) camera.position.y += bob - bobPrev; // följs även under flygningen, så att den inte hoppar vid ankomst
+  bobPrev = bob;
+  controls.update(dt);
+  if (document.activeElement !== $('turn')) $('turn').value = THREE.MathUtils.radToDeg(controls.getAzimuthalAngle());
+  if (!reduceMotion) glowT.value += dt;
+  const rp = (glowT.value % 1.25) / 1.25;
+  glows.forEach((g, i) => {
+    g.amt += ((i === hovered ? 1 : i === current ? 0.3 : 0) - g.amt) * (1 - Math.exp(-dt * 5));
+    g.curtain.visible = g.ripple.visible = g.amt > 0.002;
+    g.curtain.material.uniforms.amt.value = g.amt;
+    g.curtain.scale.y = reduceMotion ? 1 : 0.3 + 0.7 * g.amt;
+    g.ripple.scale.setScalar(1 + 0.45 * rp);
+    g.ripple.material.opacity = (1 - rp) * g.amt;
+    g.ring.emissiveIntensity = ringMat.emissiveIntensity + g.amt * 1.5;
+  });
   ZONES.forEach((z, i) => {
     tmp.set(z.pos[0], 10, z.pos[1]).project(camera);
     const p = pins[i];
