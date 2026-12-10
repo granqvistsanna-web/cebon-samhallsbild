@@ -77,7 +77,7 @@
   .bar input[type=range]::-moz-range-track { height: 1px; background: currentColor; }
   .bar input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -7px; border-radius: 50%; background: var(--fg); border: 2px solid #fff; }
   .bar input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--fg); border: 2px solid #fff; }
-  .bar .sep { width: 1px; height: 18px; background: var(--glass-line); }
+  :is(.bar, .clock) .sep { width: 1px; height: 18px; background: var(--glass-line); }
   .bar button { display: flex; align-items: center; gap: 8px; min-height: 36px; border: 0; background: transparent; padding: 0 14px; border-radius: 999px;
     letter-spacing: inherit; text-transform: inherit; font-weight: 500; }
   .bar button:hover { background: rgba(127,127,127,.12); }
@@ -92,13 +92,27 @@
   #sound[aria-pressed=true] .on { display: block; }
   @media (pointer: coarse) { .bar button, .bar input[type=range] { min-height: 44px; height: 44px; } .pin { min-height: 40px; } }
 
+  /* Klockan: tid sedan elen gick och hur mycket batterierna har kvar. Syns bara under strömavbrottet. */
+  .clock { position: fixed; left: 50%; bottom: calc(max(18px, env(safe-area-inset-bottom)) + 56px); transform: translate(-50%, 6px); display: flex; gap: 2px; align-items: center;
+    padding: 4px; border-radius: 999px; font: 500 11px/1 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--fg);
+    opacity: 0; visibility: hidden; transition: opacity .5s, transform .5s var(--ease), visibility .5s; }
+  body.outage .clock { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+  .clock .meter { display: flex; gap: 8px; align-items: center; padding: 0 12px 0 10px; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+  .clock .cellmark i { width: 22px; height: 12px; background: linear-gradient(90deg, var(--accent) 0 var(--c, 100%), transparent var(--c, 100%)); }
+  #meter { min-width: 4ch; }
+  .clock button { min-height: 32px; border: 0; background: transparent; padding: 0 11px; border-radius: 999px; letter-spacing: inherit; text-transform: inherit;
+    font-weight: 500; white-space: nowrap; color: var(--fg-soft); }
+  .clock button:hover { background: rgba(127,127,127,.14); color: var(--fg); }
+  .clock button[aria-pressed=true] { background: var(--accent); color: var(--ink); font-weight: 600; }
+  @media (pointer: coarse) { .clock button { min-height: 40px; } }
+  body.outage .status { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 106px); }
   .status { position: fixed; left: 50%; bottom: calc(max(18px, env(safe-area-inset-bottom)) + 58px); transform: translate(-50%, 6px); margin: 0;
     padding: 9px 16px 9px 14px; border-radius: 999px; font-size: 13px; font-weight: 500; white-space: nowrap; color: var(--fg);
     display: flex; gap: 9px; align-items: center; opacity: 0; transition: opacity .5s, transform .5s var(--ease); pointer-events: none; }
   .status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px 2px rgba(253,146,21,.6); }
   .status.show { opacity: 1; transform: translate(-50%, 0); }
   body.open .status { opacity: 0; }
-  @media (min-width: 761px) { body.open .bar { left: calc(50% + min(208px, 50vw - 16px)); } }
+  @media (min-width: 761px) { body.open :is(.bar, .clock) { left: calc(50% + min(208px, 50vw - 16px)); } }
   .status:empty { display: none; }
 
   .hint { position: fixed; left: 0; top: 0; padding: 8px 14px; border-radius: 999px; font: 500 11px/1 var(--body); letter-spacing: .12em; text-transform: uppercase;
@@ -215,7 +229,8 @@
     .card.about { --pad: 20px; padding-top: 0; }
     .about .hero h2 { font-size: 26px; }
     .lead { font-size: 16px; }
-    body.open .bar, body.open .status, body.about .bar, body.about .status { opacity: 0; visibility: hidden; }
+    body.open :is(.bar, .status, .clock), body.about :is(.bar, .status, .clock) { opacity: 0; visibility: hidden; }
+    .clock { letter-spacing: .02em; font-size: 10.5px; } .clock button { padding: 0 7px; } .clock .meter { padding: 0 6px 0 8px; } .clock .sep { display: none; }
     body.open .pin, body.about .pin { opacity: 0 !important; visibility: hidden; }
     .status { white-space: normal; width: max-content; max-width: calc(100vw - 32px); text-align: left; line-height: 1.35; border-radius: 18px; }
     .bar label { padding: 0 6px 0 12px; }
@@ -224,6 +239,7 @@
     #blackout { padding: 0 12px 0 10px; }
     .pin { font-size: 11px; min-height: 30px; padding: 0 10px; }
   }
+  @media (max-width: 430px) { #meter { display: none; } }
   @media (max-width: 400px) { .bar .vrid-text, #sound .txt { display: none; } .bar { letter-spacing: .08em; } }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition-duration: .01s !important; animation: none !important; }
@@ -269,6 +285,10 @@
     <svg class="on" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h2.5L8 3v10L4.5 10H2z"/><path d="M10.5 5.5a3.5 3.5 0 010 5M12.5 3.5a6.3 6.3 0 010 9"/></svg>
     <span class="txt" aria-hidden="true">Ljud</span>
   </button>
+</div>
+<div class="clock glass" id="clock" role="group" aria-label="Tid sedan elen gick">
+  <span class="meter"><span class="sr-only">Batterierna har kvar</span><span class="cellmark" aria-hidden="true"><i id="cell"></i></span><span id="meter">100 %</span></span>
+  <span class="sep" aria-hidden="true"></span>
 </div>
 <p class="status glass" id="status" role="status"></p>
 <div class="hint" id="hint" aria-hidden="true">Dra för att utforska</div>
