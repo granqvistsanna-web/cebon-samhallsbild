@@ -114,9 +114,9 @@ async function init(stepsDone) {
 
   const hemi = new THREE.HemisphereLight();
   const sun = new THREE.DirectionalLight();
-  sun.position.set(60, 36, -18); // låg sol från sidan: ena synliga sidan ljus, andra i sval skugga, långa skuggor
+  sun.position.set(-64, 32, 30); // låg sol bakom till vänster: skuggorna faller mot betraktaren och åt höger, som i en modell
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(4096, 4096);
   Object.assign(sun.shadow.camera, { left: -85, right: 85, top: 85, bottom: -85, near: 10, far: 240 }); // täcker de närmaste kullarna
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.04;
@@ -124,7 +124,7 @@ async function init(stepsDone) {
 
   // Ljus per läge: varm sol och sval himmel på dagen, svalt månljus vid strömavbrott. sky = golv, horisont, strax över, zenit.
   const MOOD = [
-    { sky: ['#ead9d0', '#f5eae5', '#f8ddcd', '#d5e6e6'], sun: '#ffe6cc', si: 3, hs: '#9cc4ea', hg: '#e0d2c6', hi: 1, env: 0.2, ex: 1.05 },
+    { sky: ['#ead9d0', '#f5eae5', '#f8ddcd', '#d5e6e6'], sun: '#ffd8b0', si: 3.6, hs: '#a9b4e0', hg: '#e6d3c4', hi: 0.72, env: 0.12, ex: 1.08 }, // varm sol, sval lila skugga
     { sky: ['#071d27', '#0f3e51', '#0b2f3e', '#04131a'], sun: '#7fb4ea', si: 0.42, hs: '#1f4a66', hg: '#03070a', hi: 0.18, env: 0.03, ex: 1.1 },
   ].map(m => ({ ...m, sky: m.sky.map(c => new Color(c)), sun: new Color(m.sun), hs: new Color(m.hs), hg: new Color(m.hg) }));
 
@@ -169,6 +169,7 @@ async function init(stepsDone) {
   part('boxT', G.box, M.town); part('roofT', G.roof, M.roof); // stadens hus
   part('hip', G.hip, M.roofInk); part('hipT', G.hip, M.roof);
   part('door', G.plane, M.roofInk, false, false); part('plinth', G.box, M.trunk, false); // sockeln i stammarnas ton
+  part('plot', G.box, std(0xe7e5da), false); part('hedge', G.box, std(0xbed8cf)); // villatomt med häck
   part('slab', G.box, M.roofInk); part('slabT', G.box, M.roof); // platta tak: en tunn skiva i takfärgen
   part('road', G.box, M.road, false); part('pad', G.cyl, M.pad, false);
   part('ring', G.ring, M.ring, false, false); part('accent', G.box, M.accent, false, false);
@@ -200,7 +201,7 @@ async function init(stepsDone) {
   }
   // win: 'G' = elnätet (släcks vid avbrott), 'B' = batteribackup (lyser orange), null = inga fönster.
   // hip: tältak i stället för sadeltak. Under taket sticker en tunn ljus takfotslist ut, så taket får en kant och inte ser ut som en kloss.
-  function building(x, z, w, h, d, { ry = 0, roof = 0, hip = false, win = 'G', owner = null } = {}) {
+  function building(x, z, w, h, d, { ry = 0, roof = 0, hip = false, wing = false, win = 'G', owner = null } = {}) {
     const t = owner ? '' : 'T'; // platsernas hus eller stadens
     const cs = Math.cos(ry), sn = Math.sin(ry), at = (lx, lz) => [x + lx * cs + lz * sn, z - lx * sn + lz * cs]; // husets egna x/z till världen
     const local = (key, lx, y, lz, sx, sy, sz) => { const [px, pz] = at(lx, lz); put(key, px, y, pz, sx, sy, sz, ry, owner); };
@@ -209,7 +210,16 @@ async function init(stepsDone) {
     if (roof) {
       put('box' + t, x, h - 0.07, z, w + 0.42, 0.07, d + 0.38, ry, owner);
       put((hip ? 'hip' : 'roof') + t, x, h, z, w + 0.35, roof, d + 0.3, ry, owner);
-      if (w >= 2 && h < 3) local('box' + t, w * 0.2, h, d * 0.22, 0.26, roof + 0.3, 0.26); // skorsten genom ena takfallet
+      if (w >= 2 && h < 3) { // villa: skorsten och tomt
+        local('box' + t, w * 0.2, h, d * 0.22, 0.26, roof + 0.3, 0.26); // skorsten genom ena takfallet
+        // Tomten i en ljust grönaktig papperston, med häck eller låg vit staket runt baksida och sidor. Framsidan mot torget står öppen.
+        // wing: tomten breddas så vinkelflygeln (som läggs på +x) får plats. Höjden skiftar en aning så grannars tomter inte flimrar där de möts.
+        const x0 = -w / 2 - 0.45, x1 = w / 2 + 0.45 + (wing ? 1.9 : 0), z0 = -d / 2 - 0.7, z1 = d / 2 + 0.45, cx = (x0 + x1) / 2, n = Math.abs(Math.sin(x * 12.9 + z * 78.2) * 43758) % 1;
+        local('plot', cx, 0.005 + n * 0.015, (z0 + z1) / 2, x1 - x0, 0.02, z1 - z0);
+        const [k, th, hh] = n < 0.6 ? ['hedge', 0.28, 0.38] : ['box' + t, 0.05, 0.28];
+        local(k, cx, 0, z1 - th / 2, x1 - x0, hh, th);
+        local(k, x0 + th / 2, 0, (z0 + z1) / 2, th, hh, z1 - z0); local(k, x1 - th / 2, 0, (z0 + z1) / 2, th, hh, z1 - z0);
+      }
     } else {
       put('slab' + t, x, h, z, w + 0.2, 0.12, d + 0.2, ry, owner);
       const W = w + 0.2, D = d + 0.2, e = 0.1, y = h + 0.12; // låg takkant runt skivan
@@ -407,7 +417,7 @@ async function init(stepsDone) {
     const kind = rnd(), L = !big && kind < 0.33, hip = !big && kind > 0.7; // villor: var tredje får en vinkelflygel, några tältak
     if (!free(x, z, Math.hypot(w, d) / 2 + (L ? 1 : 0))) continue;
     const ry = Math.atan2(x, z) + (rnd() - 0.5) * 0.2;
-    building(x, z, w, h, d, { ry, hip, roof: big ? (rnd() < 0.5 ? 0 : 1.4) : (w + 0.35) * 0.36 }); // ~35° taklutning
+    building(x, z, w, h, d, { ry, hip, wing: L, roof: big ? (rnd() < 0.5 ? 0 : 1.4) : (w + 0.35) * 0.36 }); // ~35° taklutning
     if (L) { // flygeln står vinkelrätt mot huset, i ena bakre hörnet
       const lx = w / 2 + 0.85, lz = -d / 2 + 0.85;
       building(x + lx * Math.cos(ry) + lz * Math.sin(ry), z - lx * Math.sin(ry) + lz * Math.cos(ry), 1.7, h * 0.9, 2.1, { ry: ry + Math.PI / 2, roof: 2.05 * 0.36 });
