@@ -135,10 +135,11 @@ async function init(stepsDone) {
   const basic = c => new THREE.MeshBasicMaterial({ color: c, toneMapped: false });
   const M = {
     clay: std(0xfbf7f3), town: std(0xf1e8e2), roof: std(0x8ba3ad), roofInk: std(0x4f7483), road: std(0xd9cbc3), pad: std(0xfbf6f2),
-    ground: std(0xeee3dc), water: std(0x5a8fa1, { roughness: 0.3, metalness: 0.05 }),
+    ground: std(0xeee3dc), bank: std(0xe3d5cb), water: std(0x4f8597, { roughness: 0.3, metalness: 0.05 }),
     tree: std(0xffffff), trunk: std(0xa9998f), blob: std(0xffffff, { flatShading: true }), cloud: std(0xffffff, { flatShading: true, roughness: 1, transparent: true, depthWrite: false }),
     winG: basic(0), winB: basic(0), bulb: basic(0), accent: basic(ORANGE), ring: basic(0xffffff),
   };
+  const waterT = { value: 0 }; // åns klocka, står still vid reducerad rörelse
   const C = {
     winDay: new Color('#a3bfc4'), winDark: new Color('#0d2a35'), warm: new Color('#ffcf8f'),
     bulbDay: new Color('#ece6dc'), bulbDark: new Color('#1b3a46'), ring: new Color('#ffc480'),
@@ -244,17 +245,36 @@ async function init(stepsDone) {
   terrain.receiveShadow = true; world.add(terrain);
   // Ett band som följer marken: ån (platt, i dalen) och landsvägen över kullarna.
   function ribbon(pts, width, mat, lift) {
-    const pos = [], idx = [];
+    const pos = [], idx = [], uv = [];
+    let along = 0;
     pts.forEach((q, i) => {
+      if (i) along += q.distanceTo(pts[i - 1]);
+      uv.push(0, along, 1, along); // u tvärs över bandet, v = sträcka längs det
       const a = pts[Math.max(i - 1, 0)], b = pts[Math.min(i + 1, pts.length - 1)], L = Math.hypot(b.x - a.x, b.z - a.z), w = width(i) / 2;
       for (const side of [1, -1]) { const x = q.x - (b.z - a.z) / L * w * side, z = q.z + (b.x - a.x) / L * w * side; pos.push(x, ground(x, z) + lift, z); }
       if (i) idx.push(2 * i - 2, 2 * i, 2 * i - 1, 2 * i - 1, 2 * i, 2 * i + 1);
     });
-    const geo = new THREE.BufferGeometry().setIndex(idx).setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    const geo = new THREE.BufferGeometry().setIndex(idx).setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)).setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.computeVertexNormals();
     const mesh = new THREE.Mesh(geo, mat); mesh.receiveShadow = true; world.add(mesh);
   }
-  ribbon(river, i => 5.2 + 1.3 * Math.sin(i * 0.33), M.water, 0.06);
+  // Ån: blöt strandkant under, ljust grunt vatten längs kanterna, mörkare mitt och svaga krusningar som driver nedströms.
+  const riverW = i => 5.2 + 1.3 * Math.sin(i * 0.33);
+  ribbon(river, i => riverW(i) + 2.6, M.bank, 0.03);
+  ribbon(river, riverW, M.water, 0.06);
+  M.water.onBeforeCompile = sh => {
+    sh.uniforms.wT = waterT;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vW;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = uv;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vW;\nuniform float wT;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      float e = abs(vW.x * 2. - 1.), shore = smoothstep(.45, 1., e);
+      diffuseColor.rgb = mix(diffuseColor.rgb * .82, vec3(.56, .72, .76), shore * .8); // djup mitt, grunt vid kanten
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93, .95, .94), smoothstep(.9, 1., e) * .55); // ljus strandlinje
+      float w = sin(vW.y * .9 - wT * 1.1 + sin(vW.x * 7. + vW.y * .13) * 1.6) * sin(vW.y * .23 - wT * .4 + vW.x * 3.);
+      diffuseColor.rgb += smoothstep(.55, .95, w) * (1. - shore) * .14; // krusningar
+      `);
+  };
   put('pad', 0, 0, 0, 5.5, 0.12, 5.5); // torg
 
   const ids = PLACES.map(p => p.id).filter(id => LAYOUT[id]);
@@ -507,7 +527,7 @@ async function init(stepsDone) {
   KIND.amb = [...KIND.van, [0.5, 0.12, 0.22, 1.41, 0.1]]; // ambulansen: skåpbil med ljusramp
   for (const parts of Object.values(KIND)) for (const p of parts) p.m = new THREE.Matrix4().makeTranslation(0, p[3], p[4]).scale(new Vector3(p[0], p[1], p[2]));
   // [tur, sort, färg, start x, z, hållplatser [x, z, sekunder] …]. Starten är också stillbilden vid reducerad rörelse.
-  // Ordningen avgör vem som väjer där två vägar möts: den som står först kör först, alltså ambulansen.
+  // Når två en korsning i samma ögonblick kör den som står först här, alltså ambulansen.
   const fleet = [
     [TRIP.west, 'amb', INK, -30.5, 22, [-30.5, 22, 8]], // står bakom Sjukhus
     [TRIP.inN, 'van', SAGE[1], 3, -33.8, [3, -33.8, 6], [E.x, E.z, 8]], // levererar bakom Företag
@@ -521,7 +541,7 @@ async function init(stepsDone) {
   ].map(([path, kind, color, x, z, ...stops], i) => {
     const ends = path.getCurveLengths(), at = (x, z) => { const j = nearest(path.curves.map(c => c.v1), x, z); return j ? ends[j - 1] : 0; };
     const c = { i, path, len: path.getLength(), parts: KIND[kind], color, half: KIND[kind][2][2] / 2, stops: stops.map(([x, z, wait]) => [at(x, z), wait]),
-      s: at(x, z), v: 0, hold: 0, stuck: 0, vis: 0, pos: new Vector3(), h: new Vector3(),
+      s: at(x, z), v: 0, hold: 0, vis: 0, pos: new Vector3(), h: new Vector3(),
       a: new Vector3(), b: new Vector3(), probe: [0, 1].map(() => Object.assign(new Vector3(), { d: new Vector3() })) }; // fram- och bakaxel, och två punkter längre fram i egen fil
     aim(c, c.s);
     return c;
@@ -538,14 +558,10 @@ async function init(stepsDone) {
   veh.rotation.order = 'YXZ'; // sväng först, luta sedan i backarna
   const roadY = (x, z) => ground(x, z) + 0.12 + 0.2 * (1 - MathUtils.smoothstep(Math.hypot(x - ux * ford, z - uz * ford), 4.5, 5.5)); // brobanan ligger högre
   const side = (q, d) => { q.x -= d.z * 0.57; q.z += d.x * 0.57; }; // en halv fil åt höger: högertrafik
-  // Står o där c snart är? 2 = om en billängd, 1 = om två, 0 = fri väg. Mötande i andra filen räknas inte.
-  const hits = (c, o) => {
-    for (let k = 0; k < 2; k++) {
-      const q = c.probe[k];
-      if (q.d.dot(o.h) > -0.7 && Math.min(q.distanceTo(o.a), q.distanceTo(o.b)) < 0.9) return 2 - k;
-    }
-    return 0;
-  };
+  const flat = (p, q) => Math.hypot(p.x - q.x, p.z - q.z);
+  // De tre korsningarna (brofästet och Storgatans två ändar) släpper igenom ett fordon i taget: den som först når fram får korsningen.
+  // Överallt annars räcker det att hålla avstånd till den som kör framför. I rondellen delar de två körriktningarna aldrig körbana.
+  const junctions = [0, iA, iD].map(i => ({ p: ring[i], owner: null }));
   function drive(dt) {
     const hp = heads.geometry.attributes.position;
     let n = 0;
@@ -559,20 +575,16 @@ async function init(stepsDone) {
       }
       else if (c.goal - c.s < 0.05) { c.hold = c.wait; aim(c, c.s + 0.1); want = 0; }
       else want = Math.min(want, Math.sqrt(6 * (c.goal - c.s)));
-      // Ingen kör igenom någon annan: följ den som kör framför, stanna för den som korsar. Den som redan är i korsningen eller rondellen kör först.
-      let yielding = false;
+      // Ingen kör igenom någon annan: håll avstånd till den som kör framför, och vänta utanför en korsning som är upptagen.
       if (c.vis > 0.99) for (const o of fleet) {
-        const near = o !== c && o.vis > 0.99 && hits(c, o);
-        if (!near) continue;
-        const ahead = c.h.dot(o.h) > 0.7;
-        if (!ahead) {
-          if (hits(o, c) && c.i < o.i) continue; // båda står i vägen för varandra: den som står först i listan kör
-          yielding = true;
-          if (c.stuck > 5) continue; // ponytail: den som har väjt i fem sekunder kör ändå. Hellre en snudd än en kö som aldrig löses upp; riktig väjningsplikt om trafiken blir tätare.
-        }
-        want = Math.min(want, near === 2 ? (ahead ? o.v : 0) : ahead ? o.v + 1 : 1.5);
+        if (o === c || o.vis < 0.99 || c.h.dot(o.h) < 0.5) continue;
+        c.probe.forEach((q, k) => { if (Math.min(flat(q, o.a), flat(q, o.b)) < 1.05) want = Math.min(want, k ? o.v + 1 : o.v); });
       }
-      c.stuck = yielding ? c.stuck + dt : 0;
+      for (const j of junctions) {
+        const uses = flat(c.pos, j.p) < 2.2 || c.probe.some(q => flat(q, j.p) < 2.2);
+        if (j.owner === c && !uses) j.owner = null;
+        if (uses && (j.owner ??= c) !== c) want = 0;
+      }
       c.v += MathUtils.clamp(want - c.v, -6 * dt, 3 * dt); c.s += c.v * dt;
       // Läge och riktning ur fram- och bakaxel på banan, så rundas hörnen av sig själva.
       const at = (t, v) => c.path.getPoint(mod(c.s + t, c.len) / c.len, v);
@@ -582,7 +594,7 @@ async function init(stepsDone) {
       side(c.b, c.h); side(c.a, c.h); side(c.probe[0], c.probe[0].d); side(c.probe[1], c.probe[1].d);
       const ya = roadY(c.a.x, c.a.z), yb = roadY(c.b.x, c.b.z);
       c.pos.addVectors(c.a, c.b).multiplyScalar(0.5).setY((ya + yb) / 2);
-      c.vis = MathUtils.smoothstep(Math.hypot(c.pos.x - E.x, c.pos.z - E.z), 1, 7); // krymper bort i landsvägens ände och väntar där en stund
+      c.vis = MathUtils.smoothstep(flat(c.pos, E), 1, 7); // krymper bort i landsvägens ände och väntar där en stund
       veh.position.copy(c.pos); veh.rotation.set(-Math.atan2(ya - yb, 1.4), Math.atan2(c.h.x, c.h.z), 0); veh.scale.setScalar(c.vis); veh.updateMatrix();
       for (const p of c.parts) boxes.setMatrixAt(n++, m4.multiplyMatrices(veh.matrix, p.m));
       hp.setXYZ(c.i, c.pos.x + c.h.x * c.half, c.vis > 0.5 ? c.pos.y + 0.45 : -99, c.pos.z + c.h.z * c.half);
@@ -970,7 +982,7 @@ async function init(stepsDone) {
       const deg = Math.round(MathUtils.radToDeg(controls.getAzimuthalAngle()));
       turn.value = deg; turn.setAttribute('aria-valuetext', `${deg} grader`);
     }
-    if (!reduceMotion) { glowT.value += dt; lifeT += dt; clouds.rotation.y = lifeT * 0.02; drive(dt * (1 - 0.4 * nightK)); if (nightK < 0.5) flap(lifeT); }
+    if (!reduceMotion) { glowT.value += dt; waterT.value += dt; lifeT += dt; clouds.rotation.y = lifeT * 0.02; drive(dt * (1 - 0.4 * nightK)); if (nightK < 0.5) flap(lifeT); }
     updateMood(now, dt);
 
     const rp = (glowT.value % 1.25) / 1.25, hold = battK * 0.3;
