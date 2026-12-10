@@ -138,12 +138,14 @@ async function init(stepsDone) {
     ground: std(0xeee3dc), bank: std(0xe3d5cb), water: std(0x4f8597, { roughness: 0.3, metalness: 0.05 }),
     tree: std(0xffffff), trunk: std(0xa9998f), blob: std(0xffffff, { flatShading: true }), cloud: std(0xffffff, { flatShading: true, roughness: 1, transparent: true, depthWrite: false }),
     winG: basic(0), winB: basic(0), bulb: basic(0), accent: basic(ORANGE), ring: basic(0xffffff),
+    heli: basic(0), helipad: std(0x2c5566), sheet: std(0xfbf7f3, { side: THREE.DoubleSide }), flag: std(0x5f9c95, { side: THREE.DoubleSide }),
   };
   const waterT = { value: 0 }; // åns klocka, står still vid reducerad rörelse
   const C = {
     winDay: new Color('#86a6ae'), winDark: new Color('#0d2a35'), warm: new Color('#ffcf8f'),
     bulbDay: new Color('#ece6dc'), bulbDark: new Color('#1b3a46'), ring: new Color('#ffc480'),
     cloudDay: new Color('#ffffff'), cloudNight: new Color('#3d5e6b'),
+    heliDay: new Color('#f5eae5'), heliDark: new Color('#3d5e6b'),
   };
 
   // ---------- Byggklossar: allt samlas per sort och ritas som InstancedMesh ----------
@@ -160,6 +162,8 @@ async function init(stepsDone) {
     plane: new THREE.PlaneGeometry(1, 1),
     ball: new THREE.SphereGeometry(1, 8, 6),
     ring: new THREE.TorusGeometry(1, 0.011, 6, 96).rotateX(Math.PI / 2),
+    band: new THREE.TorusGeometry(1, 0.07, 3, 40).rotateX(Math.PI / 2), // helikopterplattans cirkel
+    dome: new THREE.SphereGeometry(1, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2), // radarkupol
   };
   const world = new THREE.Group(), clouds = new THREE.Group();
   scene.add(world, clouds);
@@ -176,6 +180,8 @@ async function init(stepsDone) {
   part('post', G.box, M.trunk); part('bulb', G.ball, M.bulb, false, false);
   part('cone', G.cone, M.tree); part('blob', G.ico, M.blob); part('trunk', G.stem, M.trunk);
   part('cloud', G.ico1, M.cloud, false, false, clouds);
+  part('disc', G.cyl, M.helipad); part('heli', G.box, M.heli, false, false); part('band', G.band, M.heli, false, false); // helikopterplattan
+  part('dome', G.dome, M.clay); part('wire', G.ring, M.trunk, false); // radarkupol och stängseltråd
 
   const dummy = new THREE.Object3D();
   function put(key, x, y, z, sx, sy, sz, ry = 0, owner = null, color = null) {
@@ -183,6 +189,11 @@ async function init(stepsDone) {
     P[key].items.push({ m: dummy.matrix.clone(), owner, color });
   }
 
+  function put3(key, x, y, z, sx, sy, sz, rx, ry, rz, owner = null, color = null) {
+    dummy.position.set(x, y, z); dummy.rotation.set(rx, ry, rz); dummy.scale.set(sx, sy, sz); dummy.updateMatrix();
+    P[key].items.push({ m: dummy.matrix.clone(), owner, color });
+  }
+  const anims = []; // rörliga detaljer på platserna (flagga, radar): { owner, obj, fn(t) }
   const footprints = [], lamps = [], batteries = [], litSpots = [];
   const FACES = [[0, false], [Math.PI / 2, true], [Math.PI, false], [-Math.PI / 2, true]];
   function windows(x, z, w, h, d, ry, key, owner) {
@@ -336,6 +347,24 @@ async function init(stepsDone) {
   const roads = [ring, [new Vector3(-sgx * SG_D, 0, -sgz * SG_D), new Vector3(sgx * SG_A, 0, sgz * SG_A)], lane];
   for (let a = 0; a < Math.PI * 2; a += Math.PI / 4) lamp(Math.cos(a) * 4.8, Math.sin(a) * 4.8); // torget är rondellens mitt
 
+  // ---------- Rörliga detaljer: flaggan vajar, radarn snurrar (står still vid reducerad rörelse) ----------
+  const Y = 0.22; // platsplattans ovansida
+  function flag(x, y, z, owner) {
+    const geo = new THREE.PlaneGeometry(1.3, 0.8, 6, 1).translate(0.69, -0.4, 0), pos = geo.attributes.position, x0 = Float32Array.from({ length: pos.count }, (_, i) => pos.getX(i));
+    const m = new THREE.Mesh(geo, M.flag); m.position.set(x, y, z); m.castShadow = true; world.add(m);
+    anims.push({ owner, obj: m, fn: t => {
+      for (let i = 0; i < pos.count; i++) pos.setZ(i, Math.sin(x0[i] * 4 - t * 3) * 0.1 * x0[i]);
+      pos.needsUpdate = true; m.rotation.y = Math.sin(t * 0.4) * 0.3;
+    } });
+  }
+  function radar(x, y, z, owner) {
+    const g = new THREE.Group(); g.position.set(x, y, z); world.add(g);
+    const foot = new THREE.Mesh(G.box, M.roofInk); foot.scale.set(0.22, 0.5, 0.22);
+    const dish = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 0.8, 8, 1, true, -0.55, 1.1).translate(0, 0.85, -2), M.sheet);
+    for (const o of [foot, dish]) { o.castShadow = o.receiveShadow = true; g.add(o); }
+    anims.push({ owner, obj: g, fn: t => (g.rotation.y = t * 0.7) });
+  }
+
   // ---------- De fem platserna: bara byggnaderna som berättelsen nämner har batteri (B) ----------
   const BUILD = {
     bostader(b) { // den förberedda villan och flerfamiljshuset har batteri, grannarna inte
@@ -345,17 +374,59 @@ async function init(stepsDone) {
       b.bld(-1.6, 5.4, 2.6, 2.1, 3.4, { ry: 3, roof: 0.95 });
       b.bld(3.8, 6.4, 2.4, 2, 3.2, { ry: 3.2, roof: 0.9 });
       b.bld(0, -6.4, 2.4, 2, 3, { ry: 0, roof: 0.9, hip: true });
+      // Flerfamiljshuset får balkonger mot gården och uteplatser med häck, så det ser bott i ut
+      const rail = new Color('#c8ddd4'), hedge = new Color('#acccc2');
+      for (let f = 1; f < 4; f++) {
+        const y = f * 1.65 - 0.06;
+        for (const z of [-1.05, 2.25]) { b.put('slab', 4.6, y, z, 0.62, 0.1, 2.5); b.put('box', 4.88, y + 0.1, z, 0.06, 0.48, 2.5, 0, rail); }
+        b.put('slab', 2.6, y, 4.22, 2.5, 0.1, 0.62); b.put('box', 2.6, y + 0.1, 4.5, 2.5, 0.48, 0.06, 0, rail);
+      }
+      for (const z of [-1.05, 2.25]) b.put('box', 5.25, Y, z, 0.32, 0.4, 2.4, 0, hedge);
+      // Lekplats mot ån bakom häcken: sandlåda och gungställning med två gungor
+      b.put('box', 6.8, Y, 0.7, 2.4, 0.03, 4.2, 0, new Color('#eadccd'));
+      b.put('box', 6.6, Y, -0.65, 1.1, 0.16, 1.0); b.put('box', 6.6, Y, -0.65, 0.9, 0.18, 0.8, 0, new Color('#e3cfb4'));
+      for (const z of [0.55, 2.55]) for (const s of [1, -1]) b.put3('slab', 7 + 0.36 * s, Y, z, 0.07, 1.55, 0.07, 0, 0, 0.235 * s);
+      b.put('slab', 7, Y + 1.46, 1.55, 0.08, 0.08, 2.1);
+      for (const z of [1.1, 2]) {
+        for (const d of [-0.13, 0.13]) b.put('post', 7, Y + 0.45, z + d, 0.02, 1.02, 0.02);
+        b.put('box', 7, Y + 0.42, z, 0.2, 0.05, 0.38, 0, rail);
+      }
     },
     skola(b) { // huvudbyggnaden blir trygghetspunkt, idrottshallen får vänta
       b.bld(-1, -3, 9, 3.2, 3.2, { win: 'B' }); b.put('roof', -1, 3.2, -3, 3.6, 1.4, 9.4, Math.PI / 2);
       b.bld(-4.4, 2.2, 3.4, 3.6, 5, { win: 'G' });
-      b.put('road', 2.6, 0, 3, 6, 0.06, 5);
+      b.put('road', 2.6, Y, 3, 6, 0.03, 5); // skolgården
       b.battery(4.9, -3.2, Math.PI / 2);
+      // Fotbollsplan på gården: mittlinje, två mål och ett lågt staket med öppning mot skolan
+      b.put('box', 2.6, Y + 0.03, 3, 0.07, 0.012, 4.4); b.put('wire', 2.6, Y + 0.03, 3, 0.75, 1, 0.75);
+      const net = new Color('#d3e4dc');
+      for (const [x, dir] of [[0.15, 1], [5.05, -1]]) {
+        for (const z of [2.3, 3.7]) { b.put('box', x, Y, z, 0.08, 0.72, 0.08); b.put('box', x - dir * 0.25, Y, z, 0.5, 0.05, 0.05); }
+        b.put('box', x, Y + 0.68, 3, 0.08, 0.08, 1.48); b.put3('box', x - dir * 0.5, Y, 3, 0.04, 0.8, 1.4, 0, 0, -dir * 0.6, net); // nätet
+      }
+      for (let x = -0.5; x <= 5.75; x += 1.04) for (const z of [0.4, 5.6]) if (z > 1 || x > 1.5) b.put('post', x, Y, z, 0.06, 0.62, 0.06);
+      for (let z = 0.4; z <= 5.65; z += 1.04) for (const x of [-0.5, 5.7]) b.put('post', x, Y, z, 0.06, 0.62, 0.06);
+      b.put('post', 3.6, Y + 0.56, 0.4, 4.2, 0.05, 0.05); b.put('post', 2.6, Y + 0.56, 5.6, 6.2, 0.05, 0.05);
+      for (const x of [-0.5, 5.7]) b.put('post', x, Y + 0.56, 3, 0.05, 0.05, 5.2);
+      // Cykelställ längs skolhuset och en flaggstång vid grinden
+      b.put('post', 1.6, Y + 0.02, -0.55, 2.2, 0.04, 0.04);
+      for (let x = 0.7; x <= 2.5; x += 0.45) { b.put('post', x, Y, -0.55, 0.04, 0.42, 0.04); b.put('post', x, Y + 0.4, -0.55, 0.04, 0.04, 0.4); }
+      b.put('box', -1.4, Y, 6.5, 0.5, 0.15, 0.5); b.put('post', -1.4, Y, 6.5, 0.08, 5, 0.08); b.put('bulb', -1.4, Y + 5.02, 6.5, 0.09, 0.09, 0.09);
+      b.flag(-1.4, Y + 4.95, 6.5);
     },
     sjukhus(b) { // hela sjukhuset är skyddat
       b.bld(0, 0, 10, 4, 3.4, { win: 'B' }); b.bld(0, 0, 3.4, 8.4, 9.6, { win: 'B' });
-      b.put('pad', 0, 8.52, 0, 1.4, 0.06, 1.4); // ovanpå takskivan
-      b.put('accent', 0, 8.58, 0, 1.5, 0.04, 0.4); b.put('accent', 0, 8.58, 0, 0.4, 0.04, 1.5);
+      // Helikopterplattan på taket: mörk skiva, vit ring och H och kantljus. Lyser orange när batterierna tar över.
+      b.put('disc', 0, 8.52, 0, 1.5, 0.07, 1.5); b.put('band', 0, 8.6, 0, 1.18, 0.25, 1.18);
+      b.put('heli', -0.32, 8.59, 0, 0.16, 0.02, 0.95); b.put('heli', 0.32, 8.59, 0, 0.16, 0.02, 0.95); b.put('heli', 0, 8.59, 0, 0.5, 0.02, 0.15);
+      for (let a = 0; a < Math.PI * 2; a += Math.PI / 4) b.put('heli', Math.cos(a) * 1.42, 8.59, Math.sin(a) * 1.42, 0.1, 0.07, 0.1);
+      b.lit(0, 8.8, 0);
+      // Ambulansintag: skärmtak på pelare med en skylt med kors, och en uppmålad uppställningsplats
+      b.put('slab', -3.3, 1.5, 2.55, 2.4, 0.14, 1.7);
+      for (const x of [-4.35, -2.25]) b.put('box', x, Y, 3.25, 0.14, 1.3, 0.14);
+      b.put('box', -3.3, 1.64, 3.32, 0.72, 0.72, 0.06);
+      b.put('accent', -3.3, 1.76, 3.36, 0.14, 0.48, 0.02); b.put('accent', -3.3, 1.93, 3.36, 0.48, 0.14, 0.02);
+      b.put('road', -3.3, Y, 4.1, 1.7, 0.02, 3.2); b.put('door', -3.3, 0.8, 1.76, 1.2, 1.15, 1);
       b.battery(5.6, 3.6, 0, 1.15); b.battery(-5.6, 3.6, 0, 1.15);
       b.bld(5.4, -3.6, 2.2, 1.4, 1.4, { win: null }); // reservaggregat
     },
@@ -367,11 +438,16 @@ async function init(stepsDone) {
       b.battery(0.4, -0.2, Math.PI / 2, 1.5);
     },
     militarbas(b) { // ledningscentralen har batteri, hangarerna inga fönster
-      b.put('hangar', -3, 0, -2.2, 6, 2.4, 2.4); b.put('hangar', 3, 0, -2.2, 6, 2.4, 2.4);
+      const camo = new Color('#b9c9c0'); // dämpad grågrön på hangarerna
+      b.put('hangar', -3, 0, -2.2, 6, 2.4, 2.4, 0, camo); b.put('hangar', 3, 0, -2.2, 6, 2.4, 2.4, 0, camo);
+      b.put('door', -6.02, 1.07, -2.2, 2.8, 1.7, 1, -Math.PI / 2); b.put('door', 6.02, 1.07, -2.2, 2.8, 1.7, 1, Math.PI / 2);
       b.bld(-1, 4.4, 6.4, 2.6, 2.6, { win: 'B' });
       b.battery(3.8, 4.4, 0, 1.25);
-      b.put('post', -6, 0, 2.5, 0.35, 7, 0.35); b.put('box', -6, 7, 2.5, 1.6, 0.25, 1.6); // mast
+      b.put('post', -6, 0, 2.5, 0.35, 7, 0.35); b.put('box', -6, 7, 2.5, 1.6, 0.25, 1.6); // mast med roterande radar
+      b.radar(-6, 7.25, 2.5);
+      b.put('box', -5.5, Y, 4.1, 1.7, 0.5, 1.7); b.put('dome', -5.5, Y + 0.5, 4.1, 1.15, 1.3, 1.15); // radarkupol
       for (let a = 0; a < Math.PI * 2; a += Math.PI / 22) b.put('post', Math.cos(a) * 8.3, 0, Math.sin(a) * 8.3, 0.1, 0.9, 0.1);
+      for (const y of [0.48, 0.82]) b.put('wire', 0, y, 0, 8.3, 4, 8.3); // stängseltråd
     },
   };
   const zones = ids.map(id => {
@@ -381,7 +457,11 @@ async function init(stepsDone) {
     BUILD[id]({
       bld: (x, z, w, h, d, o) => building(ox + x, oz + z, w, h, d, { ...o, owner: id }),
       battery: (x, z, ry, s) => battery(ox + x, oz + z, ry, s),
-      put: (key, x, y, z, sx, sy, sz, ry = 0) => put(key, ox + x, y, oz + z, sx, sy, sz, ry, id),
+      put: (key, x, y, z, sx, sy, sz, ry = 0, color = null) => put(key, ox + x, y, oz + z, sx, sy, sz, ry, id, color),
+      put3: (key, x, y, z, sx, sy, sz, rx, ry, rz, color = null) => put3(key, ox + x, y, oz + z, sx, sy, sz, rx, ry, rz, id, color),
+      lit: (x, y, z) => litSpots.push(new Vector3(ox + x, y, oz + z)),
+      flag: (x, y, z) => flag(ox + x, y, oz + z, id),
+      radar: (x, y, z) => radar(ox + x, y, oz + z, id),
     });
     footprints.push([ox, oz, 9.5]);
     const hit = new THREE.Mesh(new THREE.CylinderGeometry(9.2, 9.2, 14, 16).translate(0, 7, 0));
@@ -463,6 +543,7 @@ async function init(stepsDone) {
       p.items.forEach((it, i) => it.owner === id && p.mesh.setMatrixAt(i, zero));
       p.mesh.instanceMatrix.needsUpdate = true;
     }
+    anims.forEach(a => a.owner === id && (a.obj.visible = false));
   }
 
   // ---------- Ljusglorior (i stället för bloom): en mjuk prick per lampa ----------
@@ -639,7 +720,7 @@ async function init(stepsDone) {
     wings.instanceMatrix.needsUpdate = true;
   }
   let lifeT = 0;
-  drive(0); flap(0);
+  drive(0); flap(0); anims.forEach(a => a.fn(0));
   // Puls från varje batterienhet
   const pulses = new THREE.InstancedMesh(new THREE.RingGeometry(0.86, 1, 48).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ color: ORANGE, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), batteries.length);
@@ -912,6 +993,7 @@ async function init(stepsDone) {
     M.winG.color.lerpColors(C.winDay, C.winDark, nightK).lerp(C.warm, gridK);
     M.winB.color.lerpColors(C.winDay, C.winDark, nightK).lerp(C.warm, gridK).lerp(ORANGE, battK);
     M.bulb.color.lerpColors(C.bulbDay, C.bulbDark, nightK).lerp(C.warm, gridK);
+    M.heli.color.lerpColors(C.heliDay, C.heliDark, nightK).lerp(ORANGE, battK);
     M.cloud.color.lerpColors(C.cloudDay, C.cloudNight, nightK); M.cloud.opacity = 1 - nightK; clouds.visible = nightK < 0.99;
     gridHalos.material.opacity = gridK * 0.8; gridHalos.visible = gridK > 0.01;
     const breathe = reduceMotion ? 1 : 0.85 + 0.15 * Math.sin(now / 1000 * 2.2);
@@ -1007,7 +1089,7 @@ async function init(stepsDone) {
       const deg = Math.round(MathUtils.radToDeg(controls.getAzimuthalAngle()));
       turn.value = deg; turn.setAttribute('aria-valuetext', `${deg} grader`);
     }
-    if (!reduceMotion) { glowT.value += dt; waterT.value += dt; lifeT += dt; clouds.rotation.y = lifeT * 0.02; drive(dt * (1 - 0.4 * nightK)); if (nightK < 0.5) flap(lifeT); }
+    if (!reduceMotion) { glowT.value += dt; waterT.value += dt; lifeT += dt; clouds.rotation.y = lifeT * 0.02; drive(dt * (1 - 0.4 * nightK)); if (nightK < 0.5) flap(lifeT); anims.forEach(a => a.fn(lifeT)); }
     updateMood(now, dt);
 
     const rp = (glowT.value % 1.25) / 1.25, hold = battK * 0.3;
