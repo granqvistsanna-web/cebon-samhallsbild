@@ -86,7 +86,7 @@ async function init(stepsDone) {
   renderer.setSize(innerWidth, innerHeight);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.toneMapping = THREE.AgXToneMapping;
+  renderer.toneMapping = THREE.NeutralToneMapping; // AgX gör den vita leran grå
   renderer.domElement.setAttribute('aria-hidden', 'true');
   document.body.prepend(renderer.domElement);
 
