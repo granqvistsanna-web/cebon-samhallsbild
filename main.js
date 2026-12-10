@@ -1271,14 +1271,14 @@ async function init(stepsDone) {
   const GAP = 10; // sekunder innan sjukhusets aggregat är igång
   let mom = { id: null, t0: 0, gen: false, n: 0, shown: '' };
   // Aggregatet på basen finns bara i jämförelsen.
-  const genSet = new THREE.Group(), genAt = at('militarbas', 6, LIFT + 0.22, 1.4);
+  const genSet = new THREE.Group(), genAt = at('militarbas', -4.6, LIFT + 0.22, -5.2); // på sidan kameran ser, framför hangaren
   const gm = (geo, mat, sx, sy, sz, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.scale.set(sx, sy, sz); m.position.set(x, y, z); m.castShadow = true; genSet.add(m); };
   gm(G.box, M.town, 1.8, 0.95, 1.05, 0, 0, 0); gm(G.box, M.roof, 1.9, 0.08, 1.15, 0, 0.95, 0); gm(G.box, M.trunk, 0.5, 0.5, 0.02, -0.4, 0.25, 0.53);
   gm(G.cyl, M.trunk, 0.09, 0.75, 0.09, 0.6, 1, -0.25);
   genSet.position.copy(genAt); genSet.visible = false; scene.add(genSet);
   const stacks = { sjukhus: at('sjukhus', -6.9, LIFT + 2.2, -1.9), militarbas: genAt.clone().add(new Vector3(0.6, 1.8, -0.25)) };
   // Rök: en pool av puffar som stiger, växer och krymper bort.
-  const PUFFS = 40, puffs = new THREE.InstancedMesh(G.ico, std(0xc5ced2, { flatShading: true }), PUFFS);
+  const PUFFS = 40, puffs = new THREE.InstancedMesh(G.ico, new THREE.MeshBasicMaterial({ color: 0x9fb0b7, transparent: true, opacity: 0.75, depthWrite: false }), PUFFS); // oupplyst ljusgrå, syns mot natten
   const puff = Array.from({ length: PUFFS }, () => ({ age: 9, from: new Vector3(), dx: 0, dz: 0 }));
   puffs.frustumCulled = false; scene.add(puffs);
   let puffAcc = 0;
