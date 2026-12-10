@@ -92,6 +92,19 @@ async function init(stepsDone) {
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0, 165, 470); // börjar bakom staden, så staden förblir skarp och kullarna löses upp i dis
+  // Avstånd i toner: vanlig dimma ger alla kullar samma ton. Här lättar diset på krönen, så varje ås tecknar sig mot dalen bakom,
+  // och det färgas på vägen ut: svalare på dagen, mörkare silhuetter på natten, innan allt löses upp i himlens färg vid horisonten.
+  // Gäller alla material med dimma, därför i three.js egna shader-bitar. Höjden över havet räknas ur kamerans matris.
+  const SC = THREE.ShaderChunk;
+  SC.fog_pars_vertex += '\n#ifdef USE_FOG\n varying float vFogY;\n#endif';
+  SC.fog_pars_fragment += '\n#ifdef USE_FOG\n varying float vFogY;\n#endif';
+  SC.fog_vertex += '\n#ifdef USE_FOG\n vFogY = dot(viewMatrix[1].xyz, mvPosition.xyz) + cameraPosition.y;\n#endif';
+  SC.fog_fragment = `#ifdef USE_FOG
+    float fogFactor = pow(smoothstep(fogNear, fogFar, vFogDepth), mix(1., 2.2, smoothstep(2., 26., vFogY)));
+    float fogNight = 1. - smoothstep(.02, .5, fogColor.g);
+    vec3 fogMid = fogColor * mix(vec3(.84, .96, 1.12), vec3(.42, .5, .58), fogNight);
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(fogMid, fogColor, fogFactor * fogFactor), fogFactor);
+  #endif`;
   scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 
   // Himmel: fyra färger efter höjd, följer kameran, ingen tonmappning så att färgerna matchar sidan.
@@ -979,7 +992,7 @@ async function init(stepsDone) {
     overview.target.set(0, a >= 1 ? 9 : 2, 0);
     overview.pos.setFromSphericalCoords(ovDist, a >= 1 ? 1.17 : 0.98, Math.PI / 4).add(overview.target);
     controls.maxDistance = ovDist * 1.5;
-    scene.fog.near = ovDist * 1.1; scene.fog.far = ovDist * 2.4; camera.far = ovDist * 6;
+    scene.fog.near = ovDist * 1.1; scene.fog.far = ovDist * 3.2; camera.far = ovDist * 6;
     camera.updateProjectionMatrix();
     renderer.setSize(innerWidth, innerHeight);
   }
