@@ -1246,7 +1246,7 @@ async function init(stepsDone) {
     M.heli.color.lerpColors(C.heliDay, C.heliDark, night).lerp(ORANGE, battK);
     M.cloud.color.lerpColors(C.cloudDay, C.cloudNight, night); M.cloud.opacity = 1 - night; clouds.visible = night < 0.99;
     chargeRings.visible = battK > 0.01; chargeMat.uniforms.level.value = charge; chargeMat.uniforms.a.value = battK * 0.9;
-    const blink = (now % 1600) < 750 ? 1 : 0.08;
+    const blink = reduceMotion ? 1 : 0.2 + 0.8 * Math.sin(now / 2600 * Math.PI) ** 4; // hinderljusen glöder upp och ner, ingen hård blinkning
     beaconHalos.forEach((h, i) => { h.material.opacity = (blackout && hrs >= beacons[i].until ? 0 : blink) * (0.35 + 0.65 * night); h.visible = h.material.opacity > 0.01; });
     const sc = signalHalos.geometry.attributes.color;
     signals.forEach((_, i) => sc.setXYZ(i, ...SIG[((now / 1000 + i * 2.7) % 9) < 5 ? 0 : 1].toArray()));
@@ -1260,13 +1260,13 @@ async function init(stepsDone) {
     hubHalo.material.opacity = battK * breathe * 0.7; hubHalo.visible = battK > 0.01;
     pulses.visible = battK > 0.01 && !reduceMotion;
     if (pulses.visible) {
-      const ph = Math.min(1, (now / 1000 % 8) / 3.2); // en ring på 3,2 s, sedan vila tills nästa (8 s)
+      const ph = Math.min(1, (now / 1000 % 12) / 5.5), out = 1 - (1 - ph) ** 3; // en ring på 5,5 s som saktar in, sedan vila tills nästa (12 s)
       batteries.forEach((b, i) => {
-        dummy.position.set(b.x, 0.3 + (b.base || 0), b.z); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1 + ph * 5); dummy.updateMatrix();
+        dummy.position.set(b.x, 0.3 + (b.base || 0), b.z); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1 + out * 4); dummy.updateMatrix();
         pulses.setMatrixAt(i, dummy.matrix);
       });
       pulses.instanceMatrix.needsUpdate = true;
-      pulses.material.opacity = (1 - ph) ** 2 * battK * 0.45;
+      pulses.material.opacity = Math.sin(Math.PI * Math.min(1, ph * 1.6)) ** 2 * (1 - ph) * battK * 0.32; // tonar in och ut, aldrig ett ryck
     }
   }
 
@@ -1481,7 +1481,7 @@ async function init(stepsDone) {
     if (!reduceMotion) { glowT.value += dt; waterT.value += dt; lifeT += dt; clouds.rotation.y = lifeT * 0.02; drive(dt * (1 - 0.4 * nightK)); if (nightK < 0.5) flap(lifeT); anims.forEach(a => a.fn(lifeT)); }
     updateMood(now, dt); updateMoment(now, dt);
 
-    const rp = Math.min(1, (glowT.value % 5) / 2.6), hold = battK * 0.3;
+    const rp = Math.min(1, (glowT.value % 7) / 4), hold = battK * 0.3;
     glows.forEach((g, i) => {
       g.amt += ((i === hovered ? 1 : i === current ? 0.3 : hold) - g.amt) * (1 - Math.exp(-dt * 5));
       g.curtain.visible = g.ripple.visible = g.amt > 0.002;
