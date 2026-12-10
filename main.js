@@ -91,7 +91,7 @@ async function init(stepsDone) {
   document.body.prepend(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0, 165, 470); // börjar bakom ön, så ön förblir skarp
+  scene.fog = new THREE.Fog(0, 165, 470); // börjar bakom staden, så staden förblir skarp och kullarna löses upp i dis
   scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 
   // Himmel: fyra färger efter höjd, följer kameran, ingen tonmappning så att färgerna matchar sidan.
@@ -117,7 +117,7 @@ async function init(stepsDone) {
   sun.position.set(60, 36, -18); // låg sol från sidan: ena synliga sidan ljus, andra i sval skugga, långa skuggor
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -52, right: 52, top: 52, bottom: -52, near: 10, far: 200 });
+  Object.assign(sun.shadow.camera, { left: -85, right: 85, top: 85, bottom: -85, near: 10, far: 240 }); // täcker de närmaste kullarna
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.04;
   scene.add(hemi, sun);
@@ -134,7 +134,7 @@ async function init(stepsDone) {
   const basic = c => new THREE.MeshBasicMaterial({ color: c, toneMapped: false });
   const M = {
     clay: std(0xf6f2ec), roof: std(0xe0d8cc), road: std(0xe3dace), pad: std(0xf6f1ea),
-    ground: std(0xefe8de), edge: std(0xd9cdbd), water: std(0xa8cdd2, { roughness: 0.3, metalness: 0.05 }),
+    ground: std(0xefe8de), water: std(0xa8cdd2, { roughness: 0.3, metalness: 0.05 }),
     tree: std(0xffffff), trunk: std(0xcbbfae), blob: std(0xffffff, { flatShading: true }), cloud: std(0xffffff, { flatShading: true, roughness: 1, transparent: true, depthWrite: false }),
     winG: basic(0), winB: basic(0), bulb: basic(0), accent: basic(ORANGE), ring: basic(0xffffff),
   };
@@ -152,7 +152,7 @@ async function init(stepsDone) {
     roof: new THREE.ExtrudeGeometry(new THREE.Shape([new V2(-0.5, 0), new V2(0.5, 0), new V2(0, 1)]), { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5),
     hangar: new THREE.CylinderGeometry(1, 1, 1, 18, 1, false, 0, Math.PI).rotateZ(Math.PI / 2), // halvcylinder längs x
     cyl: new THREE.CylinderGeometry(1, 1, 1, 48).translate(0, 0.5, 0),
-    cone: new THREE.ConeGeometry(0.5, 1, 7).translate(0, 0.5, 0),
+    cone: new THREE.ConeGeometry(0.5, 1, 7).translate(0, 0.5, 0), stem: new THREE.CylinderGeometry(1, 1, 1, 6, 1, true).translate(0, 0.5, 0),
     ico: new THREE.IcosahedronGeometry(1, 0), ico1: new THREE.IcosahedronGeometry(1, 1),
     plane: new THREE.PlaneGeometry(1, 1),
     ball: new THREE.SphereGeometry(1, 8, 6),
@@ -167,7 +167,7 @@ async function init(stepsDone) {
   part('ring', G.ring, M.ring, false, false); part('accent', G.box, M.accent, false, false);
   part('winG', G.plane, M.winG, false, false); part('winB', G.plane, M.winB, false, false);
   part('post', G.box, M.trunk); part('bulb', G.ball, M.bulb, false, false);
-  part('cone', G.cone, M.tree); part('blob', G.ico, M.blob); part('trunk', G.cyl, M.trunk);
+  part('cone', G.cone, M.tree); part('blob', G.ico, M.blob); part('trunk', G.stem, M.trunk);
   part('cloud', G.ico1, M.cloud, false, false, clouds);
 
   const dummy = new THREE.Object3D();
@@ -209,12 +209,47 @@ async function init(stepsDone) {
     lamps.push(new Vector3(x, 2.45, z)); footprints.push([x, z, 0.4]);
   }
 
-  // ---------- Ön, torget, sjön, vägarna ----------
-  const ISLAND = 46, LAKE = [27, -24, 7];
-  const island = new THREE.Mesh(new THREE.CylinderGeometry(ISLAND, ISLAND - 2, 5, 128), [M.edge, M.ground, M.edge]);
-  island.position.y = -2.5; island.receiveShadow = true; world.add(island);
-  const lake = new THREE.Mesh(new THREE.CylinderGeometry(LAKE[2], LAKE[2], 0.08, 64), M.water);
-  lake.position.set(LAKE[0], 0.04, LAKE[1]); lake.receiveShadow = true; world.add(lake);
+  // ---------- Marken: platt under staden, kullar utanför, en å i en flack dal ----------
+  // ponytail: staden står på plan mark (hus, vägar och plattor räknar med y = 0). Kullar inne i staden kräver att de följer ground().
+  const TOWN = 46;
+  const curve = (pts, n) => new THREE.CatmullRomCurve3(pts.map(([x, z]) => new Vector3(x, 0, z))).getSpacedPoints(n);
+  const polyDist = (pts, x, z) => { // kortaste avståndet i planet till en linje av punkter
+    let best = Infinity;
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], dx = pts[i].x - a.x, dz = pts[i].z - a.z;
+      const t = MathUtils.clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz), 0, 1);
+      best = Math.min(best, (x - a.x - dx * t) ** 2 + (z - a.z - dz * t) ** 2);
+    }
+    return Math.sqrt(best);
+  };
+  // Ån: från kullarna längst bort, runt bostäderna och ut förbi förgrunden.
+  const river = curve([[170, -340], [120, -230], [76, -150], [56, -90], [42, -50], [35, -22], [38, 2], [33, 25], [15, 44], [-12, 56], [-45, 72], [-95, 112], [-170, 200], [-260, 330]], 200);
+  function ground(x, z) {
+    const r = Math.hypot(x, z);
+    if (r <= TOWN) return 0;
+    const roll = 0.5 + 0.25 * (Math.sin(x * 0.021 + 1.3) * Math.cos(z * 0.017 - 0.4) + Math.sin(x * 0.043 - z * 0.037 + 2)); // 0–1: långa åsar
+    const knoll = 0.5 + 0.5 * Math.sin(x * 0.11 + z * 0.07) * Math.sin(z * 0.13 - x * 0.05); // 0–1: små kullar närmast staden
+    const valley = MathUtils.smoothstep(polyDist(river, x, z), 8, 46); // marken ligger kvar på noll längs ån
+    return valley * (MathUtils.smoothstep(r, TOWN, TOWN + 70) * (3 + 26 * roll) + MathUtils.smoothstep(r, TOWN, TOWN + 14) * 2.2 * knoll);
+  }
+  const land = new THREE.PlaneGeometry(1500, 1500, 200, 200).rotateX(-Math.PI / 2); // räcker förbi diset på alla skärmar
+  for (let i = 0, lp = land.attributes.position; i < lp.count; i++) lp.setY(i, ground(lp.getX(i), lp.getZ(i)));
+  land.computeVertexNormals();
+  const terrain = new THREE.Mesh(land, M.ground);
+  terrain.receiveShadow = true; world.add(terrain);
+  // Ett band som följer marken: ån (platt, i dalen) och landsvägen över kullarna.
+  function ribbon(pts, width, mat, lift) {
+    const pos = [], idx = [];
+    pts.forEach((q, i) => {
+      const a = pts[Math.max(i - 1, 0)], b = pts[Math.min(i + 1, pts.length - 1)], L = Math.hypot(b.x - a.x, b.z - a.z), w = width(i) / 2;
+      for (const side of [1, -1]) { const x = q.x - (b.z - a.z) / L * w * side, z = q.z + (b.x - a.x) / L * w * side; pos.push(x, ground(x, z) + lift, z); }
+      if (i) idx.push(2 * i - 2, 2 * i, 2 * i - 1, 2 * i - 1, 2 * i, 2 * i + 1);
+    });
+    const geo = new THREE.BufferGeometry().setIndex(idx).setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.computeVertexNormals();
+    const mesh = new THREE.Mesh(geo, mat); mesh.receiveShadow = true; world.add(mesh);
+  }
+  ribbon(river, i => 5.2 + 1.3 * Math.sin(i * 0.33), M.water, 0.06);
   put('pad', 0, 0, 0, 5.5, 0.12, 5.5); // torg
 
   const ids = PLACES.map(p => p.id).filter(id => LAYOUT[id]);
@@ -222,9 +257,9 @@ async function init(stepsDone) {
     const L = Math.hypot(px, pz), t = (x * px + z * pz) / L;
     return t > 0 && t < L ? Math.abs(x * pz - z * px) / L : Infinity;
   };
-  function free(x, z, r) {
+  function free(x, z, r, maxR = TOWN - 3) {
     const d = Math.hypot(x, z);
-    if (d > ISLAND - 3 - r || d < 6.2 + r || Math.hypot(x - LAKE[0], z - LAKE[1]) < LAKE[2] + 0.8 + r) return false;
+    if (d > maxR - r || d < 6.2 + r || polyDist(river, x, z) < 4.5 + r || polyDist(lane, x, z) < 1.4 + r) return false;
     for (const id of ids) {
       const p = LAYOUT[id].pos;
       if (Math.hypot(p[0] - x, p[1] - z) < 10 + r || roadDist(x, z, p) < 1.5 + r) return false;
@@ -238,6 +273,16 @@ async function init(stepsDone) {
     let side = 1;
     for (let s = 7.5; s < L - 10.5; s += 4.5, side = -side) lamp(dx * s - dz * 1.75 * side, dz * s + dx * 1.75 * side);
   }
+  // Bostädernas väg fortsätter över ån på en bro och ut bland kullarna.
+  const [bx, bz] = LAYOUT.bostader.pos, bL = Math.hypot(bx, bz), ux = bx / bL, uz = bz / bL, bry = Math.atan2(bx, bz);
+  const ford = river.reduce((m, q) => { const t = q.x * ux + q.z * uz, d = Math.abs(q.x * uz - q.z * ux); return t > bL && d < m.d ? { d, t } : m; }, { d: Infinity, t: bL + 16 }).t;
+  const s0 = bL + 8.6, s1 = ford + 6;
+  put('road', ux * (s0 + s1) / 2, 0, uz * (s0 + s1) / 2, 2.2, 0.1, s1 - s0, bry);
+  put('road', ux * ford, 0.1, uz * ford, 3, 0.2, 9, bry); // brobanan
+  for (const side of [1, -1]) put('box', ux * ford - uz * 1.42 * side, 0.3, uz * ford + ux * 1.42 * side, 0.16, 0.5, 9, bry); // räcken
+  for (let s = s0; s <= s1; s += 2) footprints.push([ux * s, uz * s, 1.7]);
+  const lane = curve([[s1, 0], [62, 5], [88, -7], [125, 9], [175, -6], [245, 12], [340, 0]].map(([s, w]) => [ux * s - uz * w, uz * s + ux * w]), 90);
+  ribbon(lane, () => 2.2, M.road, 0.12);
   for (let a = 0; a < Math.PI * 2; a += Math.PI / 4) {
     const x = Math.cos(a) * 6, z = Math.sin(a) * 6;
     if (ids.every(id => roadDist(x, z, LAYOUT[id].pos) > 2)) lamp(x, z);
@@ -315,22 +360,33 @@ async function init(stepsDone) {
     building(x, z, w, h, d, { ry: Math.atan2(x, z) + (rnd() - 0.5) * 0.2, roof: big && rnd() < 0.5 ? 0 : 1.4 });
   }
 
-  // Träd utanför byggnader, vägar och sjön (fast slump: samma varje gång)
+  // Träd (fast slump: samma varje gång). Fem sorter av samma tre former, många små och några stora.
+  // Luft runt staden: några få träd mellan husen och glest närmast utanför. Dungarna tätnar först en bit ut på kullarna.
   const SAGE = [new Color('#ffffff'), new Color('#eef1e8'), new Color('#dfe6d6'), new Color('#e6ebdf')];
-  for (let n = 0; n < 420; n++) {
-    const a = rnd() * Math.PI * 2, r = 7 + Math.sqrt(rnd()) * 37, x = Math.cos(a) * r, z = Math.sin(a) * r, s = 0.7 + rnd() * 0.6;
-    if (!free(x, z, 1.1 * s)) continue;
-    const col = SAGE[Math.floor(rnd() * SAGE.length)];
-    put('trunk', x, 0, z, 0.16 * s, 1 * s, 0.16 * s);
-    if (rnd() < 0.7) put('cone', x, 0.8 * s, z, 2.2 * s, 3 * s, 2.2 * s, rnd() * 6, null, col);
-    else put('blob', x, 1.9 * s, z, 1.2 * s, 1.3 * s, 1.2 * s, rnd() * 6, null, col);
-    footprints.push([x, z, 0.9 * s]);
+  function tree(x, z, s) {
+    const y = ground(x, z) - 0.1, col = SAGE[Math.floor(rnd() * SAGE.length)], kind = rnd(), ry = rnd() * 6;
+    const cone = (y0, w, h) => put('cone', x, y + y0 * s, z, w * s, h * s, w * s, ry, null, col);
+    const blob = (dx, y0, dz, w) => put('blob', x + (dx * Math.cos(ry) + dz * Math.sin(ry)) * s, y + y0 * s, z + (dz * Math.cos(ry) - dx * Math.sin(ry)) * s, w * s, w * 1.08 * s, w * s, ry, null, col);
+    put('trunk', x, y, z, 0.16 * s, 1 * s, 0.16 * s);
+    if (kind < 0.3) cone(0.8, 2.2, 3); // gran
+    else if (kind < 0.55) { cone(0.7, 2.4, 1.7); cone(1.6, 1.9, 1.6); cone(2.5, 1.3, 1.5); } // gran i tre våningar
+    else if (kind < 0.75) blob(0, 1.9, 0, 1.2); // lövträd
+    else if (kind < 0.9) { blob(-0.5, 1.6, 0.2, 0.9); blob(0.5, 1.8, -0.2, 1); blob(0, 2.5, 0.3, 0.8); } // yvigt lövträd
+    else cone(0.6, 1.1, 4.8); // smal och hög
   }
-  // Moln: klungor av tillplattade klot runt ön, på plats redan från första bilden.
-  for (let c = 0; c < 7; c++) {
-    const a = (c + rnd() * 0.5) / 7 * Math.PI * 2, r = 56 + rnd() * 22, y = -6 + rnd() * 16, x = Math.cos(a) * r, z = Math.sin(a) * r;
+  for (let n = 0; n < 3000; n++) {
+    const inTown = n < 200, a = rnd() * Math.PI * 2, r = inTown ? 7 + Math.sqrt(rnd()) * 37 : TOWN - 4 + 300 * rnd() ** 1.7;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r, s = 0.55 + 1.25 * rnd() ** 2.2;
+    const grove = Math.sin(x * 0.08 + 1) * Math.sin(z * 0.07 + 2) + 0.6 * Math.sin((x - z) * 0.035); // gläntor där värdet är lågt
+    if (grove < (inTown ? 0.1 : lerp(0.5, -0.05, MathUtils.smoothstep(r, TOWN, TOWN + 45))) || !free(x, z, 1.1 * s, inTown ? undefined : 400)) continue;
+    tree(x, z, s);
+    if (r < TOWN) footprints.push([x, z, 0.9 * s]);
+  }
+  // Moln: klungor av tillplattade klot över kullarna, på plats redan från första bilden.
+  for (let c = 0; c < 9; c++) {
+    const a = (c + rnd() * 0.5) / 9 * Math.PI * 2, r = 120 + rnd() * 160, y = 36 + rnd() * 20, x = Math.cos(a) * r, z = Math.sin(a) * r;
     for (let k = 0; k < 4; k++) {
-      const s = 1.8 + rnd() * 1.6, u = rnd() * 2 - 1, w = (k - 1.5) * 2.4; // längs ett band som tangerar ön
+      const s = 4 + rnd() * 4, u = (rnd() * 2 - 1) * 2, w = (k - 1.5) * 5.5; // längs ett band runt staden
       put('cloud', x + u * Math.cos(a) - w * Math.sin(a), y + rnd() * 1.4 * 0.6, z + u * Math.sin(a) + w * Math.cos(a), s, s * 0.6, s, rnd() * 6);
     }
   }
@@ -512,10 +568,12 @@ async function init(stepsDone) {
     camera.fov = a >= 1 ? 32 : Math.min(56, 32 + (1 - a) * 44);
     camera.aspect = a; camera.updateProjectionMatrix();
     const tv = Math.tan(MathUtils.degToRad(camera.fov / 2));
-    ovDist = Math.max(34 / tv, 50 / (tv * a));
-    overview.pos.setFromSphericalCoords(ovDist, a >= 1 ? 1.0 : 0.82, Math.PI / 4); // brantare på stående skärm: ön blir högre
+    ovDist = Math.max(35 / tv, 37 / (tv * a));
+    // Lågt, så att kullarna och diset fyller bilden ovanför staden. Målet ligger över marken, så staden hamnar i bildens nedre del.
+    overview.target.set(0, a >= 1 ? 9 : 2, 0);
+    overview.pos.setFromSphericalCoords(ovDist, a >= 1 ? 1.17 : 0.98, Math.PI / 4).add(overview.target);
     controls.maxDistance = ovDist * 1.5;
-    scene.fog.near = ovDist * 1.4; scene.fog.far = ovDist * 4; camera.far = ovDist * 6;
+    scene.fog.near = ovDist * 1.1; scene.fog.far = ovDist * 2.4; camera.far = ovDist * 6;
     camera.updateProjectionMatrix();
     renderer.setSize(innerWidth, innerHeight);
   }

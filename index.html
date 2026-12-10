@@ -25,6 +25,10 @@
   body.night { --glass: rgba(10,40,53,.7); --glass-line: rgba(245,234,229,.14); --fg: var(--paper); --fg-soft: var(--band-muted); background: var(--ink); }
   canvas { display: block; position: fixed; inset: 0; touch-action: none; cursor: grab; }
   canvas:active { cursor: grabbing; }
+  /* Oskarp horisont: en suddig remsa överst som tonar ut nedåt. ponytail: suddar efter plats på skärmen, inte efter avstånd; byt mot skärpedjup i 3D om det syns. */
+  .soft { position: fixed; inset: 0 0 auto; height: 34vh; pointer-events: none; backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+    mask-image: linear-gradient(#000 30%, transparent); -webkit-mask-image: linear-gradient(#000 30%, transparent); transition: opacity .6s; }
+  body.open .soft, body.fallback .soft { opacity: 0; }
   button { font: inherit; color: inherit; cursor: pointer; }
   a { color: inherit; }
   :focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
@@ -228,6 +232,7 @@
 <script type="module" src="./main.js"></script>
 </head>
 <body class="intro">
+<div class="soft" aria-hidden="true"></div>
 <header class="top" id="top">
   <div class="brand">
     <a class="logo" href="https://batteriberedskap.cebonsales.workers.dev/#start" target="_top"><span class="cellmark" aria-hidden="true"><i></i></span>Batteriberedskap</a>
