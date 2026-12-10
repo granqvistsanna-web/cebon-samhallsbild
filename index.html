@@ -25,6 +25,9 @@
   body.night { --glass: rgba(10,40,53,.7); --glass-line: rgba(245,234,229,.14); --fg: var(--paper); --fg-soft: var(--band-muted); background: var(--ink); }
   canvas { display: block; position: fixed; inset: 0; touch-action: none; cursor: grab; }
   canvas:active { cursor: grabbing; }
+  /* Tryckkänsla: knappar ger efter lite. scale i stället för transform, så att knappar som flyttas med transform inte hoppar. */
+  :is(.top, .bar, .clock, .card) :is(button, a):active { scale: .97; transition: scale .08s; }
+  @media (prefers-reduced-motion: reduce) { :is(.top, .bar, .clock, .card) :is(button, a):active { scale: none; } }
   /* Oskarp horisont: en suddig remsa överst som tonar ut nedåt. ponytail: suddar efter plats på skärmen, inte efter avstånd; byt mot skärpedjup i 3D om det syns. */
   /* Tre lager som syskon (backdrop-filter kan inte staplas i varandra): ju högre upp, desto suddigare, som tilt-shift i en modell. */
   .soft { position: fixed; inset: 0 0 auto; height: 44vh; pointer-events: none; backdrop-filter: blur(var(--b)); -webkit-backdrop-filter: blur(var(--b));
@@ -92,7 +95,7 @@
 
   /* Avbrottspanelen: ett instrument för tiden sedan elen gick. Höger kant på datorn, i himlen under sidhuvudet på mobilen.
      Berättelsen står i panelen; #status finns kvar för skärmläsare men syns inte under avbrottet. */
-  .clock { position: fixed; z-index: 1; right: 22px; top: calc(50% + 12px); width: 236px; padding: 18px 18px 16px; border-radius: 20px; color: var(--fg);
+  .clock { position: fixed; z-index: 1; right: 18px; top: calc(50% + 12px); width: 236px; padding: 18px 18px 16px; border-radius: 20px; color: var(--fg);
     opacity: 0; visibility: hidden; transform: translate(18px, -50%);
     transition: opacity .5s, transform .8s var(--ease), visibility 0s .5s, color .6s; }
   body.outage .clock { opacity: 1; visibility: visible; transform: translate(0, -50%); transition: opacity .5s .15s, transform .8s .15s var(--ease), color .6s; }
