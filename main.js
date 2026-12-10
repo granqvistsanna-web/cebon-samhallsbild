@@ -382,6 +382,37 @@ async function init(stepsDone) {
       diffuseColor.rgb += smoothstep(.55, .95, w) * (1. - shore) * .14; // krusningar
       `);
   };
+  // Shader-tillägg för standardmaterialen. key håller isär programmen (three känner annars bara igen funktionens text).
+  const tweak = (mat, key, f) => {
+    const prev = mat.onBeforeCompile, pk = mat.customProgramCacheKey();
+    mat.onBeforeCompile = sh => { prev.call(mat, sh); f(sh); };
+    mat.customProgramCacheKey = () => pk + key;
+  };
+  const withWorld = sh => { // vW = läget i världen, för effekter som ligger fast i landskapet
+    if (sh.vertexShader.includes('varying vec3 vW;')) return;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+      vec4 wP = vec4(transformed, 1.);
+      #ifdef USE_INSTANCING
+        wP = instanceMatrix * wP;
+      #endif
+      vW = (modelMatrix * wP).xyz;`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;');
+  };
+  // Molnskuggor: stora mjuka fläckar som driver över kullarna på dagen. Staden lämnas ljus. Avstängt vid reducerad rörelse och på natten.
+  const cloudT = { value: 0 }, cloudK = { value: 0 };
+  for (const m of [M.ground, M.bank, M.road, M.kerb, M.tree, M.blob]) tweak(m, 'cloud', sh => {
+    withWorld(sh); sh.uniforms.cloudT = cloudT; sh.uniforms.cloudK = cloudK;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      uniform float cloudT, cloudK;
+      float cHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float cNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+        return mix(mix(cHash(i), cHash(i + vec2(1., 0.)), f.x), mix(cHash(i + vec2(0., 1.)), cHash(i + vec2(1.)), f.x), f.y); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      vec2 cP = (vW.xz + cloudT * vec2(2.2, .8)) * .011;
+      float cS = smoothstep(.5, .78, cNoise(cP) * .7 + cNoise(cP * 2.3 + 7.) * .3) * smoothstep(42., 80., length(vW.xz));
+      diffuseColor.rgb *= mix(vec3(1.), vec3(.8, .82, .93), cS * cloudK);`);
+  });
   put('pad', 0, 0, 0, 5.5, 0.12, 5.5); // torg
   shade(0, 0.14, 0, 0, 0, 0, 1.4, 1, 4.05); // under mittbatteriets sockel
 
@@ -1293,6 +1324,7 @@ async function init(stepsDone) {
     M.siteBulb.color.lerpColors(C.bulbDay, C.bulbDark, night).lerp(C.warm, gridK).lerp(ORANGE, battK); // scenlyktorna går på batteri
     stageHalos.material.color.copy(C.warm).lerp(ORANGE, battK); stageHalos.material.opacity = Math.max(gridK, battK * night) * 0.7; stageHalos.visible = stageHalos.material.opacity > 0.01;
     M.heli.color.lerpColors(C.heliDay, C.heliDark, night).lerp(ORANGE, battK);
+    cloudT.value = lifeT; cloudK.value = reduceMotion ? 0 : 1 - night;
     M.cloud.color.lerpColors(C.cloudDay, C.cloudNight, night); M.cloud.opacity = 1 - night; clouds.visible = night < 0.99;
     chargeRings.visible = battK > 0.01; chargeMat.uniforms.level.value = charge; chargeMat.uniforms.a.value = battK * 0.9;
     const blink = reduceMotion ? 1 : 0.2 + 0.8 * Math.sin(now / 2600 * Math.PI) ** 4; // hinderljusen glöder upp och ner, ingen hård blinkning
