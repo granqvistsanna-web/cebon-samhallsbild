@@ -1,6 +1,6 @@
 // Samhället – Cebon. Scen, kontroller, routing och gränssnitt.
 // Innehållet (texterna) ligger i content.js. Här ligger bara 3D och beteende.
-import { SITE, PLACES, IMAGE, STEPS } from './content.js';
+import { SITE, PLACES, IMAGE } from './content.js';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -1093,9 +1093,8 @@ async function init(stepsDone) {
   }
 
   // ---------- Strömavbrott ----------
-  // Skymning med varma fönster och gatlampor → nätet flimrar och faller ("thunk") → mörker. Avbrottet börjar utan batterier;
-  // växeln i panelen slår på dem, och då slår de till i orange med en våg. Tid och steg står kvar, så man jämför samma ögonblick.
-  let blackout = false, dropped = true, seqT0 = 0, announced = true, flashT = -1e9, batt = false, ready = false, wasOn = false;
+  // Skymning med varma fönster och gatlampor → nätet flimrar och faller ("thunk") → mörker → batterierna slår till i orange med en våg.
+  let blackout = false, dropped = true, seqT0 = 0, announced = true, flashT = -1e9;
   let nightK = 0, battK = 0, flash = 0;
   const status = $('status');
   let statusTimer = 0;
@@ -1104,7 +1103,15 @@ async function init(stepsDone) {
     status.textContent = text; status.classList.toggle('show', !!text);
     if (ms) statusTimer = setTimeout(() => status.classList.remove('show'), ms);
   }
-  // Tiden sedan elen gick: spelas upp steg för steg, eller välj ett steg själv. Stegen och texterna står i content.js.
+  // Tiden sedan elen gick: spelas upp steg för steg, eller välj ett steg själv. Avbrottet börjar kl. 17 en vinterkväll.
+  const STEPS = [
+    [0, 'Nu', 'Elnätet är nere. Batterierna håller igång det viktigaste.'],
+    [0.25, '15 min', 'Trafikljusen är släckta. Butiken vid torget tar inte kort och kylen blir varm.'],
+    [3, '3 tim', 'Mobilmasten har tömt sin reserv och telefonerna tystnar. Radion på skolan hörs.'],
+    [24, '1 dygn', 'Vattentornet är tomt. Trygghetspunkten på skolan har lyst hela natten.'],
+    [72, '3 dygn', 'Solen laddar batterierna på dagen. Det viktigaste är fortfarande igång.'],
+    [168, '7 dygn', 'En vecka utan el. Batterierna räcker, för de driver bara det viktigaste.'],
+  ];
   // ponytail: grov laddmodell (vinter, små solpaneler, bara det viktigaste igång): kvar ungefär hälften efter en vecka. Byt mot Cebons siffror om de finns.
   const dayAt = h => { const t = (17 + h) % 24; return MathUtils.smoothstep(t, 7.5, 9.5) * (1 - MathUtils.smoothstep(t, 14, 16)); };
   const CHARGE = [1];
@@ -1121,25 +1128,8 @@ async function init(stepsDone) {
     step = i;
     stepBtns.forEach((b, j) => { b.setAttribute('aria-pressed', j === i); b.classList.toggle('past', j < i); });
     $('steps').style.setProperty('--p', i / (STEPS.length - 1));
-    if (announced) narrate(STEPS[i][batt ? 2 : 3]);
-    showLamps();
+    if (announced) narrate(STEPS[i][2]);
   }
-  // Ljus, samband och information. Med batterier håller alla tre (masten är nere, men radion och skolans samband går).
-  // Utan batterier är ljuset borta direkt, och mobilen fungerar bara tills masten har tömt sin reserv efter 3 tim.
-  const needs = [...$('lamps').children];
-  needs.forEach(li => li.append(Object.assign(document.createElement('span'), { className: 'sr-only' })));
-  function showLamps() {
-    const up = STEPS[step][0] < 3;
-    [batt, batt || up, batt || up].forEach((on, i) => { needs[i].classList.toggle('on', on); needs[i].lastChild.textContent = on ? ' fungerar' : ' fungerar inte'; });
-  }
-  const modeBtns = [...$('mode').children];
-  function setBatt(on) {
-    batt = on; pct = -1;
-    modeBtns.forEach((b, i) => b.setAttribute('aria-pressed', !!i === on));
-    showLamps(); renderMoment();
-    if (announced) narrate(STEPS[step][on ? 2 : 3]);
-  }
-  modeBtns.forEach((b, i) => (b.onclick = () => { if (batt !== !!i) setBatt(!!i); }));
   function narrate(text) { // skärmläsare via #status, synligt i panelen
     say(text);
     const p = $('clock-say'); p.textContent = text; p.classList.remove('fresh'); void p.offsetWidth; p.classList.add('fresh');
@@ -1148,7 +1138,7 @@ async function init(stepsDone) {
   let shownT = '';
   $('blackout').onclick = e => {
     blackout = !blackout; seqT0 = performance.now(); announced = false; hideHint();
-    if (blackout) { hrs = 0; auto = !reduceMotion; setBatt(false); setStep(0); $('clock-say').textContent = ''; }
+    if (blackout) { hrs = 0; auto = !reduceMotion; setStep(0); $('clock-say').textContent = ''; }
     e.currentTarget.setAttribute('aria-pressed', blackout);
     document.body.classList.toggle('outage', blackout); renderMoment();
     requestAnimationFrame(() => { measureRoom(); shownRoom = -1; }); // panelen har fått sin plats
@@ -1190,10 +1180,8 @@ async function init(stepsDone) {
       live = fail === 0 ? 1 : (Math.sin(t * 53) + Math.sin(t * 31) > 0.3 ? 1 : 0.15) * (1 - fail);
       if (fail === 1 && !dropped) { dropped = true; sound.thunk(); }
     }
-    ready = blackout && t >= 3 * T;
-    if (ready && !announced) { announced = true; heldSince = now; narrate(STEPS[step][batt ? 2 : 3]); }
-    const battOn = ready && batt;
-    if (battOn !== wasOn && (wasOn = battOn)) { flashT = now; sound.chime(); }
+    const battOn = blackout && t >= 3 * T;
+    if (battOn && !announced) { announced = true; flashT = heldSince = now; narrate(STEPS[step][2]); sound.chime(); }
     dark = blackout && dropped;
     // Scenen glider mot valt steg på ungefär en sekund; siffrorna i panelen byter direkt till stegets värden i stället för att rulla.
     // Scenen förblir natt hela avbrottet: dygnen syns i klockan och i laddningen, inte som blinkande dagsljus.
@@ -1211,7 +1199,7 @@ async function init(stepsDone) {
       shownT = tt; $('elapsed').textContent = fmtH(goal); $('time').textContent = tt.slice(fmtH(goal).length);
       const big = document.querySelector('.clock-big'); big.classList.remove('fresh'); void big.offsetWidth; big.classList.add('fresh');
     }
-    if ((batt ? Math.round(chargeAt(goal) * 100) : 0) !== pct) { pct = batt ? Math.round(chargeAt(goal) * 100) : 0; $('meter').textContent = batt ? pct + ' %' : 'Inga'; $('cell').style.setProperty('--c', pct + '%'); }
+    if (Math.round(chargeAt(goal) * 100) !== pct) { pct = Math.round(chargeAt(goal) * 100); $('meter').textContent = pct + ' %'; $('cell').style.setProperty('--c', pct + '%'); }
     battK += ((battOn ? 1 : 0) - battK) * (reduceMotion ? 1 : 1 - Math.exp(-dt * 6));
     const gridK = nightK * live;
     flash = reduceMotion ? 0 : Math.max(0, 1 - (now - flashT) / 900);
@@ -1361,25 +1349,23 @@ async function init(stepsDone) {
   const beams = halos(walkers.map(() => new Vector3()), 2.6, new Color('#fff1d6')); // ficklampans ljus på marken framför
   let peopleK = 0;
 
-  const momentOf = id => { const m = PLACES.find(q => q.id === id)?.moment; return m && { ...m, ...m[batt ? 'med' : 'utan'] }; };
   function renderMoment() {
-    const id = current >= 0 ? zones[current].id : null, m = momentOf(id), el = $('moment');
+    const id = current >= 0 ? zones[current].id : null, p = PLACES.find(q => q.id === id), m = p?.moment, el = $('moment');
     el.hidden = !m;
     if (!m) { mom.id = null; return; }
-    if (mom.id !== id || mom.on !== blackout || mom.batt !== batt) Object.assign(mom, { id, on: blackout, batt, t0: 0, n: 0, shown: '' });
+    if (mom.id !== id || mom.on !== blackout) Object.assign(mom, { id, on: blackout, t0: 0, gen: false, n: 0, shown: '' });
     el.classList.toggle('idle', !blackout);
     $('moment-title').textContent = m.title;
     $('moment-bar').hidden = !(blackout && id === 'sjukhus');
     const ctrl = $('moment-ctrl'); ctrl.textContent = '';
     const btn = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = fn; ctrl.append(b); return b; };
     if (!blackout) { $('moment-text').textContent = m.hint; btn('Starta strömavbrott', () => $('blackout').click()); return; }
-    // Panelen är dold medan kortet är öppet, så kortet får samma växel.
-    ['Utan batterier', 'Med batterier'].forEach((label, i) => btn(label, () => batt !== !!i && setBatt(!!i)).setAttribute('aria-pressed', batt === !!i));
+    if (id === 'militarbas') m.options.forEach((label, i) => btn(label, () => { mom.gen = !!i; renderMoment(); }).setAttribute('aria-pressed', mom.gen === !!i));
     if (id === 'sjukhus') { const b = btn(m.again, () => { mom.t0 = performance.now(); mom.shown = ''; }); b.hidden = true; mom.again = b; }
     mom.shown = '';
   }
   function updateMoment(now, dt) {
-    const id = blackout && current >= 0 ? zones[current].id : null, live = id && ready && (!batt || battK > 0.5), m = live && momentOf(id);
+    const id = blackout && current >= 0 ? zones[current].id : null, live = id && battK > 0.5, m = live && PLACES.find(q => q.id === id).moment;
     if (live && !mom.t0) mom.t0 = now;
     const t = live ? (now - mom.t0) / 1000 : 0;
     let text = '';
@@ -1388,12 +1374,12 @@ async function init(stepsDone) {
       text = left > 0 ? m.wait.replace('{s}', Math.ceil(left)) : m.run;
       $('moment-bar').style.setProperty('--k', 1 - left / GAP); mom.again.hidden = left > 0 || reduceMotion;
     }
-    if (m && m.text) text = m.text;
-    if (m && id === 'skola' && batt) text += ' ' + (mom.n ? m.count.replace('{n}', mom.n) : m.none);
+    if (m && id === 'militarbas') text = mom.gen ? m.gen : m.batt;
+    if (m && id === 'skola') text = m.text + ' ' + (mom.n ? m.count.replace('{n}', mom.n) : m.none);
     if (m && text !== mom.shown) { mom.shown = text; $('moment-text').textContent = text; }
 
     // Rök ur sjukhusets avgasrör när aggregatet gått igång, och ur basens aggregat i jämförelsen.
-    const gen = id === 'militarbas' && !batt;
+    const gen = id === 'militarbas' && mom.gen;
     const smoke = reduceMotion ? null : id === 'sjukhus' && live && t >= GAP ? stacks.sjukhus : gen && live ? stacks.militarbas : null;
     genSet.visible = gen;
     if ((!!smoke || gen) !== mom.hum) sound.hum(mom.hum = !!smoke || gen);
@@ -1415,7 +1401,7 @@ async function init(stepsDone) {
     });
 
     // Grannarna går till skolan, försvinner in genom dörren och räknas.
-    peopleK += ((id === 'skola' && live && batt ? 1 : 0) - peopleK) * (1 - Math.exp(-dt * 4));
+    peopleK += ((id === 'skola' && live ? 1 : 0) - peopleK) * (1 - Math.exp(-dt * 4));
     people.visible = torches.visible = beams.visible = peopleK > 0.01;
     torches.material.opacity = peopleK; beams.material.opacity = peopleK * 0.3;
     if (!people.visible) return;
