@@ -168,7 +168,7 @@ async function init(stepsDone) {
   part('box', G.box, M.clay); part('roof', G.roof, M.roofInk); part('hangar', G.hangar, M.clay);
   part('boxT', G.box, M.town); part('roofT', G.roof, M.roof); // stadens hus
   part('hip', G.hip, M.roofInk); part('hipT', G.hip, M.roof);
-  part('door', G.plane, M.roofInk, false, false);
+  part('door', G.plane, M.roofInk, false, false); part('plinth', G.box, M.trunk, false); // sockeln i stammarnas ton
   part('slab', G.box, M.roofInk); part('slabT', G.box, M.roof); // platta tak: en tunn skiva i takfärgen
   part('road', G.box, M.road, false); part('pad', G.cyl, M.pad, false);
   part('ring', G.ring, M.ring, false, false); part('accent', G.box, M.accent, false, false);
@@ -202,12 +202,21 @@ async function init(stepsDone) {
   // hip: tältak i stället för sadeltak. Under taket sticker en tunn ljus takfotslist ut, så taket får en kant och inte ser ut som en kloss.
   function building(x, z, w, h, d, { ry = 0, roof = 0, hip = false, win = 'G', owner = null } = {}) {
     const t = owner ? '' : 'T'; // platsernas hus eller stadens
+    const cs = Math.cos(ry), sn = Math.sin(ry), at = (lx, lz) => [x + lx * cs + lz * sn, z - lx * sn + lz * cs]; // husets egna x/z till världen
+    const local = (key, lx, y, lz, sx, sy, sz) => { const [px, pz] = at(lx, lz); put(key, px, y, pz, sx, sy, sz, ry, owner); };
     put('box' + t, x, 0, z, w, h, d, ry, owner);
+    put('plinth', x, 0, z, w + 0.04, 0.2, d + 0.04, ry, owner);
     if (roof) {
       put('box' + t, x, h - 0.07, z, w + 0.42, 0.07, d + 0.38, ry, owner);
       put((hip ? 'hip' : 'roof') + t, x, h, z, w + 0.35, roof, d + 0.3, ry, owner);
+      if (w >= 2 && h < 3) local('box' + t, w * 0.2, h, d * 0.22, 0.26, roof + 0.3, 0.26); // skorsten genom ena takfallet
+    } else {
+      put('slab' + t, x, h, z, w + 0.2, 0.12, d + 0.2, ry, owner);
+      const W = w + 0.2, D = d + 0.2, e = 0.1, y = h + 0.12; // låg takkant runt skivan
+      local('box' + t, 0, y, (D - e) / 2, W, 0.22, e); local('box' + t, 0, y, -(D - e) / 2, W, 0.22, e);
+      local('box' + t, (W - e) / 2, y, 0, e, 0.22, D); local('box' + t, -(W - e) / 2, y, 0, e, 0.22, D);
+      if (w >= 2.5 && d >= 2.5) { local('box' + t, w * 0.22, y, -d * 0.22, 0.8, 0.6, 1); local('slab' + t, w * 0.22, y + 0.6, -d * 0.22, 0.9, 0.06, 1.1); } // trapphus
     }
-    else put('slab' + t, x, h, z, w + 0.2, 0.12, d + 0.2, ry, owner);
     if (win) windows(x, z, w, h, d, ry, win === 'B' ? 'winB' : 'winG', owner);
     if (win === 'B') litSpots.push(new Vector3(x, h * 0.6, z));
     footprints.push([x, z, Math.hypot(w, d) / 2]);
@@ -964,7 +973,9 @@ async function init(stepsDone) {
   };
 
   // ---------- Loop ----------
+  const pinW = []; // etiketternas bredd, mäts om när fönstret ändras
   addEventListener('resize', () => {
+    pinW.length = 0;
     frame();
     if (current >= 0) { const v = placeView(zones[current]); flyTo(v.pos, v.target, 0); }
     else if (!fly) { camera.position.copy(overview.pos); controls.target.copy(overview.target); }
@@ -1015,7 +1026,9 @@ async function init(stepsDone) {
       tmp.set(z.pos.x, LAYOUT[z.id].pinY, z.pos.z).project(camera);
       const off = tmp.z > 1 || Math.abs(tmp.x) > 1.1 || Math.abs(tmp.y) > 1.1;
       pins[i].classList.toggle('off', off);
-      pins[i].style.transform = `translate(${((tmp.x * 0.5 + 0.5) * innerWidth).toFixed(1)}px, ${((-tmp.y * 0.5 + 0.5) * innerHeight).toFixed(1)}px) translate(-50%, -100%)`;
+      const half = (pinW[i] ||= pins[i].offsetWidth) / 2 + 8; // etiketten hålls innanför skärmkanten
+      const px = MathUtils.clamp((tmp.x * 0.5 + 0.5) * innerWidth, half, innerWidth - half);
+      pins[i].style.transform = `translate(${px.toFixed(1)}px, ${((-tmp.y * 0.5 + 0.5) * innerHeight).toFixed(1)}px) translate(-50%, -100%)`;
     });
     renderer.render(scene, camera);
   }
