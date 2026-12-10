@@ -124,7 +124,7 @@ async function init(stepsDone) {
 
   // Ljus per läge: varm sol och sval himmel på dagen, svalt månljus vid strömavbrott. sky = golv, horisont, strax över, zenit.
   const MOOD = [
-    { sky: ['#ead9d0', '#f5eae5', '#f8ddcd', '#d5e6e6'], sun: '#ffe4c8', si: 3.4, hs: '#b8c0ec', hg: '#f2e4da', hi: 1.05, env: 0.16, ex: 1.2 }, // varm sol, sval lila skugga
+    { sky: ['#ead9d0', '#f5eae5', '#f8ddcd', '#d5e6e6'], sun: '#fff2e6', si: 3.2, hs: '#bcc4ee', hg: '#eee6e2', hi: 1.05, env: 0.16, ex: 1.2 }, // nästan vit sol, så väggarna förblir pappersvita mot marken; sval lila skugga
     { sky: ['#071d27', '#0f3e51', '#0b2f3e', '#04131a'], sun: '#7fb4ea', si: 0.42, hs: '#1f4a66', hg: '#03070a', hi: 0.18, env: 0.03, ex: 1.1 },
   ].map(m => ({ ...m, sky: m.sky.map(c => new Color(c)), sun: new Color(m.sun), hs: new Color(m.hs), hg: new Color(m.hg) }));
 
@@ -134,7 +134,7 @@ async function init(stepsDone) {
   const std = (c, o) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, ...o });
   const basic = c => new THREE.MeshBasicMaterial({ color: c, toneMapped: false });
   const M = {
-    clay: std(0xfbf7f3), town: std(0xf1e8e2), roof: std(0x9db2ba), roofInk: std(0x4f7483), road: std(0xc3c6c5), kerb: std(0xfbf6f1, { side: THREE.DoubleSide }), pad: std(0xfbf6f2), stage: std(0xfffdfb), stageEdge: std(0xd2c1b6), siteBulb: basic(0),
+    clay: std(0xfbf7f3), town: std(0xe3deda), roof: std(0xa9b7bb), roofInk: std(0x4f7483), road: std(0xc3c6c5), kerb: std(0xfbf6f1, { side: THREE.DoubleSide }), pad: std(0xfbf6f2), stage: std(0xfffdfb), stageEdge: std(0xd2c1b6), siteBulb: basic(0),
     ground: std(0xffffff, { vertexColors: true }), bank: std(0xe3d5cb), water: std(0x4f8597, { roughness: 0.3, metalness: 0.05 }),
     tree: std(0xffffff), trunk: std(0x6f5e55), plinth: std(0xa9998f), stone: std(0xffffff, { flatShading: true }), blob: std(0xffffff, { flatShading: true }), cloud: std(0xffffff, { flatShading: true, roughness: 1, transparent: true, depthWrite: false }),
     winG: basic(0), winB: basic(0), winC: basic(0), bulb: basic(0),
@@ -309,7 +309,7 @@ async function init(stepsDone) {
   for (let i = 0, lp = land.attributes.position; i < lp.count; i++) lp.setY(i, ground(lp.getX(i), lp.getZ(i)));
   land.computeVertexNormals();
   // Markens färg: papper i några mjuka toner. Ängar lite varmare eller grönare, toppar ljusare, sluttningar och svackor en aning mörkare, fuktigt nära ån.
-  const GC = { paper: new Color('#eee3dc'), warm: new Color('#eed8c0'), sage: new Color('#dcdec8'), top: new Color('#f6eee9'), shade: new Color('#e0d1c6'), damp: new Color('#d8c7ba') };
+  const GC = { paper: new Color('#ecdbcd'), warm: new Color('#edd4b8'), sage: new Color('#d8dcc4'), top: new Color('#f4ebe3'), shade: new Color('#dccbbd'), damp: new Color('#d4c2b3') };
   const gcol = [], gc = new Color();
   for (let i = 0, lp = land.attributes.position, ln = land.attributes.normal; i < lp.count; i++) {
     const x = lp.getX(i), z = lp.getZ(i), h = lp.getY(i);
