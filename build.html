@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Samhället – Håll igång när elen går | Cebon</title>
+<meta name="description" content="Utforska ett svenskt samhälle i 3D och se hur lagrad el från batterier håller igång bostäder, skola, sjukhus, företag och en militärbas när elnätet går ner.">
+<meta name="theme-color" content="#F5EAE5">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@700;800&family=Poppins:wght@300;400;500;600&display=swap">
+<link rel="modulepreload" href="./content.js">
+<style>
+  :root {
+    --ink: #0F3E51; --paper: #F5EAE5; --muted: #3F6474; --line: #E4D4CD;
+    --red: #BD0000; --accent: #FD9215; --band-muted: #9ED2D3;
+    --display: "Uni Sans Heavy", "Uni Sans", "Barlow Semi Condensed", "Arial Narrow", sans-serif;
+    --body: Poppins, ui-sans-serif, system-ui, -apple-system, "Helvetica Neue", sans-serif;
+    --ease: cubic-bezier(.2,.75,.15,1);
+    --glass: rgba(255,255,255,.62); --glass-line: rgba(15,62,81,.12); --fg: var(--ink); --fg-soft: rgba(15,62,81,.72);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper); color: var(--fg);
+    font: 15px/1.55 var(--body); -webkit-font-smoothing: antialiased; transition: background .8s; }
+  body.night { --glass: rgba(10,40,53,.7); --glass-line: rgba(245,234,229,.14); --fg: var(--paper); --fg-soft: var(--band-muted); background: var(--ink); }
+  canvas { display: block; position: fixed; inset: 0; touch-action: none; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+  body.night :focus-visible { outline-color: var(--accent); }
+  .glass { background: var(--glass); backdrop-filter: blur(12px) saturate(1.2); -webkit-backdrop-filter: blur(12px) saturate(1.2);
+    box-shadow: inset 0 0 0 1px var(--glass-line), 0 8px 24px -12px rgba(15,62,81,.35); }
+  .sr-only { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  /* Topp */
+  .brand { position: fixed; top: 20px; left: 24px; margin: 0; line-height: 1; color: var(--fg); transition: color .6s; }
+  .brand a { font: 800 24px/1 var(--display); text-transform: uppercase; letter-spacing: .01em; text-decoration: none; }
+  .brand span { display: block; margin-top: 4px; font: 600 11px/1 var(--body); letter-spacing: .16em; text-transform: uppercase; color: var(--fg-soft); }
+  .home { position: fixed; top: 18px; right: 18px; display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px;
+    border-radius: 999px; font: 500 12px/1 var(--body); text-decoration: none; color: var(--fg); }
+  .home:hover { box-shadow: inset 0 0 0 1px var(--accent), 0 8px 24px -12px rgba(15,62,81,.35); }
+
+  /* Etiketter */
+  .pins { position: fixed; inset: 0; pointer-events: none; margin: 0; padding: 0; list-style: none; }
+  .pin { position: absolute; left: 0; top: 0; pointer-events: auto; border: 0; border-radius: 999px; display: flex; gap: 8px; align-items: center;
+    min-height: 34px; padding: 0 14px 0 11px; font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--fg);
+    transition: opacity .35s, background .2s, color .6s; will-change: transform; }
+  .pin::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); transition: box-shadow .6s; }
+  .pin:hover { background: #fff; color: var(--ink); }
+  body.night .pin::before { box-shadow: 0 0 0 3px rgba(253,146,21,.25), 0 0 12px 2px rgba(253,146,21,.7); }
+  body.open .pin:not(.active) { opacity: .4; }
+  .pin.off, body.intro .pin { opacity: 0 !important; visibility: hidden; }
+
+  /* Verktygsrad */
+  .bar { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 4px; align-items: center;
+    padding: 4px; border-radius: 999px; font: 500 11px/1 var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--fg);
+    transition: opacity .4s, visibility .4s, color .6s; }
+  .bar label { display: flex; gap: 10px; align-items: center; padding: 0 12px 0 14px; color: var(--fg-soft); }
+  .bar input[type=range] { width: 110px; height: 36px; margin: 0; background: none; -webkit-appearance: none; appearance: none; cursor: pointer; }
+  .bar input[type=range]::-webkit-slider-runnable-track { height: 1px; background: currentColor; }
+  .bar input[type=range]::-moz-range-track { height: 1px; background: currentColor; }
+  .bar input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -7px; border-radius: 50%; background: var(--fg); border: 2px solid #fff; }
+  .bar input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--fg); border: 2px solid #fff; }
+  .bar .sep { width: 1px; height: 18px; background: var(--glass-line); }
+  .bar button { display: flex; align-items: center; gap: 8px; min-height: 36px; border: 0; background: transparent; padding: 0 14px; border-radius: 999px;
+    letter-spacing: inherit; text-transform: inherit; font-weight: 500; }
+  .bar button:hover { background: rgba(127,127,127,.12); }
+  .bar svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+  #blackout { background: var(--ink); color: #fff; font-weight: 600; padding: 0 16px 0 12px; }
+  #blackout::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  #blackout:hover { background: #1b5068; }
+  #blackout[aria-pressed=true] { background: var(--accent); color: var(--ink); }
+  #blackout[aria-pressed=true]::before { background: var(--ink); }
+  #sound[aria-pressed=true] { color: var(--fg); background: rgba(127,127,127,.14); }
+  #sound .on, #sound[aria-pressed=true] .off { display: none; }
+  #sound[aria-pressed=true] .on { display: block; }
+  @media (pointer: coarse) { .bar button, .bar input[type=range] { min-height: 44px; height: 44px; } .pin { min-height: 40px; } }
+
+  .status { position: fixed; left: 50%; bottom: calc(max(18px, env(safe-area-inset-bottom)) + 58px); transform: translate(-50%, 6px); margin: 0;
+    padding: 9px 16px 9px 14px; border-radius: 999px; font-size: 13px; font-weight: 500; white-space: nowrap; color: var(--fg);
+    display: flex; gap: 9px; align-items: center; opacity: 0; transition: opacity .5s, transform .5s var(--ease); pointer-events: none; }
+  .status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px 2px rgba(253,146,21,.6); }
+  .status.show { opacity: 1; transform: translate(-50%, 0); }
+  .status:empty { display: none; }
+
+  .hint { position: fixed; left: 0; top: 0; padding: 8px 14px; border-radius: 999px; font: 500 11px/1 var(--body); letter-spacing: .12em; text-transform: uppercase;
+    color: var(--ink); background: rgba(255,255,255,.8); pointer-events: none; opacity: 0; transition: opacity .4s; white-space: nowrap; }
+  .hint.show { opacity: 1; }
+  .hint.static { left: 50%; top: auto; bottom: calc(max(18px, env(safe-area-inset-bottom)) + 66px); transform: translateX(-50%); }
+
+  /* Kort */
+  .card { position: fixed; top: 16px; left: 16px; bottom: 16px; width: min(400px, calc(100vw - 32px)); padding: 26px 28px 22px;
+    background: #fff; color: var(--ink); border-radius: 20px; box-shadow: 0 30px 80px -30px rgba(15,62,81,.6); overflow: auto; overscroll-behavior: contain;
+    transform: translateX(calc(-100% - 32px)); transition: transform .7s var(--ease), visibility 0s .7s; visibility: hidden; }
+  body.open .card { transform: none; visibility: visible; transition: transform .7s var(--ease); }
+  .card:focus { outline: none; }
+  .card .close { position: absolute; top: 14px; right: 14px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--paper);
+    display: grid; place-items: center; }
+  .card .close svg { width: 16px; height: 16px; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; }
+  .card .close:hover { background: var(--line); }
+  .kicker { margin: 6px 0 0; font: 600 11px/1.2 var(--body); letter-spacing: .16em; text-transform: uppercase; color: var(--red); }
+  .card h2 { margin: 10px 50px 0 0; font: 800 44px/.95 var(--display); text-transform: uppercase; letter-spacing: .005em; }
+  .lead { margin: 12px 0 0; font-size: 18px; line-height: 1.4; font-weight: 500; color: var(--muted); }
+  .card-more { margin-top: 18px; }
+  .card.fresh .card-more { animation: rise .5s .3s var(--ease) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+  .card-more img { display: block; width: 100%; aspect-ratio: 16/10; object-fit: cover; border-radius: 12px; margin-bottom: 16px; }
+  .card-more p { margin: 0 0 12px; color: var(--ink); }
+  .keeps { margin: 18px 0 0; padding: 16px 18px; border-radius: 14px; background: var(--paper); }
+  .keeps h3 { margin: 0 0 8px; font: 600 11px/1.2 var(--body); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  .keeps ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+  .keeps li { display: flex; gap: 10px; align-items: center; font-weight: 500; }
+  .keeps li::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+  .cta { display: inline-flex; align-items: center; gap: 10px; margin-top: 20px; min-height: 46px; padding: 0 20px; border-radius: 999px;
+    background: var(--red); color: #fff; font-weight: 600; font-size: 14px; text-decoration: none; transition: background .2s; }
+  .cta::after { content: "→"; transition: transform .3s var(--ease); }
+  .cta:hover { background: #9a0000; }
+  .cta:hover::after { transform: translateX(3px); }
+  .card-nav { display: flex; align-items: center; gap: 8px; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .card-nav button { min-height: 44px; border: 0; border-radius: 999px; padding: 0 16px; background: var(--paper); font-weight: 500; font-size: 13px; }
+  .card-nav button:hover { background: var(--line); }
+  .card-nav span { flex: 1; text-align: center; font-size: 12px; color: var(--muted); }
+
+  /* Laddare och intro */
+  .loader { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px; background: var(--paper); color: var(--ink);
+    transition: opacity .8s, visibility 0s .8s; z-index: 5; text-align: center; padding: 24px; }
+  .loader.done { opacity: 0; visibility: hidden; pointer-events: none; }
+  .charge { width: 76px; height: 76px; }
+  .charge rect { fill: var(--line); transition: fill .25s; }
+  .charge rect.on { fill: var(--accent); }
+  .loader-cap { margin: 0; font: 500 11px/1 var(--body); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  .loader-title { margin: 0; font: 800 clamp(34px, 6vw, 72px)/.95 var(--display); text-transform: uppercase; max-width: 12ch;
+    opacity: 0; filter: blur(8px); transform: translateY(10px); transition: opacity .9s, filter 1.1s, transform 2.6s var(--ease); }
+  .loader.ready .loader-title { opacity: 1; filter: none; transform: none; }
+  .loader.ready .charge, .loader.ready .loader-cap { display: none; }
+  .loader-stuck { margin: 0; font-size: 14px; color: var(--muted); }
+  .loader-stuck button, .skip { border: 0; border-radius: 999px; min-height: 40px; padding: 0 16px; background: #fff; font-weight: 500; font-size: 13px; }
+  .skip { position: fixed; right: 18px; bottom: max(18px, env(safe-area-inset-bottom)); background: rgba(255,255,255,.7); }
+
+  /* Textversion: dold i 3D-läget, synlig som reservläge */
+  body.fallback { overflow: auto; height: auto; }
+  body.fallback .pins, body.fallback .bar, body.fallback .card, body.fallback .loader, body.fallback .hint, body.fallback .status, body.fallback canvas, body.fallback .brand { display: none; }
+  body.fallback .text { position: static !important; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal;
+    max-width: 1120px; margin: 0 auto; padding: 56px 24px 72px; }
+  .text h1 { margin: 0; font: 800 clamp(44px, 7vw, 88px)/.92 var(--display); text-transform: uppercase; }
+  .text .intro { max-width: 56ch; margin: 16px 0 0; font-size: 18px; color: var(--muted); }
+  .text figure { margin: 32px 0 0; }
+  .text figure img { display: block; width: 100%; height: auto; border-radius: 20px; }
+  .text .places { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-top: 40px; }
+  .text .place { padding: 24px; border-radius: 20px; background: #fff; }
+  .text .place h2 { margin: 8px 0 0; font: 800 36px/.95 var(--display); text-transform: uppercase; }
+  .text .place p { margin: 12px 0 0; }
+  .text .place .lead { font-size: 17px; }
+  .text .place .keeps { margin-top: 16px; }
+  .text .place img { display: block; width: 100%; border-radius: 12px; margin-bottom: 16px; }
+
+  @media (max-width: 760px) {
+    .brand { top: 16px; left: 18px; }
+    .brand a { font-size: 21px; }
+    .home { top: 12px; right: 12px; }
+    .card { top: auto; left: 0; right: 0; bottom: 0; width: auto; height: min(58vh, 560px); border-radius: 20px 20px 0 0; padding: 22px 20px 20px;
+      transform: translateY(calc(100% + 24px)); }
+    .card h2 { font-size: 36px; }
+    .lead { font-size: 16px; }
+    body.open .bar, body.open .status { opacity: 0; visibility: hidden; }
+    .bar label { padding: 0 6px 0 12px; }
+    .bar input[type=range] { width: 64px; }
+    .bar button { padding: 0 10px; }
+    #blackout { padding: 0 12px 0 10px; }
+    .pin { font-size: 12px; padding: 0 11px 0 9px; gap: 6px; }
+  }
+  @media (max-width: 400px) { .bar .vrid-text, #sound .txt { display: none; } .bar { letter-spacing: .08em; } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: .01s !important; animation: none !important; }
+    .loader-title { filter: none; transform: none; }
+  }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script type="module" src="./main.js"></script>
+</head>
+<body class="intro">
+<p class="brand"><a href="https://batteriberedskap.cebonsales.workers.dev/" target="_top">Cebon</a><span>Samhället</span></p>
+<a class="home glass" href="https://batteriberedskap.cebonsales.workers.dev/" target="_top">Batteriberedskap <span aria-hidden="true">↗</span></a>
+
+<nav aria-label="Platser i samhället"><ul class="pins" id="pins"></ul></nav>
+
+<div class="bar glass" id="bar" role="group" aria-label="Kontroller">
+  <label><span class="vrid-text">Vrid</span> <input id="turn" type="range" min="-180" max="180" step="1" value="45" aria-label="Vrid samhället"></label>
+  <span class="sep" aria-hidden="true"></span>
+  <button id="overview" type="button">Översikt</button>
+  <button id="blackout" type="button" aria-pressed="false">Strömavbrott</button>
+  <button id="sound" type="button" aria-pressed="false" aria-label="Ljud">
+    <svg class="off" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h2.5L8 3v10L4.5 10H2z"/><path d="M11 6l3 4M14 6l-3 4"/></svg>
+    <svg class="on" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h2.5L8 3v10L4.5 10H2z"/><path d="M10.5 5.5a3.5 3.5 0 010 5M12.5 3.5a6.3 6.3 0 010 9"/></svg>
+    <span class="txt" aria-hidden="true">Ljud</span>
+  </button>
+</div>
+<p class="status glass" id="status" role="status"></p>
+<div class="hint" id="hint" aria-hidden="true">Dra för att utforska</div>
+
+<aside class="card" id="card" aria-labelledby="card-title" tabindex="-1" inert>
+  <button class="close" id="card-close" type="button" aria-label="Stäng och visa hela samhället">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg>
+  </button>
+  <div aria-live="polite">
+    <p class="kicker" id="card-kicker"></p>
+    <h2 id="card-title"></h2>
+    <p class="lead" id="card-lead"></p>
+  </div>
+  <div class="card-more">
+    <div id="card-body"></div>
+    <div class="keeps"><h3>Det här hålls igång</h3><ul id="card-keeps"></ul></div>
+    <a class="cta" id="card-cta" href="https://batteriberedskap.cebonsales.workers.dev/" target="_top"></a>
+    <div class="card-nav">
+      <button id="prev" type="button">← Föregående</button><span id="card-count"></span><button id="next" type="button">Nästa →</button>
+    </div>
+  </div>
+</aside>
+
+<div class="loader" id="loader">
+  <svg class="charge" id="charge" viewBox="0 0 100 100" aria-hidden="true"></svg>
+  <p class="loader-cap">Laddar samhället</p>
+  <p class="loader-title" aria-hidden="true">Håll igång när elen går</p>
+  <p class="loader-stuck" id="stuck" hidden>Det tar längre tid än vanligt. <button type="button" onclick="location.reload()">Försök igen</button></p>
+  <button class="skip" id="skip" type="button">Hoppa över</button>
+</div>
+
+<main class="text sr-only" id="text">
+  <h1>Samhället</h1>
+  <p class="intro">Håll igång när elen går. Ett samhälle där lagrad el från batterier håller igång det viktigaste när elnätet går ner: i hemmet, på skolan, på sjukhuset, i företagen och på militärbasen.</p>
+  <div id="figure"></div>
+  <div class="places" id="places"></div>
+</main>
+
+<noscript>
+  <style>.loader, .bar, .card, .brand, .home { display: none; } body { overflow: auto; } .text { position: static !important; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; padding: 48px 24px; max-width: 760px; margin: 0 auto; }</style>
+  <div class="text">
+    <p>Samhället visar i 3D hur batterier håller igång bostäder, skola, sjukhus, företag och en militärbas vid ett strömavbrott. Slå på JavaScript för att utforska det, eller läs mer på <a href="https://batteriberedskap.cebonsales.workers.dev/">Batteriberedskap</a>.</p>
+  </div>
+</noscript>
+</body>
+</html>
