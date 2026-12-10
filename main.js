@@ -1148,9 +1148,10 @@ async function init(stepsDone) {
     const battOn = blackout && t >= 3 * T;
     if (battOn && !announced) { announced = true; flashT = heldSince = now; narrate(STEPS[step][2]); sound.chime(); }
     dark = blackout && dropped;
-    // Klockan: rör sig mot valt steg, högst 18 timmar per sekund. Scenen förblir natt hela avbrottet: dygnen syns i klockan och i laddningen, inte som blinkande dagsljus.
+    // Scenen glider mot valt steg på ungefär en sekund; siffrorna i panelen byter direkt till stegets värden i stället för att rulla.
+    // Scenen förblir natt hela avbrottet: dygnen syns i klockan och i laddningen, inte som blinkande dagsljus.
     const goal = blackout ? STEPS[step][0] : hrs, gap = goal - hrs;
-    hrs = reduceMotion ? goal : hrs + Math.sign(gap) * Math.min(Math.abs(gap), MathUtils.clamp(Math.abs(gap) * 1.5, 0.3, 18) * dt);
+    hrs = reduceMotion ? goal : hrs + Math.sign(gap) * Math.min(Math.abs(gap), Math.max(Math.abs(gap) * 3, 0.5) * dt);
     if (hrs !== goal) heldSince = now;
     if (auto && announced && step < STEPS.length - 1 && now - heldSince > 5500) setStep(step + 1);
     const night = nightK, charge = chargeAt(hrs);
@@ -1158,9 +1159,12 @@ async function init(stepsDone) {
       isNight = !isNight; document.body.classList.toggle('night', isNight);
       document.querySelector('meta[name=theme-color]').content = isNight ? '#0F3E51' : '#F5EAE5';
     }
-    const mins = Math.round((17 + hrs) * 60) % 1440, tt = fmtH(hrs) + `kl. ${String(Math.floor(mins / 60)).padStart(2, '0')}.${String(mins % 60).padStart(2, '0')}`;
-    if (tt !== shownT) { shownT = tt; $('elapsed').textContent = fmtH(hrs); $('time').textContent = tt.slice(fmtH(hrs).length); }
-    if (Math.round(charge * 100) !== pct) { pct = Math.round(charge * 100); $('meter').textContent = pct + ' %'; $('cell').style.setProperty('--c', pct + '%'); }
+    const mins = Math.round((17 + goal) * 60) % 1440, tt = fmtH(goal) + `kl. ${String(Math.floor(mins / 60)).padStart(2, '0')}.${String(mins % 60).padStart(2, '0')}`;
+    if (tt !== shownT) {
+      shownT = tt; $('elapsed').textContent = fmtH(goal); $('time').textContent = tt.slice(fmtH(goal).length);
+      const big = document.querySelector('.clock-big'); big.classList.remove('fresh'); void big.offsetWidth; big.classList.add('fresh');
+    }
+    if (Math.round(chargeAt(goal) * 100) !== pct) { pct = Math.round(chargeAt(goal) * 100); $('meter').textContent = pct + ' %'; $('cell').style.setProperty('--c', pct + '%'); }
     battK += ((battOn ? 1 : 0) - battK) * (reduceMotion ? 1 : 1 - Math.exp(-dt * 6));
     const gridK = nightK * live;
     flash = reduceMotion ? 0 : Math.max(0, 1 - (now - flashT) / 900);
