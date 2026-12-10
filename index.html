@@ -111,12 +111,13 @@
   .clock-steps::after { height: calc((100% - 34px) * var(--p)); background: var(--accent); transition: height .8s var(--ease); }
   .clock-steps button { position: relative; z-index: 1; display: flex; align-items: center; gap: 14px; min-height: 34px; padding: 0; border: 0; background: none;
     font: 500 11.5px/1 var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--fg-soft); text-align: left; transition: color .3s; }
-  .clock-steps button::before { content: ""; flex: none; width: 10px; height: 2px; border-radius: 1px; background: currentColor; opacity: .55;
-    transition: width .4s var(--ease), background .4s, opacity .4s; }
+  /* Strecken har alltid samma ruta och skalas, så att etiketterna aldrig flyttar sig. */
+  .clock-steps button::before { content: ""; flex: none; width: 20px; height: 2px; border-radius: 1px; background: currentColor; opacity: .55;
+    transform: scaleX(.5); transform-origin: left; transition: transform .4s var(--ease), background .4s, opacity .4s; }
   .clock-steps button:hover { color: var(--fg); }
   .clock-steps button.past::before { background: var(--accent); opacity: 1; }
   .clock-steps button[aria-pressed=true] { color: var(--fg); font-weight: 600; }
-  .clock-steps button[aria-pressed=true]::before { width: 20px; background: var(--accent); opacity: 1; }
+  .clock-steps button[aria-pressed=true]::before { transform: none; background: var(--accent); opacity: 1; }
   .clock-say { grid-area: say; margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--glass-line); font-size: 13px; line-height: 1.45; min-height: calc(3 * 1.45em + 12px); }
   .clock-say.fresh { animation: rise .5s var(--ease) both; }
   @media (max-height: 640px) and (min-width: 761px) { .clock-steps button { min-height: 28px; } .clock-steps::before, .clock-steps::after { top: 14px; } .clock-steps::before { bottom: 14px; } .clock-steps::after { height: calc((100% - 28px) * var(--p)); } }
@@ -257,9 +258,7 @@
     .clock-steps::before { right: calc(100% / 12); bottom: auto; }
     .clock-steps::after { width: calc((100% - 100% / 6) * var(--p)); height: 1px; transition: width .8s var(--ease); }
     .clock-steps button { flex-direction: column; gap: 8px; min-height: 44px; justify-content: flex-start; font-size: 10px; letter-spacing: .06em; text-align: center; }
-    .clock-steps button::before { width: 2px; height: 8px; transition: height .4s var(--ease), background .4s, opacity .4s; }
-    .clock-steps button[aria-pressed=true]::before { width: 2px; height: 14px; }
-    .clock-steps button:not([aria-pressed=true])::before { margin-bottom: 6px; } /* etiketterna står på samma linje */
+    .clock-steps button::before { width: 2px; height: 14px; transform: scaleY(.55); transform-origin: top; }
     .clock-say { margin-top: 6px; padding-top: 10px; font-size: 12.5px; min-height: calc(2 * 1.45em + 10px); }
     body.open .pin, body.about .pin { opacity: 0 !important; visibility: hidden; }
     .status { white-space: normal; width: max-content; max-width: calc(100vw - 32px); text-align: left; line-height: 1.35; border-radius: 18px; }

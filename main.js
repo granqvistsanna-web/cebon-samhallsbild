@@ -1081,7 +1081,7 @@ async function init(stepsDone) {
   const CHARGE = [1];
   for (let i = 1; i <= 168 * 20; i++) CHARGE.push(Math.min(1, CHARGE[i - 1] + (0.07 * dayAt(i / 20) - 0.022) / 20));
   const chargeAt = h => CHARGE[Math.round(MathUtils.clamp(h, 0, 168) * 20)];
-  let hrs = 0, step = 0, auto = false, heldSince = 0, dayS = 0, pct = -1, isNight = false;
+  let hrs = 0, step = 0, auto = false, heldSince = 0, pct = -1, isNight = false;
   const stepBtns = STEPS.map(([, label], i) => {
     const b = document.createElement('button');
     b.type = 'button'; b.textContent = label;
@@ -1105,11 +1105,37 @@ async function init(stepsDone) {
     if (blackout) { hrs = 0; auto = !reduceMotion; setStep(0); $('clock-say').textContent = ''; }
     e.currentTarget.setAttribute('aria-pressed', blackout);
     document.body.classList.toggle('outage', blackout);
+    requestAnimationFrame(() => { measureRoom(); shownRoom = -1; }); // panelen har fått sin plats
     if (!blackout) say('Strömmen är tillbaka.', 3500);
     else { dropped = false; say(''); }
   };
   const T = reduceMotion ? 0 : 1; // tider i sekvensen; noll = direkt till slutläget
+  // Plats för avbrottspanelen: när den står vid högerkanten flyttas staden åt vänster och krymper tills den ryms bredvid,
+  // när den ligger överst (mobil) flyttas staden nedåt. room tonar 0 → 1 så att bilden glider i stället för att hoppa.
+  let room = 0, roomX = 0, roomY = 0, roomZ = 1, shownRoom = -1;
+  function measureRoom() {
+    const r = $('clock').getBoundingClientRect(), W = innerWidth, H = innerHeight;
+    roomX = roomY = 0; roomZ = 1;
+    if (!r.width) return;
+    if (r.left > W * 0.4) { // vid högerkanten
+      const free = r.left - 16, tv = Math.tan(MathUtils.degToRad(camera.fov / 2));
+      const half = 40 / (ovDist * tv * camera.aspect) * W / 2; // stadens halva bredd i px, med lite luft
+      roomZ = MathUtils.clamp(free / 2 / half, 0.55, 1); roomX = (W - free) / 2;
+    } else if (r.bottom < H * 0.6) { // överst
+      const top = r.bottom + 8 - H * 0.18; // staden börjar ungefär en femtedel ner i bilden
+      if (top > 0) { roomY = -top / 2; roomZ = MathUtils.clamp(1 - top / H, 0.7, 1); }
+    }
+  }
+  function applyRoom(dt) {
+    room += ((document.body.classList.contains('outage') && !document.body.classList.contains('open') ? 1 : 0) - room) * (reduceMotion ? 1 : 1 - Math.exp(-dt * 3));
+    if (Math.abs(room - shownRoom) < 1e-4) return;
+    shownRoom = room;
+    camera.zoom = 1 + (roomZ - 1) * room;
+    if (room > 1e-3) camera.setViewOffset(innerWidth, innerHeight, roomX * room, roomY * room, innerWidth, innerHeight); else camera.clearViewOffset();
+    camera.updateProjectionMatrix();
+  }
   function updateMood(now, dt) {
+    applyRoom(dt);
     const t = (now - seqT0) / 1000, k = reduceMotion ? 1 : 1 - Math.exp(-dt * 2.6);
     nightK += ((blackout ? 1 : 0) - nightK) * k;
     let live = 1; // elnätet: 1 = på, flimrar 2,2–2,6 s, sedan 0
@@ -1121,14 +1147,13 @@ async function init(stepsDone) {
     const battOn = blackout && t >= 3 * T;
     if (battOn && !announced) { announced = true; flashT = heldSince = now; narrate(STEPS[step][2]); sound.chime(); }
     dark = blackout && dropped;
-    // Klockan: rör sig mot valt steg, högst 18 timmar per sekund. Dagsljuset jämnas ut så att dygnen blir mjuka pulser, inte blixtar.
+    // Klockan: rör sig mot valt steg, högst 18 timmar per sekund. Scenen förblir natt hela avbrottet: dygnen syns i klockan och i laddningen, inte som blinkande dagsljus.
     const goal = blackout ? STEPS[step][0] : hrs, gap = goal - hrs;
     hrs = reduceMotion ? goal : hrs + Math.sign(gap) * Math.min(Math.abs(gap), MathUtils.clamp(Math.abs(gap) * 1.5, 0.3, 18) * dt);
     if (hrs !== goal) heldSince = now;
     if (auto && announced && step < STEPS.length - 1 && now - heldSince > 5500) setStep(step + 1);
-    dayS += ((blackout ? dayAt(hrs) : 0) - dayS) * (reduceMotion ? 1 : 1 - Math.exp(-dt * 3));
-    const night = nightK * (1 - 0.85 * dayS), charge = chargeAt(hrs);
-    if (night > 0.5 !== isNight) { // mörkt gränssnitt när scenen är mörk, även när solen går upp under avbrottet
+    const night = nightK, charge = chargeAt(hrs);
+    if (night > 0.5 !== isNight) { // mörkt gränssnitt när scenen är mörk
       isNight = !isNight; document.body.classList.toggle('night', isNight);
       document.querySelector('meta[name=theme-color]').content = isNight ? '#0F3E51' : '#F5EAE5';
     }
@@ -1160,7 +1185,7 @@ async function init(stepsDone) {
     scene.environmentIntensity = lerp(d.env, n.env, night); renderer.toneMappingExposure = lerp(d.ex, n.ex, night);
 
     M.winG.color.lerpColors(C.winDay, C.winDark, night).lerp(C.warm, gridK);
-    M.winB.color.lerpColors(C.winDay, C.winDark, night).lerp(C.warm, gridK).lerp(ORANGE, battK * (1 - 0.5 * dayS));
+    M.winB.color.lerpColors(C.winDay, C.winDark, night).lerp(C.warm, gridK).lerp(ORANGE, battK);
     const flick = reduceMotion ? 1 : 0.75 + 0.25 * Math.sin(now * 0.013) * Math.sin(now * 0.0071);
     M.winC.color.copy(M.winG.color).lerp(C.candle, (blackout ? MathUtils.smoothstep(hrs, 0.05, 0.25) : 0) * night * 0.55 * flick); // stearinljus i grannarnas fönster
     M.bulb.color.lerpColors(C.bulbDay, C.bulbDark, night).lerp(C.warm, gridK);
@@ -1176,11 +1201,11 @@ async function init(stepsDone) {
     sc.needsUpdate = true; signalHalos.material.opacity = live * (0.35 + 0.65 * night); signalHalos.visible = signalHalos.material.opacity > 0.01;
     gridHalos.material.opacity = gridK * 0.8; gridHalos.visible = gridK > 0.01;
     const breathe = reduceMotion ? 1 : 0.94 + 0.06 * Math.sin(now / 1000 * 0.7); // lugn andning, ca 9 s per andetag
-    battHalos.material.opacity = battK * breathe * (1 - 0.7 * dayS); battHalos.visible = battK > 0.01;
-    pools.material.opacity = battK * 0.32 * (1 - 0.7 * dayS); pools.visible = battK > 0.01;
+    battHalos.material.opacity = battK * breathe; battHalos.visible = battK > 0.01;
+    pools.material.opacity = battK * 0.32; pools.visible = battK > 0.01;
     const fillT = reduceMotion ? 9 : (now - flashT) / 1000; // mittbatteriets ringar tänds nerifrån, sedan andas de
     hubRings.forEach((m, i) => m.color.lerpColors(C.winDay, C.winDark, nightK).lerp(ORANGE, battK * MathUtils.clamp((fillT - i * 0.3) * 4, 0, 1) * breathe));
-    hubHalo.material.opacity = battK * breathe * 0.7 * (1 - 0.7 * dayS); hubHalo.visible = battK > 0.01;
+    hubHalo.material.opacity = battK * breathe * 0.7; hubHalo.visible = battK > 0.01;
     pulses.visible = battK > 0.01 && !reduceMotion;
     if (pulses.visible) {
       const ph = Math.min(1, (now / 1000 % 8) / 3.2); // en ring på 3,2 s, sedan vila tills nästa (8 s)
@@ -1241,6 +1266,7 @@ async function init(stepsDone) {
   addEventListener('resize', () => {
     pinW.length = 0;
     frame();
+    measureRoom(); shownRoom = -1;
     if (current >= 0) { const v = placeView(zones[current]); flyTo(v.pos, v.target, 0); }
     else if (!fly) { camera.position.copy(overview.pos); controls.target.copy(overview.target); }
   });
