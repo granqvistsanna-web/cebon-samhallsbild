@@ -236,6 +236,9 @@ async function init(stepsDone) {
   const soft = (key, x, y, z, w, d, ry, m, s = 1, r = 0, owner = null) => put3(key, x, y, z, w + 2 * m, d + 2 * m, 1, -Math.PI / 2, 0, ry, owner, new Color(r, s, m));
   const shade = (...a) => soft('ao', ...a), pool = (...a) => soft('glow', ...a); // pool: samma kort som ljus på marken
   const disc = (key, x, y, z, R, m, s = 1) => soft(key, x, y, z, 2 * R, 2 * R, 0, m, s, R); // runt fotavtryck med radien R
+  // mark() minns hur många delar som finns; raise() lyfter allt som lagts till sedan dess (platsernas scener, gårdar i backarna).
+  const mark = () => Object.fromEntries(Object.entries(P).map(([k, p]) => [k, p.items.length]));
+  const raise = (n0, dy) => { for (const k in P) for (const it of P[k].items.slice(n0[k])) it.m.elements[13] += dy; };
   const anims = []; // rörliga detaljer på platserna (flagga, radar): { owner, obj, fn(t) }
   const footprints = [], lamps = [], batteries = [], litSpots = [], stageLamps = [];
   const LIFT = 0.45; // platsscenernas höjd över marken
@@ -653,7 +656,7 @@ async function init(stepsDone) {
       put('post', x, LIFT + 0.22, z, 0.05, 0.32, 0.05); put('siteBulb', x, LIFT + 0.58, z, 0.09, 0.09, 0.09);
       stageLamps.push(new Vector3(x, LIFT + 0.6, z));
     }
-    const n0 = Object.fromEntries(Object.entries(P).map(([k, p]) => [k, p.items.length])), l0 = litSpots.length, a0 = anims.length, b0 = batteries.length;
+    const n0 = mark(), l0 = litSpots.length, a0 = anims.length, b0 = batteries.length;
     BUILD[id]({
       bld: (x, z, w, h, d, o) => building(ox + x, oz + z, w, h, d, { ...o, owner: id }),
       battery: (x, z, ry, s) => battery(ox + x, oz + z, ry, s),
@@ -663,7 +666,7 @@ async function init(stepsDone) {
       flag: (x, y, z) => flag(ox + x, y, oz + z, id),
       radar: (x, y, z) => radar(ox + x, y, oz + z, id),
     });
-    for (const k in P) for (const it of P[k].items.slice(n0[k])) it.m.elements[13] += LIFT;
+    raise(n0, LIFT);
     litSpots.slice(l0).forEach(v => (v.y += LIFT)); anims.slice(a0).forEach(a => (a.obj.position.y += LIFT));
     batteries.slice(b0).forEach(v => { v.y += LIFT; v.base = LIFT; });
     footprints.push([ox, oz, 10.2]);
@@ -758,6 +761,20 @@ async function init(stepsDone) {
     if (k) tree(x, z, s, (i => () => [0.9, k, along][i++ % 3])(0)); // mörkaste gröna tonen: närmast = djupast
     else put('stone', x, ground(x, z) + s * 0.1, z, s * 1.4, s * 0.8, s, along, null, STONE[Math.round(s * 10) % STONE.length]);
   }
+  // Gårdar ute bland kullarna: boningshus och lada, åt alla håll. Deras fönster lyser i skymningen och slocknar med elnätet,
+  // sedan syns bara ett stearinljus här och var. De flesta ligger bortom staden sett från översikten ([grader från det hållet, avstånd]).
+  // Lägena provas utåt tills marken är flack och varken ån eller en väg går där.
+  const farms = [];
+  for (const [deg, r0] of [[-36, 92], [-22, 140], [-8, 176], [6, 112], [20, 160], [34, 118], [-62, 100], [62, 104], [118, 112], [-124, 118], [176, 150]]) for (let t = 0; t < 5; t++) {
+    const a = Math.PI * 1.25 + MathUtils.degToRad(deg), r = r0 + t * 13, ox = Math.cos(a), oz = Math.sin(a), x = ox * r, z = oz * r;
+    if (!free(x, z, 8, 400) || Math.abs(ground(x + 4, z) - ground(x - 4, z)) + Math.abs(ground(x, z + 4) - ground(x, z - 4)) > 1.4) continue;
+    const n0 = mark(), ry = Math.atan2(x, z), y = ground(x, z) - 0.35; // dörren mot staden, huset en aning nedsänkt i backen
+    building(x, z, 3, 3.3, 5.2, { ry, roof: 1.3 });
+    building(x - oz * 7 + ox * 1.5, z + ox * 7 + oz * 1.5, 4.2, 3, 7.5, { ry: ry + Math.PI / 2, roof: 1.9, win: null }); // ladan
+    raise(n0, y);
+    farms.push(new Vector3(x - ox * 3.3, y + 1.7, z - oz * 3.3));
+    break;
+  }
   // Moln: klungor av tillplattade klot över kullarna, på plats redan från första bilden.
   for (let c = 0; c < 9; c++) {
     const a = (c + rnd() * 0.5) / 9 * Math.PI * 2, r = 120 + rnd() * 160, y = 36 + rnd() * 20, x = Math.cos(a) * r, z = Math.sin(a) * r;
@@ -816,6 +833,7 @@ async function init(stepsDone) {
   const pools = halos(litSpots, 4.6, ORANGE);
   const stageHalos = halos(stageLamps, 1.1, C.warm);
   const hubHalo = halos([new Vector3(0, 4, 0)], 12, ORANGE);
+  const farmHalos = halos(farms, 3.2, C.warm), farmCandles = halos(farms.filter((_, i) => i % 2 === 0), 2, C.candle); // gårdarnas fönster, och stearinljus i varannan
 
   // Energiströmmar: prickar som löper från varje batteri till byggnaden det driver.
   const streams = batteries.map(a => {
@@ -1352,7 +1370,10 @@ async function init(stepsDone) {
     M.winG.color.lerpColors(C.winDay, C.winDark, night).lerp(C.warm, gridK);
     M.winB.color.lerpColors(C.winDay, C.winDark, night).lerp(C.warm, gridK).lerp(ORANGE, battK);
     const flick = reduceMotion ? 1 : 0.75 + 0.25 * Math.sin(now * 0.013) * Math.sin(now * 0.0071);
-    M.winC.color.copy(M.winG.color).lerp(C.candle, (blackout ? MathUtils.smoothstep(hrs, 0.05, 0.25) : 0) * night * 0.55 * flick); // stearinljus i grannarnas fönster
+    const candle = (blackout ? MathUtils.smoothstep(hrs, 0.05, 0.25) : 0) * night * 0.55 * flick;
+    M.winC.color.copy(M.winG.color).lerp(C.candle, candle); // stearinljus i grannarnas fönster
+    farmHalos.material.opacity = gridK; farmHalos.visible = gridK > 0.01;
+    farmCandles.material.opacity = candle; farmCandles.visible = candle > 0.01;
     M.bulb.color.lerpColors(C.bulbDay, C.bulbDark, night).lerp(C.warm, gridK);
     M.siteBulb.color.lerpColors(C.bulbDay, C.bulbDark, night).lerp(C.warm, gridK).lerp(ORANGE, battK); // scenlyktorna går på batteri
     stageHalos.material.color.copy(C.warm).lerp(ORANGE, battK); stageHalos.material.opacity = Math.max(gridK, battK * night) * 0.7; stageHalos.visible = stageHalos.material.opacity > 0.01;
