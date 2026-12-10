@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cebon – Samhället</title>
+<style>
+  :root {
+    --ink: #0F3E51;
+    --paper: #F5EAE5;
+    --accent: #BD0000; /* Cebon röd (text) */ --glow: #FD9215; /* Cebon orange (ljus/ringar) */
+    --glass: rgba(255,255,255,.72);
+    --ease: cubic-bezier(.22,1,.36,1);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper); color: var(--ink);
+    font: 15px/1.45 ui-sans-serif, system-ui, -apple-system, "Helvetica Neue", sans-serif; }
+  canvas { display: block; touch-action: none; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+
+  .brand { position: fixed; top: 22px; left: 26px; font-weight: 700; letter-spacing: -.02em; font-size: 20px; }
+  .brand small { display: block; font-weight: 500; font-size: 12px; color: #3F6474; letter-spacing: 0; }
+
+  .pins { position: fixed; inset: 0; pointer-events: none; }
+  .pin { position: absolute; left: 0; top: 0; pointer-events: auto; border: 0; border-radius: 999px;
+    padding: 7px 13px 7px 10px; background: var(--glass); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 4px 18px rgba(0,0,0,.08); font-size: 13px; font-weight: 600; white-space: nowrap;
+    display: flex; gap: 7px; align-items: center; transition: opacity .3s, background .2s; }
+  .pin::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--glow); }
+  .pin:hover, .pin:focus-visible { background: #fff; }
+  .pin:focus-visible, .bar button:focus-visible, .card button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  body.open .pin:not(.active) { opacity: .35; }
+
+  .bar { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; gap: 6px; align-items: center;
+    padding: 6px; border-radius: 999px; background: var(--glass); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 6px 24px rgba(0,0,0,.08); font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+  .bar label { display: flex; gap: 8px; align-items: center; padding: 0 10px; }
+  .bar input[type=range] { width: 110px; accent-color: var(--accent); }
+  .bar button { border: 0; background: transparent; padding: 8px 14px; border-radius: 999px; letter-spacing: inherit; text-transform: inherit; }
+  .bar button:hover { background: rgba(0,0,0,.05); }
+  .bar button[aria-pressed=true] { background: var(--ink); color: #fff; }
+
+  .card { position: fixed; top: 16px; left: 16px; bottom: 16px; width: min(420px, calc(100vw - 32px)); padding: 28px;
+    background: #fff; border-radius: 22px; box-shadow: 0 20px 60px rgba(0,0,0,.14); overflow: auto;
+    transform: translateX(calc(-100% - 32px)); transition: transform .7s var(--ease); }
+  body.open .card { transform: none; }
+  .card .close { position: absolute; top: 16px; right: 16px; width: 38px; height: 38px; border-radius: 50%; border: 0; background: #f1efea; font-size: 18px; }
+  .card .kicker { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin-top: 8px; }
+  .card h2 { font-size: 34px; line-height: 1.05; letter-spacing: -.03em; margin: 10px 0 14px; }
+  .card p { color: #55565c; margin: 0 0 14px; }
+  .card .nav { display: flex; gap: 8px; margin-top: 24px; }
+  .card .nav button { flex: 1; border: 0; border-radius: 999px; padding: 12px; background: #f1efea; font-weight: 600; }
+
+  body.night { --glass: rgba(15,62,81,.75); color: #F5EAE5; }
+  body.night .brand small { color: #9ED2D3; }
+  body.night .card { color: var(--ink); }
+
+  @media (max-width: 760px) {
+    .card { top: auto; height: 52vh; width: auto; right: 16px; transform: translateY(calc(100% + 32px)); }
+    .bar input[type=range] { width: 70px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
+</style>
+</head>
+<body>
+<div class="brand">Cebon<small>Samhället</small></div>
+<div class="pins" id="pins"></div>
+
+<div class="bar" role="toolbar" aria-label="Kontroller">
+  <label>Vrid <input id="turn" type="range" min="-180" max="180" value="45" aria-label="Vrid samhället"></label>
+  <button id="overview">Översikt</button>
+  <button id="night" aria-pressed="false">Natt</button>
+</div>
+
+<aside class="card" id="card" aria-live="polite" tabindex="-1">
+  <button class="close" id="close" aria-label="Stäng">✕</button>
+  <div class="kicker" id="kicker"></div>
+  <h2 id="title"></h2>
+  <p id="text"></p>
+  <div class="nav"><button id="prev">← Föregående</button><button id="next">Nästa →</button></div>
+</aside>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+// Innehåll – byt texterna mot Cebons.
+const ZONES = [
+  { id: 'militarbas', name: 'Militärbas', kicker: 'Försvar', pos: [-22, -8],
+    text: 'Platshållartext. Här beskriver vi militärbasens roll i samhället och hur Cebon stöttar den.' },
+  { id: 'foretag', name: 'Företag', kicker: 'Näringsliv', pos: [4, -22],
+    text: 'Platshållartext. Företagen som håller samhället igång och hur de hänger ihop med resten.' },
+  { id: 'bostader', name: 'Bostäder', kicker: 'Vardag', pos: [21, 6],
+    text: 'Platshållartext. Där människorna bor – och vad som krävs för att vardagen ska fungera.' },
+  { id: 'skola', name: 'Skola', kicker: 'Utbildning', pos: [2, 22],
+    text: 'Platshållartext. Skolan och barnens vardag i samhället.' },
+  { id: 'sjukhus', name: 'Sjukhus', kicker: 'Vård', pos: [-20, 17],
+    text: 'Platshållartext. Sjukhuset och vården som måste fungera även när det är kris.' },
+];
+
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Ljus per läge: varm sol + sval himmel på dagen, svalt månljus på natten. sky = golv, horisont, strax över, zenit.
+const MOOD = [
+  { sky: ['#ead9d0', '#f5eae5', '#f8ddcd', '#d5e6e6'], sun: '#ffb27f', si: 3.8, hs: '#cdd6f2', hg: '#c4b8ac', hi: 0.45, env: 0.3, ex: 1 },
+  { sky: ['#071d27', '#0f3e51', '#0b2f3e', '#04131a'], sun: '#8fa6ff', si: 0.3, hs: '#2c3658', hg: '#030407', hi: 0.16, env: 0.03, ex: 1.55 },
+];
+
+// ---------- Scen ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.AgXToneMapping;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0, 165, 470); // börjar bakom ön, så ön förblir skarp
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+
+// Himmel: fyra färger efter höjd, alltid längst bak (följer kameran, ingen tonmappning så färgerna matchar sidan)
+const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false,
+  uniforms: { a: { value: new THREE.Color() }, b: { value: new THREE.Color() }, c: { value: new THREE.Color() }, d: { value: new THREE.Color() } },
+  vertexShader: 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * vec4(mat3(modelViewMatrix) * position, 1.); gl_Position.z = gl_Position.w; }',
+  fragmentShader: `uniform vec3 a, b, c, d; varying vec3 p;
+    void main(){ float y = normalize(p).y;
+      vec3 col = mix(a, b, smoothstep(-1., -.15, y)); col = mix(col, c, smoothstep(-.1, .12, y)); col = mix(col, d, smoothstep(.12, .6, y));
+      gl_FragColor = vec4(col, 1.);
+      #include <colorspace_fragment>
+    }`,
+}));
+sky.frustumCulled = false; scene.add(sky);
+
+const camera = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 1, 400);
+// Längre bort på smala skärmar så att hela ön får plats.
+const fit = () => Math.max(1, 1.25 / Math.min(1.25, innerWidth / innerHeight));
+const OVERVIEW = { pos: new THREE.Vector3(70, 62, 70).multiplyScalar(fit()), target: new THREE.Vector3(0, 0, 0) };
+camera.position.copy(OVERVIEW.pos);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.minDistance = 25;
+controls.maxDistance = 150;
+controls.maxPolarAngle = Math.PI * 0.42;
+controls.enablePan = false;
+
+const hemi = new THREE.HemisphereLight();
+const sun = new THREE.DirectionalLight();
+sun.position.set(32, 41, -54); // låg sol snett bakifrån: långa skuggor mot kameran
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -55, right: 55, top: 55, bottom: -55, near: 10, far: 200 });
+sun.shadow.bias = -0.0004;
+sun.shadow.radius = 4;
+scene.add(hemi, sun);
+function setMood(n) {
+  const m = MOOD[+n], u = sky.material.uniforms;
+  ['a', 'b', 'c', 'd'].forEach((k, i) => u[k].value.set(m.sky[i]));
+  scene.fog.color.set(m.sky[1]);
+  sun.color.set(m.sun); sun.intensity = m.si; hemi.color.set(m.hs); hemi.groundColor.set(m.hg); hemi.intensity = m.hi;
+  scene.environmentIntensity = m.env; renderer.toneMappingExposure = m.ex;
+}
+setMood(false);
+
+// ---------- Byggklossar ----------
+// ponytail: platshållargeometri i kod; byts mot GLB-modeller (AI-3D / kit) när stilen är vald.
+const mats = {};
+const mat = (c, extra) => mats[c + (extra ? 'x' : '')] ??= new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, ...extra });
+const CLAY = 0xf3efe8, GROUND = 0xe7e0d4, ROOF = 0xd8cfc2, ROAD = 0xd2c9bb;
+
+function add(parent, geo, color, x = 0, y = 0, z = 0, ry = 0) {
+  const m = new THREE.Mesh(geo, typeof color === 'number' ? mat(color) : color);
+  m.position.set(x, y, z); m.rotation.y = ry;
+  m.castShadow = m.receiveShadow = true;
+  parent.add(m); return m;
+}
+const box = (p, w, h, d, x, z, c = CLAY, y = 0, ry = 0) => add(p, new THREE.BoxGeometry(w, h, d), c, x, y + h / 2, z, ry);
+function gable(p, w, h, d, x, z, y, ry = 0) {
+  const s = new THREE.Shape([new THREE.Vector2(-w / 2, 0), new THREE.Vector2(w / 2, 0), new THREE.Vector2(0, h)]);
+  const g = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }); g.translate(0, 0, -d / 2);
+  return add(p, g, ROOF, x, y, z, ry);
+}
+function house(p, x, z, ry = 0, s = 1) { box(p, 3 * s, 2.2 * s, 4 * s, x, z, CLAY, 0, ry); gable(p, 3.4 * s, 1.6 * s, 4.2 * s, x, z, 2.2 * s, ry); }
+function tree(p, x, z, s = 1) {
+  add(p, new THREE.CylinderGeometry(0.15 * s, 0.2 * s, 1 * s, 6), 0xcbbfae, x, 0.5 * s, z);
+  add(p, new THREE.ConeGeometry(1.1 * s, 3 * s, 7), 0xffffff, x, 2.4 * s, z);
+}
+
+// Ö / bas
+const world = new THREE.Group(); scene.add(world);
+add(world, new THREE.CylinderGeometry(46, 44, 5, 120), GROUND, 0, -2.5, 0);
+add(world, new THREE.CylinderGeometry(7, 7, 0.08, 64), mat(0xbfd3dc, { roughness: 0.25, metalness: 0.1 }), 27, 0.04, -24); // sjö
+add(world, new THREE.CylinderGeometry(5, 5, 0.12, 48), 0xeee8de, 0, 0.06, 0); // torg
+
+// Vägar från torget till varje zon
+for (const z of ZONES) {
+  const [x, zz] = z.pos, len = Math.hypot(x, zz) - 9;
+  const r = box(world, 2.2, 0.1, len, 0, 0, ROAD, 0, Math.atan2(x, zz));
+  r.position.set(x / 2, 0.05, zz / 2).multiplyScalar(1).setY(0.05);
+  r.position.x = (x / Math.hypot(x, zz)) * (5 + len / 2); r.position.z = (zz / Math.hypot(x, zz)) * (5 + len / 2);
+  r.castShadow = false;
+}
+
+// Zoner
+const ringMat = mat(0xfd9215, { emissive: 0xfd9215, emissiveIntensity: 0.25, roughness: 0.4 });
+const zoneGroups = [];
+const BUILD = {
+  militarbas(g) {
+    for (const [x, z] of [[-3, -2], [3, -2]]) {
+      const h = add(g, new THREE.CylinderGeometry(2.4, 2.4, 6, 20, 1, false, 0, Math.PI), CLAY, x, 0, z);
+      h.rotation.z = Math.PI / 2; h.material.side = THREE.DoubleSide;
+    }
+    box(g, 7, 1.4, 2.4, -1, 4); box(g, 2.5, 1.4, 4, 5, 3.5);
+    box(g, 1, 6, 1, -6, 3); box(g, 2, 1, 2, -6, 3, ROOF, 6);
+    for (let a = 0; a < Math.PI * 2; a += Math.PI / 24) box(g, 0.12, 0.9, 0.12, Math.cos(a) * 8.2, Math.sin(a) * 8.2, ROOF);
+  },
+  foretag(g) {
+    box(g, 4, 11, 4, -2.5, -1.5); box(g, 3.5, 7, 5, 2.8, -0.5); box(g, 6, 3.5, 3, 0, 4.2); box(g, 3, 14, 3, 5, -4.5);
+  },
+  bostader(g) {
+    [[-4, -4, 0.3], [0, -5, 0], [4, -3.5, -0.3], [-5, 1, 1.6], [5, 2, -1.4], [-2, 5, 3], [2.5, 5.5, 3.2]]
+      .forEach(([x, z, r]) => house(g, x, z, r, 0.9));
+    box(g, 3, 5, 6, 0, 0.5);
+  },
+  skola(g) {
+    box(g, 9, 3, 3, -1, -3); box(g, 3, 3, 6, -4, 1.5); gable(g, 3.4, 1.4, 9.4, -1, -3, 3, Math.PI / 2);
+    box(g, 7, 0.05, 5, 3, 3, 0xd8e3d2); // skolgård / plan
+  },
+  sjukhus(g) {
+    box(g, 10, 4, 3.2, 0, 0); box(g, 3.2, 8, 10, 0, 0); box(g, 3, 0.2, 3, 0, 0, 0xffffff, 8);
+    box(g, 1.6, 0.06, 0.4, 0, 0, ringMat, 8.2); box(g, 0.4, 0.06, 1.6, 0, 0, ringMat, 8.2); // kors på taket
+  },
+};
+ZONES.forEach((z, i) => {
+  const g = new THREE.Group(); g.position.set(z.pos[0], 0, z.pos[1]); g.userData.zone = i;
+  add(g, new THREE.CylinderGeometry(9, 9, 0.2, 64), 0xefe9df, 0, 0.1, 0);
+  const ring = add(g, new THREE.TorusGeometry(9.2, 0.14, 8, 96), ringMat, 0, 0.22, 0); ring.rotation.x = Math.PI / 2;
+  BUILD[z.id](g);
+  world.add(g); zoneGroups.push(g);
+});
+
+// Träd utanför zoner och vägar (fast slump så att det ser likadant ut varje gång)
+let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+for (let n = 0; n < 220; n++) {
+  const a = rnd() * Math.PI * 2, r = 6 + rnd() * 37, x = Math.cos(a) * r, z = Math.sin(a) * r;
+  const nearZone = ZONES.some(q => Math.hypot(q.pos[0] - x, q.pos[1] - z) < 10.5);
+  const nearRoad = ZONES.some(q => { const L = Math.hypot(...q.pos), t = (x * q.pos[0] + z * q.pos[1]) / L; return t > 0 && t < L && Math.abs(x * q.pos[1] - z * q.pos[0]) / L < 2.2; });
+  const nearLake = Math.hypot(x - 27, z + 24) < 8.5;
+  if (!nearZone && !nearRoad && !nearLake) tree(world, x, z, 0.7 + rnd() * 0.6);
+}
+
+// ---------- Etiketter ----------
+const pinsEl = document.getElementById('pins');
+const pins = ZONES.map((z, i) => {
+  const b = document.createElement('button'); b.className = 'pin'; b.textContent = z.name;
+  b.onclick = () => (location.hash = '#/omrade/' + z.id);
+  pinsEl.append(b); return b;
+});
+const tmp = new THREE.Vector3();
+
+// ---------- Kamera-flygning ----------
+let fly = null;
+function flyTo(pos, target) {
+  if (reduceMotion) { camera.position.copy(pos); controls.target.copy(target); fly = null; return; }
+  fly = { pos: pos.clone(), target: target.clone() };
+}
+controls.addEventListener('start', () => (fly = null));
+
+function zoneView(i) {
+  const [x, z] = ZONES[i].pos;
+  const center = new THREE.Vector3(x, 2, z);
+  const out = new THREE.Vector3(x, 0, z).normalize();
+  const pos = center.clone().add(out.multiplyScalar(26)).add(new THREE.Vector3(0, 22, 0));
+  // Flytta målet åt vänster så att zonen hamnar till höger om kortet (desktop).
+  const fwd = center.clone().sub(pos).normalize();
+  const right = new THREE.Vector3().crossVectors(fwd, camera.up).normalize();
+  // Desktop: zonen till höger om kortet. Mobil: zonen ovanför bottenkortet.
+  const off = innerWidth > 760 ? right.multiplyScalar(-7) : new THREE.Vector3(fwd.x, 0, fwd.z).normalize().multiplyScalar(-10);
+  return { pos: pos.add(off), target: center.add(off) };
+}
+
+// ---------- Kort och routing ----------
+const $ = id => document.getElementById(id);
+let current = -1;
+function open(i) {
+  current = i; const z = ZONES[i];
+  $('kicker').textContent = z.kicker; $('title').textContent = z.name; $('text').textContent = z.text;
+  document.body.classList.add('open');
+  pins.forEach((p, j) => p.classList.toggle('active', j === i));
+  const v = zoneView(i); flyTo(v.pos, v.target);
+  $('card').focus({ preventScroll: true });
+}
+function close() {
+  if (current < 0) return;
+  const was = current; current = -1;
+  document.body.classList.remove('open');
+  flyTo(OVERVIEW.pos, OVERVIEW.target);
+  pins[was].focus();
+}
+function route() {
+  const i = ZONES.findIndex(z => location.hash === '#/omrade/' + z.id);
+  i >= 0 ? open(i) : close();
+}
+addEventListener('hashchange', route);
+$('close').onclick = () => (location.hash = '#/');
+$('overview').onclick = () => (location.hash = '#/');
+$('next').onclick = () => (location.hash = '#/omrade/' + ZONES[(current + 1) % ZONES.length].id);
+$('prev').onclick = () => (location.hash = '#/omrade/' + ZONES[(current + ZONES.length - 1) % ZONES.length].id);
+addEventListener('keydown', e => { if (e.key === 'Escape') location.hash = '#/'; });
+
+// Klick i 3D
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+let downAt = null;
+function zoneAt(e) {
+  ptr.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  for (const h of ray.intersectObjects(zoneGroups, true)) {
+    let o = h.object; while (o && o.userData.zone === undefined) o = o.parent;
+    if (o) return o.userData.zone;
+  }
+  return -1;
+}
+renderer.domElement.addEventListener('pointerdown', e => (downAt = [e.clientX, e.clientY]));
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return;
+  const i = zoneAt(e); if (i >= 0) location.hash = '#/omrade/' + ZONES[i].id;
+});
+renderer.domElement.addEventListener('pointermove', e => {
+  if (e.buttons) return;
+  renderer.domElement.style.cursor = zoneAt(e) >= 0 ? 'pointer' : 'grab';
+});
+
+// ---------- Kontroller ----------
+const sph = new THREE.Spherical();
+$('turn').oninput = e => {
+  fly = null;
+  const off = camera.position.clone().sub(controls.target); sph.setFromVector3(off);
+  sph.theta = THREE.MathUtils.degToRad(+e.target.value);
+  camera.position.copy(controls.target).add(off.setFromSpherical(sph));
+};
+let night = false;
+$('night').onclick = e => {
+  night = !night; e.currentTarget.setAttribute('aria-pressed', night);
+  document.body.classList.toggle('night', night);
+  setMood(night);
+  ringMat.emissiveIntensity = night ? 2.2 : 0.25;
+};
+
+// ---------- Loop ----------
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+renderer.setAnimationLoop(() => {
+  if (fly) {
+    camera.position.lerp(fly.pos, 0.055); controls.target.lerp(fly.target, 0.055);
+    if (camera.position.distanceTo(fly.pos) < 0.05) fly = null;
+  }
+  controls.update();
+  ZONES.forEach((z, i) => {
+    tmp.set(z.pos[0], 10, z.pos[1]).project(camera);
+    const p = pins[i];
+    p.style.transform = `translate(${(tmp.x * 0.5 + 0.5) * innerWidth}px, ${(-tmp.y * 0.5 + 0.5) * innerHeight}px) translate(-50%, -100%)`;
+  });
+  renderer.render(scene, camera);
+});
+route();
+</script>
+</body>
+</html>

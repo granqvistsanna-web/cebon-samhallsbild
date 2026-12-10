@@ -1,0 +1,4 @@
+*.md
+.claude/
+.impeccable/
+.DS_Store
