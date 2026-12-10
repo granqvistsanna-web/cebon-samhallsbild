@@ -2,766 +2,346 @@
 <html lang="sv">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cebon – Samhället</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Samhället – Håll igång när elen går | Cebon</title>
+<meta name="description" content="Utforska ett svenskt samhälle i 3D och se hur lagrad el från batterier håller igång bostäder, skola, sjukhus, företag och en militärbas när elnätet går ner.">
+<meta name="theme-color" content="#F5EAE5">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@700;800&family=Poppins:wght@300;400;500;600&display=swap">
+<link rel="modulepreload" href="./content.js">
 <style>
   :root {
-    --ink: #0F3E51;
-    --paper: #F5EAE5;
-    --accent: #BD0000; /* Cebon röd (text) */ --glow: #FD9215; /* Cebon orange (ljus/ringar) */
-    --glass: rgba(255,255,255,.72);
-    --ease: cubic-bezier(.22,1,.36,1);
+    --ink: #0F3E51; --paper: #F5EAE5; --muted: #3F6474; --line: #E4D4CD;
+    --red: #BD0000; --accent: #FD9215; --band-muted: #9ED2D3;
+    --display: "Uni Sans Heavy", "Uni Sans", "Barlow Semi Condensed", "Arial Narrow", sans-serif;
+    --body: Poppins, ui-sans-serif, system-ui, -apple-system, "Helvetica Neue", sans-serif;
+    --ease: cubic-bezier(.2,.75,.15,1);
+    --glass: rgba(255,255,255,.62); --glass-line: rgba(15,62,81,.12); --fg: var(--ink); --fg-soft: rgba(15,62,81,.72);
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper); color: var(--ink);
-    font: 15px/1.45 ui-sans-serif, system-ui, -apple-system, "Helvetica Neue", sans-serif; }
-  canvas { display: block; touch-action: none; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper); color: var(--fg);
+    font: 15px/1.55 var(--body); -webkit-font-smoothing: antialiased; transition: background .8s; }
+  body.night { --glass: rgba(10,40,53,.7); --glass-line: rgba(245,234,229,.14); --fg: var(--paper); --fg-soft: var(--band-muted); background: var(--ink); }
+  canvas { display: block; position: fixed; inset: 0; touch-action: none; cursor: grab; }
+  canvas:active { cursor: grabbing; }
   button { font: inherit; color: inherit; cursor: pointer; }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+  body.night :focus-visible { outline-color: var(--accent); }
+  .glass { background: var(--glass); backdrop-filter: blur(12px) saturate(1.2); -webkit-backdrop-filter: blur(12px) saturate(1.2);
+    box-shadow: inset 0 0 0 1px var(--glass-line), 0 8px 24px -12px rgba(15,62,81,.35); }
+  .sr-only { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-  .top { position: fixed; z-index: 1; top: 18px; left: 22px; right: 22px; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; pointer-events: none; }
+  /* Topp */
+  .top { position: fixed; z-index: 2; top: 18px; left: 22px; right: 18px; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; pointer-events: none; color: var(--fg); transition: color .6s; }
   .top > * { pointer-events: auto; }
-  .brand { display: flex; flex-direction: column; gap: 6px; }
-  .logo { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none;
-    font-weight: 800; font-size: 20px; letter-spacing: .02em; text-transform: uppercase; }
+  .brand { display: flex; flex-direction: column; gap: 7px; }
+  .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; font: 800 22px/1 var(--display); letter-spacing: .01em; text-transform: uppercase; }
   .cellmark { display: inline-flex; align-items: center; }
-  .cellmark i { width: 26px; height: 15px; border: 2px solid currentColor; border-radius: 3px; background: linear-gradient(90deg, var(--glow) 0 68%, transparent 68%); }
+  .cellmark i { width: 26px; height: 15px; border: 2px solid currentColor; border-radius: 3px; background: linear-gradient(90deg, var(--accent) 0 68%, transparent 68%); }
   .cellmark::after { content: ""; width: 3px; height: 7px; background: currentColor; border-radius: 0 2px 2px 0; }
-  .by { display: flex; align-items: center; gap: 6px; padding-left: 36px; font-size: 11px; font-weight: 500; color: #3F6474; text-decoration: none; }
-  .by svg { height: 10px; width: auto; fill: var(--ink); }
-  .menu { display: flex; gap: 2px; padding: 4px; border-radius: 999px; background: var(--glass);
-    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 6px 24px rgba(0,0,0,.08); }
-  .menu a { color: inherit; text-decoration: none; font-size: 13px; font-weight: 500; padding: 8px 12px; border-radius: 999px; white-space: nowrap; }
-  .menu a:hover { background: rgba(0,0,0,.05); }
-  .menu a[aria-current=page] { background: var(--ink); color: #fff; }
-  .menu a:focus-visible, .menu-btn:focus-visible, .logo:focus-visible, .by:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .menu-btn { display: none; border: 0; border-radius: 999px; padding: 10px 16px; background: var(--glass);
-    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 6px 24px rgba(0,0,0,.08);
-    font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+  .by { display: flex; align-items: center; gap: 6px; padding-left: 36px; font-size: 11px; font-weight: 500; color: var(--fg-soft); text-decoration: none; }
+  .by svg { height: 10px; width: auto; fill: var(--fg); }
+  .menu { display: flex; gap: 2px; padding: 4px; border-radius: 999px; }
+  .menu a { text-decoration: none; font-size: 13px; font-weight: 500; padding: 0 14px; min-height: 36px; display: flex; align-items: center; border-radius: 999px; white-space: nowrap; }
+  .menu a:hover { background: rgba(127,127,127,.12); }
+  .menu a[aria-current=page] { background: var(--fg); color: var(--paper); }
+  body.night .menu a[aria-current=page] { color: var(--ink); }
+  .menu-btn { display: none; border: 0; border-radius: 999px; min-height: 40px; padding: 0 16px; font: 600 11px/1 var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--fg); }
 
-  .pins { position: fixed; inset: 0; pointer-events: none; }
-  .pin { position: absolute; left: 0; top: 0; pointer-events: auto; border: 0; border-radius: 999px;
-    padding: 7px 13px 7px 10px; background: var(--glass); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-    box-shadow: 0 4px 18px rgba(0,0,0,.08); font-size: 13px; font-weight: 600; white-space: nowrap;
-    display: flex; gap: 7px; align-items: center; transition: opacity .3s, background .2s; }
-  .pin::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--glow); }
-  .pin:hover, .pin:focus-visible { background: #fff; }
-  .pin:focus-visible, .bar button:focus-visible, .card button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  body.open .pin:not(.active) { opacity: .35; }
+  /* Etiketter */
+  .pins { position: fixed; inset: 0; pointer-events: none; margin: 0; padding: 0; list-style: none; }
+  .pin { position: absolute; left: 0; top: 0; pointer-events: auto; border: 0; border-radius: 999px; display: flex; gap: 8px; align-items: center;
+    min-height: 34px; padding: 0 14px 0 11px; font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--fg);
+    transition: opacity .35s, background .2s, color .6s; will-change: transform; }
+  .pin::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); transition: box-shadow .6s; }
+  .pin:hover { background: #fff; color: var(--ink); }
+  body.night .pin::before { box-shadow: 0 0 0 3px rgba(253,146,21,.25), 0 0 12px 2px rgba(253,146,21,.7); }
+  body.open .pin:not(.active) { opacity: .4; }
+  .pin.off, body.intro .pin { opacity: 0 !important; visibility: hidden; }
 
-  .bar { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; gap: 6px; align-items: center;
-    padding: 6px; border-radius: 999px; background: var(--glass); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-    box-shadow: 0 6px 24px rgba(0,0,0,.08); font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
-  .bar label { display: flex; gap: 8px; align-items: center; padding: 0 10px; }
-  .bar input[type=range] { width: 110px; accent-color: var(--accent); }
-  .bar button { border: 0; background: transparent; padding: 8px 14px; border-radius: 999px; letter-spacing: inherit; text-transform: inherit; }
-  .bar button:hover { background: rgba(0,0,0,.05); }
-  .bar button[aria-pressed=true] { background: var(--ink); color: #fff; }
+  /* Verktygsrad */
+  .bar { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 4px; align-items: center;
+    padding: 4px; border-radius: 999px; font: 500 11px/1 var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--fg);
+    transition: opacity .4s, visibility .4s, color .6s; }
+  .bar label { display: flex; gap: 10px; align-items: center; padding: 0 12px 0 14px; color: var(--fg-soft); }
+  .bar input[type=range] { width: 110px; height: 36px; margin: 0; background: none; -webkit-appearance: none; appearance: none; cursor: pointer; }
+  .bar input[type=range]::-webkit-slider-runnable-track { height: 1px; background: currentColor; }
+  .bar input[type=range]::-moz-range-track { height: 1px; background: currentColor; }
+  .bar input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -7px; border-radius: 50%; background: var(--fg); border: 2px solid #fff; }
+  .bar input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--fg); border: 2px solid #fff; }
+  .bar .sep { width: 1px; height: 18px; background: var(--glass-line); }
+  .bar button { display: flex; align-items: center; gap: 8px; min-height: 36px; border: 0; background: transparent; padding: 0 14px; border-radius: 999px;
+    letter-spacing: inherit; text-transform: inherit; font-weight: 500; }
+  .bar button:hover { background: rgba(127,127,127,.12); }
+  .bar svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+  #blackout { background: var(--ink); color: #fff; font-weight: 600; padding: 0 16px 0 12px; }
+  #blackout::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  #blackout:hover { background: #1b5068; }
+  #blackout[aria-pressed=true] { background: var(--accent); color: var(--ink); }
+  #blackout[aria-pressed=true]::before { background: var(--ink); }
+  #sound[aria-pressed=true] { color: var(--fg); background: rgba(127,127,127,.14); }
+  #sound .on, #sound[aria-pressed=true] .off { display: none; }
+  #sound[aria-pressed=true] .on { display: block; }
+  @media (pointer: coarse) { .bar button, .bar input[type=range] { min-height: 44px; height: 44px; } .pin { min-height: 40px; } }
 
-  .card { position: fixed; z-index: 2; top: 16px; left: 16px; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); width: min(420px, calc(100vw - 32px));
-    display: flex; flex-direction: column; background: #fff; border-radius: 22px; box-shadow: 0 24px 70px -20px rgba(0,0,0,.28);
-    transform: translateX(calc(-100% - 32px)); transition: transform .7s var(--ease); }
-  body.open #card, body.about #about { transform: none; }
+  .status { position: fixed; left: 50%; bottom: calc(max(18px, env(safe-area-inset-bottom)) + 58px); transform: translate(-50%, 6px); margin: 0;
+    padding: 9px 16px 9px 14px; border-radius: 999px; font-size: 13px; font-weight: 500; white-space: nowrap; color: var(--fg);
+    display: flex; gap: 9px; align-items: center; opacity: 0; transition: opacity .5s, transform .5s var(--ease); pointer-events: none; }
+  .status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px 2px rgba(253,146,21,.6); }
+  .status.show { opacity: 1; transform: translate(-50%, 0); }
+  body.open .status { opacity: 0; }
+  @media (min-width: 761px) { body.open .bar { left: calc(50% + min(208px, 50vw - 16px)); } }
+  .status:empty { display: none; }
 
-  /* Om oss: samma kort som platserna, med mörk rubrikyta överst (som believin.ai/about) */
-  .card.about .body { padding: 0 0 8px; }
-  .card:focus { outline: none; }
-  .about .hero { background: var(--ink); color: #fff; padding: 30px 28px 26px; border-radius: 22px 22px 0 0; }
-  .about .cap { margin: 0 0 14px; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.7); }
-  .about .hero h2 { margin: 0 48px 0 0; font-size: 30px; font-weight: 400; line-height: 1.05; letter-spacing: -.035em; }
-  .about .hero h2 em { font-style: normal; color: var(--glow); }
-  .card.about .close { background: rgba(255,255,255,.14); color: #fff; }
+  .hint { position: fixed; left: 0; top: 0; padding: 8px 14px; border-radius: 999px; font: 500 11px/1 var(--body); letter-spacing: .12em; text-transform: uppercase;
+    color: var(--ink); background: rgba(255,255,255,.8); pointer-events: none; opacity: 0; transition: opacity .4s; white-space: nowrap; }
+  .hint.show { opacity: 1; }
+  .hint.static { left: 50%; top: auto; bottom: calc(max(18px, env(safe-area-inset-bottom)) + 66px); transform: translateX(-50%); }
+
+  /* Kort */
+  .card { position: fixed; z-index: 4; top: 16px; left: 16px; bottom: 16px; width: min(400px, calc(100vw - 32px)); padding: 26px 28px 22px;
+    background: #fff; color: var(--ink); border-radius: 20px; box-shadow: 0 30px 80px -30px rgba(15,62,81,.6); overflow: auto; overscroll-behavior: contain;
+    transform: translateX(calc(-100% - 32px)); transition: transform .7s var(--ease), visibility 0s .7s; visibility: hidden; }
+  body.open #card, body.about #about { transform: none; visibility: visible; transition: transform .7s var(--ease); }
+
+  /* Om oss: samma kort, med mörk rubrikyta överst (som believin.ai/about). --pad följer kortets sidmarginal. */
+  .card.about { --pad: 28px; padding-top: 0; }
+  .about .hero { margin: 0 calc(-1 * var(--pad)); padding: 30px var(--pad) 26px; background: var(--ink); color: #fff; }
+  .about .hero .kicker { color: rgba(255,255,255,.7); }
+  .about .hero h2 { font-size: 30px; line-height: 1; }
+  .about .hero h2 em { font-style: normal; color: var(--accent); }
+  .card.about .close { background: rgba(255,255,255,.14); }
+  .card.about .close svg { stroke: #fff; }
   .card.about .close:hover { background: rgba(255,255,255,.24); }
-  .about section { padding: 24px 28px 0; }
-  .about h3.big { margin: 0 0 6px; font-size: 22px; font-weight: 400; line-height: 1.1; letter-spacing: -.03em; }
-  .about h3.big span, .about small { color: #7c8a90; }
+  .about section { margin-top: 24px; }
+  .about .big { margin: 0 0 6px; font-size: 21px; font-weight: 500; line-height: 1.15; letter-spacing: -.01em; }
+  .about .big span, .about small { color: var(--muted); }
   .about small { display: block; font-size: 13px; }
   .about dl { margin: 18px 0 0; display: grid; gap: 14px; }
   .about dt { font-weight: 600; }
-  .about dd { margin: 2px 0 0; color: #4c5a61; }
-  .about h3.lbl { margin: 0 0 10px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #3F6474; }
-  .about .brands { margin: 0; padding: 0; list-style: none; border-top: 1px solid #f1ebe5; }
-  .about .brands a { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 12px 2px; border-bottom: 1px solid #f1ebe5; color: inherit; text-decoration: none; }
+  .about dd { margin: 2px 0 0; color: var(--muted); }
+  .about .lbl { margin: 0 0 10px; font: 600 11px/1.2 var(--body); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  .about .brands { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+  .about .brands a { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 12px 2px; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
   .about .brands a:hover b { text-decoration: underline; }
-  .about .brands a:focus-visible, .about .back:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .about .brands span { grid-column: 1; font-size: 13px; color: #4c5a61; }
-  .about .brands i { grid-row: 1 / 3; grid-column: 2; align-self: center; font-style: normal; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
-  .about address { font-style: normal; color: #4c5a61; }
+  .about .brands span { grid-column: 1; font-size: 13px; color: var(--muted); }
+  .about .brands i { grid-row: 1 / 3; grid-column: 2; align-self: center; font: normal 600 11px/1.2 var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--red); }
+  .about address { font-style: normal; color: var(--muted); }
   .about address a { color: var(--ink); font-weight: 600; }
-  .about .back { display: flex; justify-content: center; align-items: center; min-height: 42px; border: 0; border-radius: 999px; background: #f4efe9; font-weight: 600; font-size: 14px; }
-  .about .back:hover { background: #ebe3da; }
-  .card .body { overflow: auto; overscroll-behavior: contain; padding: 28px 28px 8px; }
-  .card .close { position: absolute; top: 16px; right: 16px; width: 38px; height: 38px; border-radius: 50%; border: 0; background: #f4efe9; font-size: 16px; }
-  .card .close:hover { background: #ebe3da; }
-  .card .kicker { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin-top: 6px; }
-  .card .kicker::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--glow); }
-  .card h2 { font-size: 34px; line-height: 1.05; letter-spacing: -.03em; margin: 10px 48px 12px 0; }
-  .card .lead { font-size: 17px; line-height: 1.4; color: var(--ink); font-weight: 500; margin: 0 0 18px; }
-  .card .text p { color: #4c5a61; margin: 0 0 12px; }
-  .card .keeps { margin: 20px 0 4px; padding: 16px 18px; border-radius: 16px; background: #faf5f1; }
-  .card .keeps h3 { margin: 0 0 10px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #3F6474; }
-  .card .keeps ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
-  .card .keeps li { display: flex; gap: 10px; align-items: baseline; font-weight: 500; }
-  .card .keeps li::before { content: ""; flex: none; width: 14px; height: 8px; border: 1.5px solid var(--ink); border-radius: 2px; transform: translateY(-1px);
-    background: linear-gradient(90deg, var(--glow) 0 70%, transparent 70%); }
-  .card .foot { padding: 14px 28px 24px; border-top: 1px solid #f1ebe5; display: grid; gap: 10px; }
-  .card .cta { display: flex; justify-content: center; align-items: center; gap: 8px; min-height: 46px; border-radius: 999px; background: var(--ink); color: #fff;
-    text-decoration: none; font-weight: 600; transition: background .2s; }
-  .card .cta:hover { background: #164f66; }
-  .card .cta:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .card .nav { display: flex; gap: 8px; }
-  .card .nav button { flex: 1; border: 0; border-radius: 999px; min-height: 42px; background: #f4efe9; font-weight: 600; font-size: 14px; }
-  .card .nav button:hover { background: #ebe3da; }
+  .card:focus { outline: none; }
+  .card .close { position: absolute; top: 14px; right: 14px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--paper);
+    display: grid; place-items: center; }
+  .card .close svg { width: 16px; height: 16px; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; }
+  .card .close:hover { background: var(--line); }
+  .kicker { margin: 6px 0 0; font: 600 11px/1.2 var(--body); letter-spacing: .16em; text-transform: uppercase; color: var(--red); }
+  .card h2 { margin: 10px 50px 0 0; font: 800 44px/.95 var(--display); text-transform: uppercase; letter-spacing: .005em; }
+  .lead { margin: 12px 0 0; font-size: 18px; line-height: 1.4; font-weight: 500; color: var(--muted); }
+  .card-more { margin-top: 18px; }
+  .card.fresh .card-more { animation: rise .5s .3s var(--ease) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+  .card-more img { display: block; width: 100%; aspect-ratio: 16/10; object-fit: cover; border-radius: 12px; margin-bottom: 16px; }
+  .card-more p { margin: 0 0 12px; color: var(--ink); }
+  .keeps { margin: 18px 0 0; padding: 16px 18px; border-radius: 14px; background: var(--paper); }
+  .keeps h3 { margin: 0 0 8px; font: 600 11px/1.2 var(--body); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  .keeps ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+  .keeps li { display: flex; gap: 10px; align-items: center; font-weight: 500; }
+  .keeps li::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+  .cta { display: inline-flex; align-items: center; gap: 10px; margin-top: 20px; min-height: 46px; padding: 0 20px; border-radius: 999px;
+    background: var(--red); color: #fff; font-weight: 600; font-size: 14px; text-decoration: none; transition: background .2s; }
+  .cta::after { content: "→"; transition: transform .3s var(--ease); }
+  .cta:hover { background: #9a0000; }
+  .cta:hover::after { transform: translateX(3px); }
+  .card-nav { display: flex; align-items: center; gap: 8px; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .card-nav button { min-height: 44px; border: 0; border-radius: 999px; padding: 0 16px; background: var(--paper); font-weight: 500; font-size: 13px; }
+  .card-nav button:hover { background: var(--line); }
+  .card-nav span { flex: 1; text-align: center; font-size: 12px; color: var(--muted); }
 
-  body.night { --glass: rgba(15,62,81,.75); color: #F5EAE5; }
-  body.night .by { color: #9ED2D3; }
-  body.night .by svg { fill: #F5EAE5; }
-  body.night .menu a:hover { background: rgba(255,255,255,.1); }
-  body.night .menu a[aria-current=page] { background: #F5EAE5; color: var(--ink); }
-  body.night .card { color: var(--ink); }
+  /* Laddare och intro */
+  .loader { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px; background: var(--paper); color: var(--ink);
+    transition: opacity .8s, visibility 0s .8s; z-index: 5; text-align: center; padding: 24px; }
+  .loader.done { opacity: 0; visibility: hidden; pointer-events: none; }
+  .charge { width: 76px; height: 76px; }
+  .charge rect { fill: var(--line); transition: fill .25s; }
+  .charge rect.on { fill: var(--accent); }
+  .loader-cap { margin: 0; font: 500 11px/1 var(--body); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  .loader-title { margin: 0; font: 800 clamp(34px, 6vw, 72px)/.95 var(--display); text-transform: uppercase; max-width: 12ch;
+    opacity: 0; filter: blur(8px); transform: translateY(10px); transition: opacity .9s, filter 1.1s, transform 2.6s var(--ease); }
+  .loader.ready .loader-title { opacity: 1; filter: none; transform: none; }
+  .loader.ready .charge, .loader.ready .loader-cap { display: none; }
+  .loader-stuck { margin: 0; font-size: 14px; color: var(--muted); }
+  .loader-stuck button, .skip { border: 0; border-radius: 999px; min-height: 40px; padding: 0 16px; background: #fff; font-weight: 500; font-size: 13px; }
+  .skip { position: fixed; right: 18px; bottom: max(18px, env(safe-area-inset-bottom)); background: rgba(255,255,255,.7); }
 
-  @media (max-width: 600px) {
+  /* Textversion: dold i 3D-läget, synlig som reservläge */
+  body.fallback { overflow: auto; height: auto; }
+  body.fallback .pins, body.fallback .bar, body.fallback .card, body.fallback .loader, body.fallback .hint, body.fallback .status, body.fallback canvas { display: none; }
+  body.fallback .top { position: static; padding: 18px 22px 0; }
+  body.fallback .text { position: static !important; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal;
+    max-width: 1120px; margin: 0 auto; padding: 56px 24px 72px; }
+  .text h1 { margin: 0; font: 800 clamp(44px, 7vw, 88px)/.92 var(--display); text-transform: uppercase; }
+  .text .intro { max-width: 56ch; margin: 16px 0 0; font-size: 18px; color: var(--muted); }
+  .text figure { margin: 32px 0 0; }
+  .text figure img { display: block; width: 100%; height: auto; border-radius: 20px; }
+  .text .places { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-top: 40px; }
+  .text .place { padding: 24px; border-radius: 20px; background: #fff; }
+  .text .place h2 { margin: 8px 0 0; font: 800 36px/.95 var(--display); text-transform: uppercase; }
+  .text .place p { margin: 12px 0 0; }
+  .text .place .lead { font-size: 17px; }
+  .text .place .keeps { margin-top: 16px; }
+  .text .place img { display: block; width: 100%; border-radius: 12px; margin-bottom: 16px; }
+
+  @media (max-width: 760px) {
+    .top { top: 14px; left: 16px; right: 12px; }
+    .logo { font-size: 18px; }
     .menu-btn { display: block; }
     .nav-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
     .menu { display: none; flex-direction: column; align-items: stretch; border-radius: 18px; padding: 6px; min-width: 200px; }
-    .menu a { padding: 11px 14px; }
+    .menu a { min-height: 44px; }
     .top.menu-open .menu { display: flex; }
-  }
-  @media (max-width: 760px) {
-    .logo { font-size: 16px; }
-    .card { top: auto; bottom: 0; left: 0; right: 0; width: auto; max-height: 60vh; max-height: 60dvh; border-radius: 22px 22px 0 0; transform: translateY(calc(100% + 32px)); }
-    .card .body { padding: 22px 20px 8px; }
-    .card .foot { padding: 12px 20px max(16px, env(safe-area-inset-bottom)); }
-    .card h2 { font-size: 30px; }
-    .card .lead { font-size: 16px; }
-    body.open .bar, body.about .bar { opacity: 0; visibility: hidden; }
-    body.open .pin { opacity: 0 !important; visibility: hidden; } /* krockar annars med loggan ovanför kortet */
+    .card { top: auto; left: 0; right: 0; bottom: 0; width: auto; height: min(58vh, 560px); border-radius: 20px 20px 0 0; padding: 22px 20px 20px;
+      transform: translateY(calc(100% + 24px)); }
+    .card h2 { font-size: 36px; }
+    .card.about { --pad: 20px; padding-top: 0; }
     .about .hero h2 { font-size: 26px; }
-    .about .hero, .about section { padding-left: 20px; padding-right: 20px; }
-    .bar input[type=range] { width: 70px; }
-    .bar { gap: 2px; } .bar label { padding: 0 6px; } .bar button { padding: 8px 10px; } /* "Strömavbrott" ska få plats på 375 px */
+    .lead { font-size: 16px; }
+    body.open .bar, body.open .status, body.about .bar, body.about .status { opacity: 0; visibility: hidden; }
+    body.open .pin, body.about .pin { opacity: 0 !important; visibility: hidden; }
+    .status { white-space: normal; width: max-content; max-width: calc(100vw - 32px); text-align: left; line-height: 1.35; border-radius: 18px; }
+    .bar label { padding: 0 6px 0 12px; }
+    .bar input[type=range] { width: 64px; }
+    .bar button { padding: 0 10px; }
+    #blackout { padding: 0 12px 0 10px; }
+    .pin { font-size: 11px; min-height: 30px; padding: 0 10px 0 8px; gap: 6px; }
+    .pin::before { width: 6px; height: 6px; }
   }
-  @media (max-width: 1000px) { body.open .bar { opacity: 0; visibility: hidden; } }
-  @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
+  @media (max-width: 400px) { .bar .vrid-text, #sound .txt { display: none; } .bar { letter-spacing: .08em; } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: .01s !important; animation: none !important; }
+    .loader-title { filter: none; transform: none; }
+  }
 </style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script type="module" src="./main.js"></script>
 </head>
-<body>
+<body class="intro">
 <header class="top" id="top">
   <div class="brand">
-    <a class="logo" href="https://batteriberedskap.cebonsales.workers.dev/#start"><span class="cellmark" aria-hidden="true"><i></i></span>Batteriberedskap</a>
-    <a class="by" href="https://www.cebon.com/" aria-label="Ett initiativ från Cebon">Ett initiativ från
+    <a class="logo" href="https://batteriberedskap.cebonsales.workers.dev/#start" target="_top"><span class="cellmark" aria-hidden="true"><i></i></span>Batteriberedskap</a>
+    <a class="by" href="https://www.cebon.com/" target="_top" aria-label="Ett initiativ från Cebon">Ett initiativ från
       <svg viewBox="0 0 1279 283" aria-hidden="true"><path d="M141.6,0C62.8,0,0,61.3,0,141.3c0,80.4,62.8,141.3,141.6,141.3c50.6,0,93-24.9,115.4-63l-32.6-24.4c-18.8,29.4-46.5,47.2-82.4,47.2c-55.5,0-97.1-42.7-97.1-101.1S86.5,40.2,142,40.2c35.9,0,63.6,17.8,82.4,47.2L257,63C234.2,24.9,192.1,0,141.6,0z"/><path d="M477.6,4.6h-177V278h181.9v-39.4H343.8V152h100.8v-38.1H343.8v-70h133.8L477.6,4.6L477.6,4.6z"/><path fill-rule="evenodd" d="M699.7,77.5c0,21.1-8.2,38.9-22.8,51.4c31.8,10.4,50.6,35.6,50.6,69.6c0,46-34.3,79.6-87.3,79.6H524.7V4.6h94.2C667.9,4.6,699.7,34.8,699.7,77.5z M656.4,79.6c0-22-14.3-36.5-41.6-36.5h-47.7v73.8v18.9v18.9v84.9h69.4c30.6,0,47.3-16.6,47.3-42.3s-16.7-42.7-47.3-42.7h-41.3v-18.9v-18.9h19.7C642.2,116.8,656.4,101.5,656.4,79.6z"/><path d="M1234.3,11.2v164.4L1065.7,10.1v271.3h44.7v-164L1279,282.6V11.2H1234.3z"/><path d="M890.2,0C811.8,0,749,61.3,749,141.3s62.4,141.3,141.2,141.3c77.9,0,141.6-60.9,141.6-141.3C1031.7,61.3,968.1,0,890.2,0z M890.6,40.2c55.1,0,96.7,43.1,96.7,100.7c0,58.8-41.6,101.5-96.7,101.5c-55.9,0-96.7-42.7-96.7-101.5C793.9,82.9,834.7,40.2,890.6,40.2z"/></svg>
     </a>
   </div>
   <div class="nav-wrap">
-    <button class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="menu">Meny</button>
-    <nav class="menu" id="menu" aria-label="Huvudmeny">
-      <a href="https://batteriberedskap.cebonsales.workers.dev/#start">Hem</a>
+    <button class="menu-btn glass" id="menu-btn" type="button" aria-expanded="false" aria-controls="menu">Meny</button>
+    <nav class="menu glass" id="menu" aria-label="Huvudmeny">
+      <a href="https://batteriberedskap.cebonsales.workers.dev/#start" target="_top">Hem</a>
       <a href="./" aria-current="page">Vad vi gör</a>
-      <a href="#/om" id="about-link">Om oss</a>
+      <a href="https://batteriberedskap.cebonsales.workers.dev/#om" target="_top" id="about-link">Om oss</a>
     </nav>
   </div>
 </header>
-<div class="pins" id="pins"></div>
 
-<div class="bar" role="toolbar" aria-label="Kontroller">
-  <label>Vrid <input id="turn" type="range" min="-180" max="180" value="45" aria-label="Vrid samhället"></label>
-  <button id="overview">Översikt</button>
-  <button id="night" aria-pressed="false">Strömavbrott</button>
+<nav aria-label="Platser i samhället"><ul class="pins" id="pins"></ul></nav>
+
+<div class="bar glass" id="bar" role="group" aria-label="Kontroller">
+  <label><span class="vrid-text">Vrid</span> <input id="turn" type="range" min="-180" max="180" step="1" value="45" aria-label="Vrid samhället"></label>
+  <span class="sep" aria-hidden="true"></span>
+  <button id="overview" type="button">Översikt</button>
+  <button id="blackout" type="button" aria-pressed="false">Strömavbrott</button>
+  <button id="sound" type="button" aria-pressed="false" aria-label="Ljud">
+    <svg class="off" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h2.5L8 3v10L4.5 10H2z"/><path d="M11 6l3 4M14 6l-3 4"/></svg>
+    <svg class="on" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h2.5L8 3v10L4.5 10H2z"/><path d="M10.5 5.5a3.5 3.5 0 010 5M12.5 3.5a6.3 6.3 0 010 9"/></svg>
+    <span class="txt" aria-hidden="true">Ljud</span>
+  </button>
+</div>
+<p class="status glass" id="status" role="status"></p>
+<div class="hint" id="hint" aria-hidden="true">Dra för att utforska</div>
+
+<aside class="card" id="card" aria-labelledby="card-title" tabindex="-1" inert>
+  <button class="close" id="card-close" type="button" aria-label="Stäng och visa hela samhället">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg>
+  </button>
+  <div aria-live="polite">
+    <p class="kicker" id="card-kicker"></p>
+    <h2 id="card-title"></h2>
+    <p class="lead" id="card-lead"></p>
+  </div>
+  <div class="card-more">
+    <div id="card-body"></div>
+    <div class="keeps"><h3>Det här hålls igång</h3><ul id="card-keeps"></ul></div>
+    <a class="cta" id="card-cta" href="https://batteriberedskap.cebonsales.workers.dev/" target="_top"></a>
+    <div class="card-nav">
+      <button id="prev" type="button">← Föregående</button><span id="card-count"></span><button id="next" type="button">Nästa →</button>
+    </div>
+  </div>
+</aside>
+
+<aside class="card about" id="about" aria-labelledby="about-title" tabindex="-1" inert>
+  <button class="close" id="about-close" type="button" aria-label="Stäng och visa hela samhället">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg>
+  </button>
+  <header class="hero">
+    <p class="kicker">Om Batteriberedskap</p>
+    <h2 id="about-title">Batterier, energilager och brandskydd från Göteborg. <em>Nu samlat för beredskap.</em></h2>
+  </header>
+  <section>
+    <h3 class="big">Fem varumärken, ett ställe. <span>Från ficklampan till energilagret.</span></h3>
+    <small>Ett initiativ från Cebon Group.</small>
+    <dl>
+      <div><dt>För hem, kommun och myndighet.</dt><dd>Samma kunskap, anpassad efter vem som ska klara sig när elen går.</dd></div>
+      <div><dt>Det viktigaste först.</dt><dd>Dimensionera för det som måste fungera, inte för hela huset.</dd></div>
+      <div><dt>Tyst och direkt.</dt><dd>Ett batteri tar över på en gång, utan motorljud och utan avgaser.</dd></div>
+      <div><dt>Nytta även en vanlig dag.</dt><dd>Samma batteri kapar effekttoppar och lagrar solel till kvällen.</dd></div>
+      <div><dt>Myndigheternas råd, inte våra egna.</dt><dd>Vi bygger på MCF, Krisinformation.se och Länsstyrelsen. Vi är inte en myndighet.</dd></div>
+    </dl>
+  </section>
+  <section>
+    <h3 class="lbl">Varumärkena bakom</h3>
+    <ul class="brands">
+      <li><a href="https://gpbatteries.se" target="_blank" rel="noopener"><b>GP Batteries</b><span>Batterier, powerbanks och lampor för hemmet.</span><i>Hemmet ↗</i></a></li>
+      <li><a href="https://sparqtechnology.com" target="_blank" rel="noopener"><b>Sparq Technology</b><span>Batterilösningar och energilager för verksamheter och fastigheter.</span><i>Verksamheten ↗</i></a></li>
+      <li><a href="https://aqiila.eu" target="_blank" rel="noopener"><b>Aqiila</b><span>Powerstations, solpaneler och laddbar belysning.</span><i>Dig själv ↗</i></a></li>
+      <li><a href="https://housegard.se" target="_blank" rel="noopener"><b>Housegard</b><span>Brandvarnare och brandsläckare för hemmet.</span><i>Brandskydd ↗</i></a></li>
+      <li><a href="https://cgsfire.se" target="_blank" rel="noopener"><b>CGS</b><span>Brandskydd för företag och fastigheter.</span><i>Brandskydd ↗</i></a></li>
+    </ul>
+  </section>
+  <section>
+    <h3 class="lbl">Prata med oss</h3>
+    <address><a href="mailto:hello@cebon.com">hello@cebon.com</a> · <a href="tel:+46317991600">031-799 16 00</a><br>Sörredsvägen 113, Göteborg</address>
+    <a class="cta" href="mailto:hello@cebon.com">Prata med oss</a>
+  </section>
+  <div class="card-nav">
+    <button id="about-back" type="button">← Tillbaka till samhället</button>
+  </div>
+</aside>
+
+<div class="loader" id="loader">
+  <svg class="charge" id="charge" viewBox="0 0 100 100" aria-hidden="true"></svg>
+  <p class="loader-cap">Laddar samhället</p>
+  <p class="loader-title" aria-hidden="true">Håll igång när elen går</p>
+  <p class="loader-stuck" id="stuck" hidden>Det tar längre tid än vanligt. <button type="button" onclick="location.reload()">Försök igen</button></p>
+  <button class="skip" id="skip" type="button">Hoppa över</button>
 </div>
 
-<aside class="card" id="card" aria-live="polite" tabindex="-1">
-  <button class="close" id="close" aria-label="Stäng">✕</button>
-  <div class="body">
-    <div class="kicker" id="kicker"></div>
-    <h2 id="title"></h2>
-    <p class="lead" id="lead"></p>
-    <div class="text" id="text"></div>
-    <div class="keeps"><h3>Batteriet håller igång</h3><ul id="keeps"></ul></div>
+<main class="text sr-only" id="text">
+  <h1>Samhället</h1>
+  <p class="intro">Håll igång när elen går. Ett samhälle där lagrad el från batterier håller igång det viktigaste när elnätet går ner: i hemmet, på skolan, på sjukhuset, i företagen och på militärbasen.</p>
+  <div id="figure"></div>
+  <div class="places" id="places"></div>
+</main>
+
+<noscript>
+  <style>.loader, .bar, .card { display: none; } body { overflow: auto; } .text { position: static !important; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; padding: 48px 24px; max-width: 760px; margin: 0 auto; }</style>
+  <div class="text">
+    <p>Samhället visar i 3D hur batterier håller igång bostäder, skola, sjukhus, företag och en militärbas vid ett strömavbrott. Slå på JavaScript för att utforska det, eller läs mer på <a href="https://batteriberedskap.cebonsales.workers.dev/">Batteriberedskap</a>.</p>
   </div>
-  <div class="foot">
-    <a class="cta" id="cta" href="#"></a>
-    <div class="nav"><button id="prev">← Föregående</button><button id="next">Nästa →</button></div>
-  </div>
-</aside>
-
-<aside class="card about" id="about" aria-labelledby="about-title" tabindex="-1">
-  <button class="close" id="about-close" aria-label="Stäng">✕</button>
-  <div class="body">
-    <header class="hero">
-      <p class="cap">Om Batteriberedskap</p>
-      <h2 id="about-title">Batterier, energilager och brandskydd från Göteborg. <em>Nu samlat för beredskap.</em></h2>
-    </header>
-    <section>
-      <h3 class="big">Fem varumärken, ett ställe. <span>Från ficklampan till energilagret.</span></h3>
-      <small>Ett initiativ från Cebon Group.</small>
-      <dl>
-        <div><dt>För hem, kommun och myndighet.</dt><dd>Samma kunskap, anpassad efter vem som ska klara sig när elen går.</dd></div>
-        <div><dt>Det viktigaste först.</dt><dd>Dimensionera för det som måste fungera, inte för hela huset.</dd></div>
-        <div><dt>Tyst och direkt.</dt><dd>Ett batteri tar över på en gång, utan motorljud och utan avgaser.</dd></div>
-        <div><dt>Nytta även en vanlig dag.</dt><dd>Samma batteri kapar effekttoppar och lagrar solel till kvällen.</dd></div>
-        <div><dt>Myndigheternas råd, inte våra egna.</dt><dd>Vi bygger på MCF, Krisinformation.se och Länsstyrelsen. Vi är inte en myndighet.</dd></div>
-      </dl>
-    </section>
-    <section>
-      <h3 class="lbl">Varumärkena bakom</h3>
-      <ul class="brands">
-        <li><a href="https://gpbatteries.se" target="_blank" rel="noopener"><b>GP Batteries</b><span>Batterier, powerbanks och lampor för hemmet.</span><i>Hemmet ↗</i></a></li>
-        <li><a href="https://sparqtechnology.com" target="_blank" rel="noopener"><b>Sparq Technology</b><span>Batterilösningar och energilager för verksamheter och fastigheter.</span><i>Verksamheten ↗</i></a></li>
-        <li><a href="https://aqiila.eu" target="_blank" rel="noopener"><b>Aqiila</b><span>Powerstations, solpaneler och laddbar belysning.</span><i>Dig själv ↗</i></a></li>
-        <li><a href="https://housegard.se" target="_blank" rel="noopener"><b>Housegard</b><span>Brandvarnare och brandsläckare för hemmet.</span><i>Brandskydd ↗</i></a></li>
-        <li><a href="https://cgsfire.se" target="_blank" rel="noopener"><b>CGS</b><span>Brandskydd för företag och fastigheter.</span><i>Brandskydd ↗</i></a></li>
-      </ul>
-    </section>
-    <section>
-      <h3 class="lbl">Prata med oss</h3>
-      <address><a href="mailto:hello@cebon.com">hello@cebon.com</a> · <a href="tel:+46317991600">031-799 16 00</a><br>Sörredsvägen 113, Göteborg</address>
-    </section>
-  </div>
-  <div class="foot">
-    <a class="cta" href="mailto:hello@cebon.com">Prata med oss →</a>
-    <button class="back" id="about-back">← Tillbaka till samhället</button>
-  </div>
-</aside>
-
-<script type="importmap">
-{ "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-} }
-</script>
-<script type="module">
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-
-import { SITE, PLACES } from './content.js';
-
-// Platsernas läge i 3D. Texterna kommer från content.js.
-const POS = { militarbas: [-22, -8], foretag: [4, -22], bostader: [21, 6], skola: [2, 22], sjukhus: [-20, 17] };
-const ZONES = Object.keys(POS).map(id => {
-  const p = PLACES.find(p => p.id === id);
-  return { ...p, id, name: p.title, pos: POS[id] };
-});
-
-const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const lerp = THREE.MathUtils.lerp, clamp01 = x => Math.min(1, Math.max(0, x)), ease = x => (x = clamp01(x)) * x * (3 - 2 * x);
-// Ljus per läge: varm sol + sval himmel på dagen, svalt månljus på natten. sky = golv, horisont, strax över, zenit.
-const MOOD = [
-  { sky: ['#ead9d0', '#f5eae5', '#f8ddcd', '#d5e6e6'], sun: '#fff1e4', si: 3.6, hs: '#a9c2ee', hg: '#d6ccc2', hi: 0.7, env: 0.2, ex: 0.95 },
-  { sky: ['#071d27', '#0f3e51', '#0b2f3e', '#04131a'], sun: '#8fa6ff', si: 0.3, hs: '#2c3658', hg: '#030407', hi: 0.12, env: 0.03, ex: 1.1 },
-];
-
-// ---------- Scen ----------
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.NeutralToneMapping;
-document.body.prepend(renderer.domElement);
-
-const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0, 165, 470); // börjar bakom ön, så ön förblir skarp
-scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-
-// Himmel: fyra färger efter höjd, alltid längst bak (följer kameran, ingen tonmappning så färgerna matchar sidan)
-const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), new THREE.ShaderMaterial({
-  side: THREE.BackSide, depthWrite: false,
-  uniforms: { a: { value: new THREE.Color() }, b: { value: new THREE.Color() }, c: { value: new THREE.Color() }, d: { value: new THREE.Color() } },
-  vertexShader: 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * vec4(mat3(modelViewMatrix) * position, 1.); gl_Position.z = gl_Position.w; }',
-  fragmentShader: `uniform vec3 a, b, c, d; varying vec3 p;
-    void main(){ float y = normalize(p).y;
-      vec3 col = mix(a, b, smoothstep(-1., -.15, y)); col = mix(col, c, smoothstep(-.1, .12, y)); col = mix(col, d, smoothstep(.12, .6, y));
-      gl_FragColor = vec4(col, 1.);
-      #include <colorspace_fragment>
-    }`,
-}));
-sky.frustumCulled = false; scene.add(sky);
-
-const camera = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 1, 400);
-// Längre bort på smala skärmar så att hela ön får plats.
-const fit = () => Math.max(1, 1.25 / Math.min(1.25, innerWidth / innerHeight));
-const OVERVIEW = { pos: new THREE.Vector3(70, 62, 70).multiplyScalar(fit()), target: new THREE.Vector3(0, 0, 0) };
-camera.position.copy(OVERVIEW.pos);
-
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;
-controls.minDistance = 25;
-controls.maxDistance = 150;
-controls.maxPolarAngle = Math.PI * 0.42;
-controls.enablePan = false;
-
-const hemi = new THREE.HemisphereLight();
-const sun = new THREE.DirectionalLight();
-sun.position.set(60, 36, -18); // låg sol från sidan: ena synliga sidan ljus, andra i sval skugga, långa skuggor
-sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -55, right: 55, top: 55, bottom: -55, near: 10, far: 200 });
-sun.shadow.bias = -0.0004;
-sun.shadow.radius = 4;
-scene.add(hemi, sun);
-// x = 0 dag … 1 natt; allt glider mellan de två lägena.
-const c2 = new THREE.Color(), mix = (a, b, x, out) => out.set(a).lerp(c2.set(b), x);
-function setMood(x) {
-  const [m, n] = MOOD, u = sky.material.uniforms;
-  ['a', 'b', 'c', 'd'].forEach((k, i) => mix(m.sky[i], n.sky[i], x, u[k].value));
-  scene.fog.color.copy(u.b.value);
-  mix(m.sun, n.sun, x, sun.color); mix(m.hs, n.hs, x, hemi.color); mix(m.hg, n.hg, x, hemi.groundColor);
-  sun.intensity = lerp(m.si, n.si, x); hemi.intensity = lerp(m.hi, n.hi, x);
-  scene.environmentIntensity = lerp(m.env, n.env, x); renderer.toneMappingExposure = lerp(m.ex, n.ex, x);
-}
-setMood(0);
-
-// ---------- Byggklossar ----------
-// ponytail: platshållargeometri i kod; byts mot GLB-modeller (AI-3D / kit) när stilen är vald.
-const mats = {};
-const mat = (c, extra) => mats[c + (extra ? 'x' : '')] ??= new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, ...extra });
-const CLAY = 0xf3efe8, GROUND = 0xe7e0d4, ROOF = 0xd8cfc2, ROAD = 0xd2c9bb;
-
-function add(parent, geo, color, x = 0, y = 0, z = 0, ry = 0) {
-  const m = new THREE.Mesh(geo, typeof color === 'number' ? mat(color) : color);
-  m.position.set(x, y, z); m.rotation.y = ry;
-  m.castShadow = m.receiveShadow = true;
-  parent.add(m); return m;
-}
-const box = (p, w, h, d, x, z, c = CLAY, y = 0, ry = 0) => add(p, new THREE.BoxGeometry(w, h, d), c, x, y + h / 2, z, ry);
-function gable(p, w, h, d, x, z, y, ry = 0, c = ROOF) {
-  const s = new THREE.Shape([new THREE.Vector2(-w / 2, 0), new THREE.Vector2(w / 2, 0), new THREE.Vector2(0, h)]);
-  const g = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }); g.translate(0, 0, -d / 2);
-  return add(p, g, c, x, y, z, ry);
-}
-// Villor: dova, svenska fasadfärger (ljus falu, ockra, salvia, duvblå, kalk) med mörkare tak, så att husen skiljer sig åt utan att bryta lerstilen.
-const HOUSES = [[0xedd3c8, 0xbb948a], [0xf0e3c6, 0xbfae8f], [0xdfe6d8, 0xa3b2a3], [0xdce4e7, 0x98a9b1], [0xf3efe8, 0xc2b8ae]];
-let houseN = 0;
-function house(p, x, z, ry = 0, s = 1) {
-  const [wall, roof] = HOUSES[houseN++ % HOUSES.length];
-  box(p, 3 * s, 2.2 * s, 4 * s, x, z, wall, 0, ry); gable(p, 3.4 * s, 1.6 * s, 4.2 * s, x, z, 2.2 * s, ry, roof);
-}
-function tree(p, x, z, s = 1) {
-  add(p, new THREE.CylinderGeometry(0.15 * s, 0.2 * s, 1 * s, 6), 0xcbbfae, x, 0.5 * s, z);
-  add(p, new THREE.ConeGeometry(1.1 * s, 3 * s, 7), 0xffffff, x, 2.4 * s, z);
-}
-
-// Ö / bas
-const world = new THREE.Group(); scene.add(world);
-add(world, new THREE.CylinderGeometry(46, 44, 5, 120), GROUND, 0, -2.5, 0);
-add(world, new THREE.CylinderGeometry(7, 7, 0.08, 64), mat(0xbfd3dc, { roughness: 0.25, metalness: 0.1 }), 27, 0.04, -24); // sjö
-add(world, new THREE.CylinderGeometry(5, 5, 0.12, 48), 0xeee8de, 0, 0.06, 0); // torg
-
-// Vägar från torget till varje zon
-for (const z of ZONES) {
-  const [x, zz] = z.pos, len = Math.hypot(x, zz) - 9;
-  const r = box(world, 2.2, 0.1, len, 0, 0, ROAD, 0, Math.atan2(x, zz));
-  r.position.set(x / 2, 0.05, zz / 2).multiplyScalar(1).setY(0.05);
-  r.position.x = (x / Math.hypot(x, zz)) * (5 + len / 2); r.position.z = (zz / Math.hypot(x, zz)) * (5 + len / 2);
-  r.castShadow = false;
-}
-
-// Zoner
-const ringMat = mat(0xfd9215, { emissive: 0xfd9215, emissiveIntensity: 0.25, roughness: 0.4 });
-const zoneGroups = [];
-// Glöd vid hover: ett värde (amt) per zon styr ridå, ring och krusning.
-const glowT = { value: 0.4 }; // börjar en bit in så att den frysta krusningen (reducerad rörelse) syns utanför ringen
-const glowA = { value: new THREE.Color('#FD9215') }, glowB = { value: new THREE.Color('#F2600C') };
-const curtainGeo = new THREE.CylinderGeometry(9.2, 9.2, 12, 64, 1, true).translate(0, 6, 0); // växer från marken
-const rippleGeo = new THREE.RingGeometry(9.3, 9.65, 96).rotateX(-Math.PI / 2);
-const CURTAIN_VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
-const CURTAIN_FS = `uniform float t, amt; uniform vec3 a, b; varying vec2 vUv;
-  void main(){ float bands = .72 + .28 * sin((vUv.y * 3. - t * .45) * 6.2832);
-    gl_FragColor = vec4(mix(a, b, vUv.y), pow(max(1. - vUv.y, 0.), 1.3) * bands * amt * .6);
-    #include <colorspace_fragment>
-  }`;
-const glows = [];
-const BUILD = {
-  militarbas(g) {
-    for (const [x, z] of [[-3, -2], [3, -2]]) {
-      const h = add(g, new THREE.CylinderGeometry(2.4, 2.4, 6, 20, 1, false, 0, Math.PI), CLAY, x, 0, z);
-      h.rotation.z = Math.PI / 2; h.material.side = THREE.DoubleSide;
-    }
-    box(g, 7, 1.4, 2.4, -1, 4); box(g, 2.5, 1.4, 4, 5, 3.5);
-    box(g, 1, 6, 1, -6, 3); box(g, 2, 1, 2, -6, 3, ROOF, 6);
-    for (let a = 0; a < Math.PI * 2; a += Math.PI / 24) box(g, 0.12, 0.9, 0.12, Math.cos(a) * 8.2, Math.sin(a) * 8.2, ROOF);
-  },
-  foretag(g) {
-    box(g, 4, 11, 4, -2.5, -1.5); box(g, 3.5, 7, 5, 2.8, -0.5); box(g, 6, 3.5, 3, 0, 4.2); box(g, 3, 14, 3, 5, -4.5);
-  },
-  bostader(g) {
-    [[-4, -4, 0.3], [0, -5, 0], [4, -3.5, -0.3], [-5, 1, 1.6], [5, 2, -1.4], [-2, 5, 3], [2.5, 5.5, 3.2]]
-      .forEach(([x, z, r]) => house(g, x, z, r, 0.9));
-    box(g, 3, 5, 6, 0, 0.5);
-  },
-  skola(g) {
-    box(g, 9, 3, 3, -1, -3); box(g, 3, 3, 6, -4, 1.5); gable(g, 3.4, 1.4, 9.4, -1, -3, 3, Math.PI / 2);
-    box(g, 7, 0.05, 5, 3, 3, 0xd8e3d2); // skolgård / plan
-  },
-  sjukhus(g) {
-    box(g, 10, 4, 3.2, 0, 0); box(g, 3.2, 8, 10, 0, 0); box(g, 3, 0.2, 3, 0, 0, 0xffffff, 8);
-    box(g, 1.6, 0.06, 0.4, 0, 0, ringMat, 8.2); box(g, 0.4, 0.06, 1.6, 0, 0, ringMat, 8.2); // kors på taket
-  },
-};
-ZONES.forEach((z, i) => {
-  const g = new THREE.Group(); g.position.set(z.pos[0], 0, z.pos[1]); g.userData.zone = i;
-  add(g, new THREE.CylinderGeometry(9, 9, 0.2, 64), 0xefe9df, 0, 0.1, 0);
-  const ring = add(g, new THREE.TorusGeometry(9.2, 0.14, 8, 96), ringMat.clone(), 0, 0.22, 0); ring.rotation.x = Math.PI / 2;
-  BUILD[z.id](g);
-  world.add(g); zoneGroups.push(g);
-  // Glödet ligger i world, inte i zongruppen, så att zoneAt inte träffar det.
-  const curtain = new THREE.Mesh(curtainGeo, new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, side: THREE.DoubleSide,
-    uniforms: { t: glowT, amt: { value: 0 }, a: glowA, b: glowB }, vertexShader: CURTAIN_VS, fragmentShader: CURTAIN_FS,
-  }));
-  const ripple = new THREE.Mesh(rippleGeo, new THREE.MeshBasicMaterial({ color: 0xfd9215, transparent: true, depthWrite: false, toneMapped: false }));
-  curtain.position.set(z.pos[0], 0.2, z.pos[1]); ripple.position.set(z.pos[0], 0.25, z.pos[1]);
-  world.add(curtain, ripple);
-  glows.push({ amt: 0, ring: ring.material, curtain, ripple });
-});
-
-// Träd utanför zoner och vägar (fast slump så att det ser likadant ut varje gång)
-let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-for (let n = 0; n < 220; n++) {
-  const a = rnd() * Math.PI * 2, r = 6 + rnd() * 37, x = Math.cos(a) * r, z = Math.sin(a) * r;
-  const nearZone = ZONES.some(q => Math.hypot(q.pos[0] - x, q.pos[1] - z) < 10.5);
-  const nearRoad = ZONES.some(q => { const L = Math.hypot(...q.pos), t = (x * q.pos[0] + z * q.pos[1]) / L; return t > 0 && t < L && Math.abs(x * q.pos[1] - z * q.pos[0]) / L < 2.2; });
-  const nearLake = Math.hypot(x - 27, z + 24) < 8.5;
-  if (!nearZone && !nearRoad && !nearLake) tree(world, x, z, 0.7 + rnd() * 0.6);
-}
-
-// ---------- Ljus och liv ----------
-// Halo: en additiv sprite per lampa, alla av ett slag i en Points (ett anrop, ingen bloom). Styrs med materialets opacity.
-const haloTex = new THREE.CanvasTexture((() => {
-  const c = document.createElement('canvas'); c.width = c.height = 64;
-  const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  r.addColorStop(0, '#fff'); r.addColorStop(0.18, 'rgba(255,255,255,.55)'); r.addColorStop(0.5, 'rgba(255,255,255,.16)'); r.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = r; g.fillRect(0, 0, 64, 64); return c;
-})());
-function halos(pos, color, size) {
-  const p = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)),
-    new THREE.PointsMaterial({ map: haloTex, color, size, transparent: true, opacity: 0, blending: THREE.AdditiveBlending,
-      depthWrite: false, fog: false, toneMapped: false, sizeAttenuation: true }));
-  p.material.size /= Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)); // three räknar punktstorlek utan FOV; så blir size världsenheter
-  p.frustumCulled = false; world.add(p); return p;
-}
-
-// Gatlysen längs vägarnas båda sidor och runt torget – det är dem nätet driver.
-const lamps = [];
-for (const z of ZONES) {
-  const L = Math.hypot(...z.pos), ux = z.pos[0] / L, uz = z.pos[1] / L;
-  for (let s = 7.5; s < L - 9.5; s += 5) for (const o of [-1.6, 1.6]) lamps.push([ux * s - uz * o, uz * s + ux * o]);
-}
-const roadAngles = ZONES.map(z => Math.atan2(z.pos[1], z.pos[0]));
-for (let k = 0; k < 12; k++) {
-  const a = k / 12 * Math.PI * 2;
-  if (roadAngles.every(r => Math.abs(THREE.MathUtils.euclideanModulo(a - r + Math.PI, Math.PI * 2) - Math.PI) > 0.4)) lamps.push([Math.cos(a) * 5.8, Math.sin(a) * 5.8]);
-}
-const poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.05, 0.07, 1.8, 6).translate(0, 0.9, 0), mat(CLAY), lamps.length);
-const bulbMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffd9b0, emissiveIntensity: 0, roughness: 0.5 });
-const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.16, 10, 8), bulbMat, lamps.length);
-const m4 = new THREE.Matrix4();
-lamps.forEach(([x, z], i) => { poles.setMatrixAt(i, m4.makeTranslation(x, 0, z)); bulbs.setMatrixAt(i, m4.makeTranslation(x, 1.9, z)); });
-poles.castShadow = true; world.add(poles, bulbs);
-const streetHalo = halos(lamps.flatMap(([x, z]) => [x, 1.9, z]), 0xffd9b0, 3);
-
-// Batteri per zon (lokalt läge) och huvudbyggnaden strömmen går till. Lägena valda så att batteriet syns både från översikten och från zonens egen vy.
-const POWER = {
-  militarbas: { batt: [2.6, 6.8], main: [3, 2.4, -2] },
-  foretag: { batt: [6.3, -1.2], main: [2.8, 7, -0.5] },
-  bostader: { batt: [6.8, -1], main: [0, 5, 0.5] },
-  skola: { batt: [5.4, -1.6], main: [-1, 4.4, -3] },
-  sjukhus: { batt: [-4, 4.2], main: [1.6, 8, 2] },
-};
-const battTops = [], streams = [];
-const streamMat = new THREE.LineBasicMaterial({ color: 0xfd9215, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
-ZONES.forEach((z, i) => {
-  const { batt: [bx, bz], main } = POWER[z.id], g = zoneGroups[i], ry = Math.atan2(bx, bz);
-  box(g, 1.2, 1.4, 0.8, bx, bz, CLAY, 0, ry); box(g, 1.24, 0.24, 0.84, bx, bz, ringMat, 0.85, ry); // orange band = laddnivå
-  const a = new THREE.Vector3(z.pos[0] + bx, 1.5, z.pos[1] + bz), b = new THREE.Vector3(z.pos[0] + main[0], main[1], z.pos[1] + main[2]);
-  const top = Math.max(a.y, b.y) + 2.5;
-  const curve = new THREE.CatmullRomCurve3([a, a.clone().lerp(b, 0.3).setY(top), a.clone().lerp(b, 0.7).setY(top), b]);
-  world.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(40)), streamMat));
-  battTops.push(a.x, 1.9, a.z); streams.push(curve);
-});
-const battHalo = halos(battTops, 0xfd9215, 4);
-const streamDots = halos(new Array(ZONES.length * 6 * 3).fill(0), 0xfd9215, 0.7);
-
-// ponytail: platt expanderande skiva i stället för emissive inlagt i vägmaterialen; byt om riktiga modeller kräver att ljuset följer vägytan.
-const waveMat = new THREE.ShaderMaterial({
-  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-  uniforms: { r: { value: 9.2 }, a: { value: 0 }, c: glowB }, // djupare orange: additivt över mörk mark blir det annars gult
-  vertexShader: 'varying float d; void main(){ d = length(position.xz); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-  fragmentShader: `uniform float r, a; uniform vec3 c; varying float d;
-    void main(){ float k = exp(-pow((d - r) / 1.1, 2.)) + .3 * exp(-pow((d - r + 6.) / 2.6, 2.));
-      gl_FragColor = vec4(c, k * a * smoothstep(8.6, 9.6, d));
-      #include <colorspace_fragment>
-    }`,
-});
-const waveGeo = new THREE.CircleGeometry(25, 96).rotateX(-Math.PI / 2);
-const waves = ZONES.map(z => { const w = new THREE.Mesh(waveGeo, waveMat); w.position.set(z.pos[0], 0.3, z.pos[1]); w.visible = false; world.add(w); return w; });
-
-// Liv: små loopar på en gemensam klocka. Körs inte vid reducerad rörelse, så allt måste stå rätt vid t = 0.
-const life = [];
-const headPos = [];
-ZONES.forEach((z, i) => {
-  const L = Math.hypot(...z.pos), ux = z.pos[0] / L, uz = z.pos[1] / L, s0 = 6.5, s1 = L - 10.2;
-  const car = new THREE.Group(); box(car, 0.9, 0.45, 1.7, 0, 0, CLAY, 0.12); box(car, 0.78, 0.36, 0.85, 0, -0.1, ROOF, 0.57);
-  world.add(car); headPos.push(0, 0, 0);
-  life.push(t => {
-    // 0–4 s ut mot zonen, 4–6 parkerad och vänder, 6–10 tillbaka, 10–12 parkerad vid torget och vänder. Förskjutna så att de aldrig möts.
-    const p = (t + i * 2.4) % 12;
-    const out = p < 4 ? ease(p / 4) : p < 6 ? 1 : p < 10 ? 1 - ease((p - 6) / 4) : 0;
-    const back = p < 4 ? 0 : p < 6 ? ease((p - 4) / 2) : p < 10 ? 1 : 1 - ease((p - 10) / 2);
-    const s = lerp(s0, s1, out), lane = 0.5 * (1 - 2 * back), ry = Math.atan2(ux, uz) + Math.PI * back; // högertrafik
-    car.position.set(ux * s - uz * lane, 0.1, uz * s + ux * lane); car.rotation.y = ry;
-    headPos.splice(i * 3, 3, car.position.x + Math.sin(ry) * 0.95, 0.4, car.position.z + Math.cos(ry) * 0.95);
-  });
-});
-const headHalo = halos(headPos, 0xffe6c8, 1.2);
-life.push(() => { headHalo.geometry.attributes.position.array.set(headPos); headHalo.geometry.attributes.position.needsUpdate = true; });
-
-// Moln: kluster av fyra platta block som cirklar långsamt bortom kanten, så de ramar in ön utan att skymma zonerna.
-const clouds = new THREE.Group(); world.add(clouds);
-const cloudGeo = new THREE.IcosahedronGeometry(1, 1), cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true });
-for (let c = 0; c < 7; c++) {
-  const a = (c + rnd() * 0.5) / 7 * Math.PI * 2, R = 56 + rnd() * 22;
-  const g = new THREE.Group(); g.position.set(Math.cos(a) * R, -6 + rnd() * 16, Math.sin(a) * R); g.rotation.y = -a; g.scale.y = 0.6;
-  for (let k = 0; k < 4; k++) {
-    const m = new THREE.Mesh(cloudGeo, cloudMat);
-    m.position.set(rnd() * 2 - 1, rnd() * 1.4, (k - 1.5) * 2.4); m.scale.setScalar(1.8 + rnd() * 1.6); g.add(m);
-  }
-  clouds.add(g);
-}
-life.push(t => (clouds.rotation.y = t * 0.02));
-
-// Fåglar: två trianglar var, ett vingslag i sekunden.
-const birds = new THREE.Group(); world.add(birds);
-const wingGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0.35), new THREE.Vector3(0, 0, -0.35), new THREE.Vector3(1.05, 0, -0.25)]);
-const birdMat = new THREE.MeshBasicMaterial({ color: 0x5d7884, side: THREE.DoubleSide });
-for (let n = 0; n < 5; n++) {
-  const R = 30 + rnd() * 20, h = 22 + rnd() * 12, lap = 60 + rnd() * 45, a0 = rnd() * Math.PI * 2;
-  const bird = new THREE.Group(), l = new THREE.Mesh(wingGeo, birdMat), r = new THREE.Mesh(wingGeo, birdMat);
-  l.scale.x = -1; bird.add(l, r); birds.add(bird);
-  life.push(t => {
-    const a = a0 + t * Math.PI * 2 / lap, f = Math.sin(t * Math.PI * 2 + n) * 0.55;
-    bird.position.set(Math.cos(a) * R, h + Math.sin(t * 0.7 + n) * 0.6, Math.sin(a) * R); bird.rotation.y = -a;
-    r.rotation.z = f; l.rotation.z = -f;
-  });
-}
-life.forEach(f => f(0));
-
-// ---------- Etiketter ----------
-const pinsEl = document.getElementById('pins');
-const pins = ZONES.map((z, i) => {
-  const b = document.createElement('button'); b.className = 'pin'; b.textContent = z.name;
-  b.onclick = () => (location.hash = '#/omrade/' + z.id);
-  // Samma glöd för pekare och tangentbord (men inte för fokus som kommer från ett klick).
-  b.onpointerenter = () => (hovered = i);
-  b.onpointerleave = b.onblur = () => { if (hovered === i) hovered = -1; };
-  b.onfocus = () => { if (b.matches(':focus-visible')) hovered = i; };
-  pinsEl.append(b); return b;
-});
-const tmp = new THREE.Vector3();
-let hovered = -1;
-
-// ---------- Kamera-flygning ----------
-// Fast längd, sfäriska koordinater runt målet och en liten dipp: kameran cirklar in och går aldrig över toppen.
-let fly = null, lastTouch = 0;
-const sph = new THREE.Spherical();
-function flyTo(pos, target, ms) {
-  if (reduceMotion) { camera.position.copy(pos); controls.target.copy(target); fly = null; return; }
-  controls.enableDamping = false; controls.update(); controls.enableDamping = true; // nollar kvarvarande fart från en dragning
-  const a = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
-  const b = new THREE.Spherical().setFromVector3(pos.clone().sub(target));
-  b.theta = a.theta + THREE.MathUtils.euclideanModulo(b.theta - a.theta + Math.PI, Math.PI * 2) - Math.PI; // kortaste vägen runt
-  fly = { t0: performance.now(), ms, a, b, from: controls.target.clone(), to: target.clone() };
-}
-controls.addEventListener('start', () => { fly = null; lastTouch = performance.now(); });
-controls.addEventListener('end', () => (lastTouch = performance.now()));
-
-function zoneView(i) {
-  const [x, z] = ZONES[i].pos, r = 9;
-  const center = new THREE.Vector3(x, 2, z);
-  const out = new THREE.Vector3(x, 0, z).normalize(), side = new THREE.Vector3(-out.z, 0, out.x);
-  // Trekvartsvy, längre bort på smala skärmar så att zonen får plats i bredd, och i höjd ovanför bottenkortet.
-  const card = $('card'), wide = innerWidth > 760;
-  const k = 1.3 * (wide ? fit() : Math.max(fit(), innerHeight / (innerHeight - 16 - card.offsetHeight))); // 1.3: vår smalare FOV
-  const view = out.multiplyScalar(r * 3.6).add(side.multiplyScalar(r * 1.2)).setY(r * 2.2 + 8).multiplyScalar(k);
-  // Flytta kamera och mål tillsammans så att zonen hamnar mitt i den fria ytan bredvid kortet.
-  const dist = view.length();
-  const wpp = 2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / innerHeight; // världsenheter per pixel
-  const fwd = view.clone().negate().normalize();
-  const right = new THREE.Vector3().crossVectors(fwd, camera.up).normalize();
-  const off = wide
-    ? right.multiplyScalar(-(16 + card.offsetWidth) / 2 * wpp) // desktop: zonen till höger om kortet
-    : new THREE.Vector3().crossVectors(right, fwd).multiplyScalar(-(16 + card.offsetHeight) / 2 * wpp); // mobil: ovanför bottenkortet
-  center.add(off);
-  return { pos: center.clone().add(view), target: center };
-}
-
-// ---------- Kort och routing ----------
-const $ = id => document.getElementById(id);
-let current = -1;
-function open(i) {
-  current = i; const z = ZONES[i];
-  $('kicker').textContent = z.kicker; $('title').textContent = z.name; $('lead').textContent = z.lead;
-  $('text').replaceChildren(...z.text.map(t => Object.assign(document.createElement('p'), { textContent: t })));
-  $('keeps').replaceChildren(...z.keeps.map(t => Object.assign(document.createElement('li'), { textContent: t })));
-  $('cta').textContent = z.cta + ' →'; $('cta').href = SITE + z.link;
-  $('card').querySelector('.body').scrollTop = 0;
-  document.body.classList.add('open');
-  pins.forEach((p, j) => p.classList.toggle('active', j === i));
-  const v = zoneView(i); flyTo(v.pos, v.target, 1700);
-  $('card').focus({ preventScroll: true });
-}
-function close() {
-  if (current < 0) return;
-  const was = current; current = -1;
-  document.body.classList.remove('open');
-  flyTo(OVERVIEW.pos, OVERVIEW.target, 1500);
-  pins[was].focus();
-}
-let aboutOpen = false;
-function route() {
-  const i = ZONES.findIndex(z => location.hash === '#/omrade/' + z.id);
-  const about = location.hash === '#/om';
-  i >= 0 ? open(i) : close();
-  if (about === aboutOpen) return;
-  aboutOpen = about;
-  document.body.classList.toggle('about', about);
-  $('menu').querySelectorAll('a').forEach(a => a.removeAttribute('aria-current'));
-  (about ? $('about-link') : $('menu').querySelector('a[href="./"]')).setAttribute('aria-current', 'page');
-  if (about) { $('about').querySelector('.body').scrollTop = 0; $('about').focus({ preventScroll: true }); }
-  else $('about-link').focus({ preventScroll: true });
-}
-addEventListener('hashchange', route);
-// Meny (smala skärmar): knappen fäller ut listan.
-const setMenu = on => { $('top').classList.toggle('menu-open', on); $('menu-btn').setAttribute('aria-expanded', on); };
-$('menu-btn').onclick = () => setMenu(!$('top').classList.contains('menu-open'));
-addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
-addEventListener('pointerdown', e => { if (!$('top').contains(e.target)) setMenu(false); });
-$('close').onclick = $('about-close').onclick = $('about-back').onclick = () => (location.hash = '#/');
-$('overview').onclick = () => (location.hash = '#/');
-$('next').onclick = () => (location.hash = '#/omrade/' + ZONES[(current + 1) % ZONES.length].id);
-$('prev').onclick = () => (location.hash = '#/omrade/' + ZONES[(current + ZONES.length - 1) % ZONES.length].id);
-addEventListener('keydown', e => { if (e.key === 'Escape') location.hash = '#/'; });
-
-// Klick i 3D
-const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
-let downAt = null;
-function zoneAt(e) {
-  ptr.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
-  ray.setFromCamera(ptr, camera);
-  for (const h of ray.intersectObjects(zoneGroups, true)) {
-    let o = h.object; while (o && o.userData.zone === undefined) o = o.parent;
-    if (o) return o.userData.zone;
-  }
-  return -1;
-}
-renderer.domElement.addEventListener('pointerdown', e => (downAt = [e.clientX, e.clientY]));
-renderer.domElement.addEventListener('pointerup', e => {
-  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return;
-  const i = zoneAt(e); if (i >= 0) location.hash = '#/omrade/' + ZONES[i].id;
-});
-renderer.domElement.addEventListener('pointermove', e => {
-  if (e.buttons) { hovered = -1; return; }
-  hovered = zoneAt(e);
-  renderer.domElement.style.cursor = hovered >= 0 ? 'pointer' : 'grab';
-});
-renderer.domElement.addEventListener('pointerleave', () => (hovered = -1));
-
-// ---------- Kontroller ----------
-$('turn').oninput = e => {
-  fly = null; lastTouch = performance.now();
-  const off = camera.position.clone().sub(controls.target); sph.setFromVector3(off);
-  sph.theta = THREE.MathUtils.degToRad(+e.target.value);
-  camera.position.copy(controls.target).add(off.setFromSpherical(sph));
-};
-// Strömavbrott: allt räknas fram ur tiden sedan trycket och läget då, så ett nytt tryck mitt i sekvensen aldrig fastnar.
-// dark = dag→natt, grid = gatlysen, power = batterierna, ring = ringarnas glöd (högre än ~3 bleker AgX orange till vitt).
-const S = { dark: 0, grid: 0, power: 0, ring: 0.25 };
-let blackout = false, bt0 = -1e9, from = { ...S };
-$('night').onclick = e => {
-  blackout = !blackout; e.currentTarget.setAttribute('aria-pressed', blackout);
-  from = { ...S }; bt0 = reduceMotion ? -1e9 : performance.now(); // reducerad rörelse: direkt till slutläget
-};
-function blackoutStep(now) {
-  const t = (now - bt0) / 1000;
-  if (!blackout) {
-    const k = ease(t / 1.2);
-    S.dark = from.dark * (1 - k); S.grid = from.grid * (1 - k); S.power = from.power * (1 - k); S.ring = lerp(from.ring, 0.25, k);
-    waves.forEach(m => (m.visible = false));
-    return;
-  }
-  S.dark = lerp(from.dark, 1, ease(t / 1.6));
-  const fail = clamp01((t - 2.2) / 0.4); // nätet dör: flimmer och ner till noll
-  const live = fail === 0 ? 1 : (Math.sin(t * 53) + Math.sin(t * 31) > 0.3 ? 1 : 0.15) * (1 - fail);
-  S.grid = S.dark * live;
-  S.power = t < 3 ? from.power * clamp01(1 - t / 0.4) : ease((t - 3) / 0.4);
-  S.ring = t < 3 ? lerp(from.ring, 0.7, ease(t / 1.6)) * live : lerp(3, 1.1, ease((t - 3) / 0.8)); // batterierna slår till: blixt som lägger sig
-  const w = t - 3; // ljusvågen ut från varje zon
-  waves.forEach(m => (m.visible = w > 0 && w < 1.6));
-  waveMat.uniforms.r.value = 9.2 + 12.8 * (1 - (1 - clamp01(w / 1.4)) ** 2);
-  waveMat.uniforms.a.value = 0.55 * (1 - clamp01(w / 1.6));
-}
-
-// ---------- Loop ----------
-addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
-});
-let last = performance.now(), idleK = 0, calm = 1, ct = 9, bobPrev = 0, lifeT = 0;
-renderer.setAnimationLoop(() => {
-  const now = performance.now(), dt = Math.min((now - last) / 1000, 0.1); last = now;
-  if (fly) {
-    const k = Math.min(1, (now - fly.t0) / fly.ms), e = k < 0.5 ? 4 * k * k * k : 1 - (2 - 2 * k) ** 3 / 2;
-    const { a, b } = fly;
-    controls.target.lerpVectors(fly.from, fly.to, e);
-    sph.set(lerp(a.radius, b.radius, e), Math.max(0.35, lerp(a.phi, b.phi, e) - Math.sin(Math.PI * e) * 0.12), lerp(a.theta, b.theta, e));
-    camera.position.copy(controls.target).add(tmp.setFromSpherical(sph));
-    if (k === 1) fly = null;
-  }
-  // Tomgång: långsam pendling runt målet och en andning upp och ner. Lugnar sig vid hover.
-  const idle = !reduceMotion && !fly && now - lastTouch > 2500;
-  idleK += ((idle ? 1 : 0) - idleK) * (idle ? 0.012 : 0.2);
-  calm += ((hovered >= 0 ? 0 : 1) - calm) * 0.05;
-  ct += dt * calm;
-  controls.autoRotate = idleK > 0.001;
-  controls.autoRotateSpeed = (current >= 0 ? 0.22 : 0.46) * Math.sin(ct * 0.09) * idleK * calm;
-  const bob = reduceMotion ? 0 : Math.sin(ct * 0.32) * (current >= 0 ? 0.2 : 0.6) * idleK;
-  if (!fly) camera.position.y += bob - bobPrev; // följs även under flygningen, så att den inte hoppar vid ankomst
-  bobPrev = bob;
-  controls.update(dt);
-  if (document.activeElement !== $('turn')) $('turn').value = THREE.MathUtils.radToDeg(controls.getAzimuthalAngle());
-  if (!reduceMotion) { glowT.value += dt; lifeT += dt; life.forEach(f => f(lifeT)); }
-  blackoutStep(now);
-  setMood(S.dark);
-  document.body.classList.toggle('night', S.dark > 0.5);
-  ringMat.emissiveIntensity = S.ring; // korset, batteribanden och basen för zonringarna
-  bulbMat.emissiveIntensity = S.grid * 1.5;
-  streetHalo.material.opacity = S.grid * 0.75;
-  battHalo.material.opacity = S.power * (0.75 + 0.2 * Math.sin(glowT.value * 2));
-  headHalo.material.opacity = S.dark * 0.8;
-  streamMat.opacity = S.power * 0.5; streamDots.material.opacity = S.power;
-  const dots = streamDots.geometry.attributes.position;
-  streams.forEach((c, i) => { for (let j = 0; j < 6; j++) c.getPointAt((glowT.value * 0.25 + j / 6 + i * 0.13) % 1, tmp).toArray(dots.array, (i * 6 + j) * 3); });
-  dots.needsUpdate = true;
-  birds.visible = S.dark < 0.5;
-  const rp = (glowT.value % 1.25) / 1.25;
-  glows.forEach((g, i) => {
-    g.amt += (Math.max(i === hovered ? 1 : i === current ? 0.3 : 0, S.power * 0.3) - g.amt) * (1 - Math.exp(-dt * 5));
-    g.curtain.visible = g.ripple.visible = g.amt > 0.002;
-    g.curtain.material.uniforms.amt.value = g.amt;
-    g.curtain.scale.y = reduceMotion ? 1 : 0.3 + 0.7 * g.amt;
-    g.ripple.scale.setScalar(1 + 0.45 * rp);
-    g.ripple.material.opacity = (1 - rp) * g.amt;
-    g.ring.emissiveIntensity = ringMat.emissiveIntensity + g.amt * 1.2;
-  });
-  ZONES.forEach((z, i) => {
-    tmp.set(z.pos[0], 10, z.pos[1]).project(camera);
-    const p = pins[i];
-    p.style.transform = `translate(${(tmp.x * 0.5 + 0.5) * innerWidth}px, ${(-tmp.y * 0.5 + 0.5) * innerHeight}px) translate(-50%, -100%)`;
-  });
-  renderer.render(scene, camera);
-});
-route();
-</script>
+</noscript>
 </body>
 </html>

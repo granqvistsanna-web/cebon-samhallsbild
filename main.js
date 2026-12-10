@@ -55,7 +55,7 @@ const cells = [...$('charge').children];
 const progress = k => cells.forEach((c, i) => c.classList.toggle('on', i < Math.round(k * CELLS)));
 const stuckTimer = setTimeout(() => ($('stuck').hidden = false), 12000);
 
-let skipIntro = reduceMotion || location.hash.startsWith('#/omrade/') || sessionStorage.getItem('samhallet-intro') === '1';
+let skipIntro = reduceMotion || /^#\/(omrade\/|om$)/.test(location.hash) || sessionStorage.getItem('samhallet-intro') === '1';
 let onSkip = () => {};
 $('skip').onclick = () => { skipIntro = true; onSkip(); };
 $('skip').hidden = skipIntro; // inget att hoppa över vid djuplänk, reducerad rörelse eller andra besöket
@@ -593,17 +593,29 @@ async function init(stepsDone) {
     flyTo(overview.pos, overview.target, 1500, () => (controls.minDistance = 28));
     if (hadFocus) pins[was].focus({ preventScroll: true });
   }
+  // Om oss: kortet öppnas över samhället. Utan 3D (reservläget) går länken kvar till kampanjsajten.
+  const aboutLink = $('about-link'), workLink = $('menu').querySelector('a[href="./"]');
+  aboutLink.href = '#/om'; aboutLink.removeAttribute('target');
+  let aboutOpen = false;
   function route() {
-    const i = zones.findIndex(z => location.hash === '#/omrade/' + z.id);
+    const i = zones.findIndex(z => location.hash === '#/omrade/' + z.id), about = location.hash === '#/om';
     if (i >= 0) open(i, !keepFocus); else close();
     keepFocus = false;
+    if (about === aboutOpen) return;
+    aboutOpen = about;
+    document.body.classList.toggle('about', about);
+    $('about').inert = !about;
+    (about ? workLink : aboutLink).removeAttribute('aria-current');
+    (about ? aboutLink : workLink).setAttribute('aria-current', 'page');
+    if (about) { $('about').scrollTop = 0; $('about').focus({ preventScroll: true }); setMenu(false); }
+    else if ($('about').contains(document.activeElement) || document.activeElement === document.body) aboutLink.focus({ preventScroll: true });
   }
   addEventListener('hashchange', route);
-  $('card-close').onclick = () => go();
+  $('card-close').onclick = $('about-close').onclick = $('about-back').onclick = () => go();
   $('overview').onclick = () => (current >= 0 ? go() : flyTo(overview.pos, overview.target, 1500));
   $('next').onclick = () => { keepFocus = true; go(zones[(current + 1) % zones.length].id); };
   $('prev').onclick = () => { keepFocus = true; go(zones[(current + zones.length - 1) % zones.length].id); };
-  addEventListener('keydown', e => { if (e.key === 'Escape' && current >= 0) go(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && (current >= 0 || aboutOpen)) go(); });
 
   // Klick och hover i 3D: genomskinliga cylindrar per plats, så att luckor mellan husen också räknas.
   const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), hits = zones.map(z => z.hit);
