@@ -134,7 +134,7 @@ async function init(stepsDone) {
   const std = (c, o) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, ...o });
   const basic = c => new THREE.MeshBasicMaterial({ color: c, toneMapped: false });
   const M = {
-    clay: std(0xfbf7f3), town: std(0xf1e8e2), roof: std(0x9db2ba), roofInk: std(0x4f7483), road: std(0xc3c6c5), kerb: std(0xfbf6f1, { side: THREE.DoubleSide }), pad: std(0xfbf6f2), stage: std(0xfffdfb), stageEdge: std(0xd9c9bf), siteBulb: basic(0),
+    clay: std(0xfbf7f3), town: std(0xf1e8e2), roof: std(0x9db2ba), roofInk: std(0x4f7483), road: std(0xc3c6c5), kerb: std(0xfbf6f1, { side: THREE.DoubleSide }), pad: std(0xfbf6f2), stage: std(0xfffdfb), stageEdge: std(0xd2c1b6), siteBulb: basic(0),
     ground: std(0xffffff, { vertexColors: true }), bank: std(0xe3d5cb), water: std(0x4f8597, { roughness: 0.3, metalness: 0.05 }),
     tree: std(0xffffff), trunk: std(0x6f5e55), plinth: std(0xa9998f), stone: std(0xffffff, { flatShading: true }), blob: std(0xffffff, { flatShading: true }), cloud: std(0xffffff, { flatShading: true, roughness: 1, transparent: true, depthWrite: false }),
     winG: basic(0), winB: basic(0), winC: basic(0), bulb: basic(0),
@@ -568,7 +568,8 @@ async function init(stepsDone) {
   const zones = ids.map(id => {
     const [ox, oz] = LAYOUT[id].pos;
     // Scenen: en upphöjd skiva med mörkare kant och ljus ovansida, som en modellplatta. Allt på platsen lyfts med LIFT.
-    shade(ox, 0.215, oz, 0, 0, 0, 3.4, 1, 9.25);
+    // Under den ett bredare, lägre trappsteg, så att plattan blir en sockel med kant och inte en platt skiva.
+    put('stageEdge', ox, 0, oz, 9.95, 0.2, 9.95); shade(ox, 0.215, oz, 0, 0, 0, 3.4, 1, 9.95); shade(ox, 0.215, oz, 0, 0, 0, 0.9, 0.8, 9.25);
     put('stageEdge', ox, 0, oz, 9.25, LIFT + 0.16, 9.25); put('stage', ox, LIFT + 0.1, oz, 9.05, 0.12, 9.05);
     put('ring', ox, LIFT + 0.24, oz, 9.12, 9.12, 9.12);
     for (let a = 0; a < Math.PI * 2; a += Math.PI / 18) { // lyktring längs kanten, på batteri vid avbrott
@@ -589,7 +590,7 @@ async function init(stepsDone) {
     for (const k in P) for (const it of P[k].items.slice(n0[k])) it.m.elements[13] += LIFT;
     litSpots.slice(l0).forEach(v => (v.y += LIFT)); anims.slice(a0).forEach(a => (a.obj.position.y += LIFT));
     batteries.slice(b0).forEach(v => { v.y += LIFT; v.base = LIFT; });
-    footprints.push([ox, oz, 9.5]);
+    footprints.push([ox, oz, 10.2]);
     const hit = new THREE.Mesh(new THREE.CylinderGeometry(9.2, 9.2, 14, 16).translate(0, 7, 0));
     hit.position.set(ox, 0, oz); hit.visible = false; hit.userData.zone = id; scene.add(hit);
     return { id, pos: new Vector3(ox, 0, oz), hit };
@@ -1451,7 +1452,7 @@ async function init(stepsDone) {
       if (reduceMotion) w.d = w.len * (0.3 + 0.6 * ((i * 0.37) % 1));
       else if ((w.d += dt * w.v) > w.len) { w.d = -2 - Math.random() * 6; mom.n++; }
       const k = Math.max(0, w.d) / w.len, x = lerp(w.from.x, door.x, k), z = lerp(w.from.z, door.z, k), on = w.d > 0;
-      const y = Math.hypot(x - SK[0], z - SK[1]) < 9.2 ? LIFT + 0.22 : 0.02, hx = door.x - w.from.x, hz = door.z - w.from.z, L = Math.hypot(hx, hz);
+      const rr = Math.hypot(x - SK[0], z - SK[1]), y = rr < 9.2 ? LIFT + 0.22 : rr < 9.95 ? 0.2 : 0.02, hx = door.x - w.from.x, hz = door.z - w.from.z, L = Math.hypot(hx, hz);
       const s = on ? peopleK * Math.min(1, (w.len - w.d) / 0.6) : 0, bob = reduceMotion ? 0 : Math.abs(Math.sin(w.d * 6 + w.ph)) * 0.05;
       dummy.position.set(x, y + bob, z); dummy.rotation.set(0, Math.atan2(hx, hz), 0); dummy.scale.setScalar(s); dummy.updateMatrix(); people.setMatrixAt(i, dummy.matrix);
       tp.setXYZ(i, x + hx / L * 0.36, s > 0.05 ? y + 0.6 : -99, z + hz / L * 0.36);
