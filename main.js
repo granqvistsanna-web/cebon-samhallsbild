@@ -124,7 +124,7 @@ async function init(stepsDone) {
 
   // Ljus per läge: varm sol och sval himmel på dagen, svalt månljus vid strömavbrott. sky = golv, horisont, strax över, zenit.
   const MOOD = [
-    { sky: ['#ead9d0', '#f5eae5', '#f8ddcd', '#d5e6e6'], sun: '#ffd8b0', si: 3.6, hs: '#a9b4e0', hg: '#e6d3c4', hi: 0.72, env: 0.12, ex: 1.08 }, // varm sol, sval lila skugga
+    { sky: ['#ead9d0', '#f5eae5', '#f8ddcd', '#d5e6e6'], sun: '#ffe4c8', si: 3.4, hs: '#b8c0ec', hg: '#f2e4da', hi: 1.05, env: 0.16, ex: 1.2 }, // varm sol, sval lila skugga
     { sky: ['#071d27', '#0f3e51', '#0b2f3e', '#04131a'], sun: '#7fb4ea', si: 0.42, hs: '#1f4a66', hg: '#03070a', hi: 0.18, env: 0.03, ex: 1.1 },
   ].map(m => ({ ...m, sky: m.sky.map(c => new Color(c)), sun: new Color(m.sun), hs: new Color(m.hs), hg: new Color(m.hg) }));
 
