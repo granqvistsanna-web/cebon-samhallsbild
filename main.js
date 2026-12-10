@@ -610,7 +610,7 @@ async function init(stepsDone) {
   });
 
   // ---------- Staden runt torget: kvarter och villor på elnätet ----------
-  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), rnd0 = rnd;
   [[-7.6, -5.6], [7.4, -5], [-5, 7.6]].some(([x, z]) => { // kyrkan
     if (!free(x, z, 3.4)) return false;
     const ry = Math.atan2(x, z);
@@ -651,7 +651,7 @@ async function init(stepsDone) {
   // Träd (fast slump: samma varje gång). Fem sorter av samma tre former, många små och några stora.
   // Luft runt staden: några få träd mellan husen och glest närmast utanför. Dungarna tätnar först en bit ut på kullarna.
   const SAGE = [new Color('#d3e4dc'), new Color('#bed8cf'), new Color('#c8ddd4'), new Color('#acccc2'), new Color('#9dc2b7')];
-  function tree(x, z, s) {
+  function tree(x, z, s, rnd = rnd0) { // rnd: egen slump för träd som läggs till i efterhand, så att resten står kvar
     const y = ground(x, z) - 0.1, col = SAGE[Math.floor(rnd() * SAGE.length)], kind = rnd(), ry = rnd() * 6;
     const cone = (y0, w, h) => put('cone', x, y + y0 * s, z, w * s, h * s, w * s, ry, null, col);
     const blob = (dx, y0, dz, w) => put('blob', x + (dx * Math.cos(ry) + dz * Math.sin(ry)) * s, y + y0 * s, z + (dz * Math.cos(ry) - dx * Math.sin(ry)) * s, w * s, w * 1.08 * s, w * s, ry, null, col);
@@ -687,6 +687,14 @@ async function init(stepsDone) {
       put('stone', x, ground(x, z) + (wet ? 0.04 : 0.02), z, s * (1 + srnd() * 0.5), s * 0.45, s, srnd() * 6, null, STONE[Math.floor(srnd() * STONE.length)]);
     }
   });
+  // Förgrund: några stora träd och stenblock nära översiktskameran, delvis utanför bild, så att bilden får ett närmaste lager.
+  // Lägena räknas från kamerans håll (längs, åt sidan), inte från stadens plan, och hoppas över om ån eller en väg går där.
+  for (const [along, lat, s, k] of [[57, -27, 3.4, 0.45], [62, -20, 2.7, 0.95], [52, -34, 2.3, 0.2], [48, -27, 1.5], [56, 29, 3.6, 0.45], [61, 22, 2.8, 0.2], [50, 36, 2.2, 0.8], [51, 27, 1.2], [45, -33, 0.8]]) {
+    const x = (along + lat) * Math.SQRT1_2, z = (along - lat) * Math.SQRT1_2;
+    if (!free(x, z, 1.5, 400)) continue;
+    if (k) tree(x, z, s, (i => () => [0.9, k, along][i++ % 3])(0)); // mörkaste gröna tonen: närmast = djupast
+    else put('stone', x, ground(x, z) + s * 0.1, z, s * 1.4, s * 0.8, s, along, null, STONE[Math.round(s * 10) % STONE.length]);
+  }
   // Moln: klungor av tillplattade klot över kullarna, på plats redan från första bilden.
   for (let c = 0; c < 9; c++) {
     const a = (c + rnd() * 0.5) / 9 * Math.PI * 2, r = 120 + rnd() * 160, y = 36 + rnd() * 20, x = Math.cos(a) * r, z = Math.sin(a) * r;
