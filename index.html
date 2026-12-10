@@ -86,6 +86,7 @@
     .logo { font-size: 16px; }
     .card { top: auto; height: 52vh; width: auto; right: 16px; transform: translateY(calc(100% + 32px)); }
     .bar input[type=range] { width: 70px; }
+    .bar { gap: 2px; } .bar label { padding: 0 6px; } .bar button { padding: 8px 10px; } /* "Strömavbrott" ska få plats på 375 px */
   }
   @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
 </style>
@@ -112,7 +113,7 @@
 <div class="bar" role="toolbar" aria-label="Kontroller">
   <label>Vrid <input id="turn" type="range" min="-180" max="180" value="45" aria-label="Vrid samhället"></label>
   <button id="overview">Översikt</button>
-  <button id="night" aria-pressed="false">Natt</button>
+  <button id="night" aria-pressed="false">Strömavbrott</button>
 </div>
 
 <aside class="card" id="card" aria-live="polite" tabindex="-1">
@@ -149,10 +150,11 @@ const ZONES = [
 ];
 
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const lerp = THREE.MathUtils.lerp, clamp01 = x => Math.min(1, Math.max(0, x)), ease = x => (x = clamp01(x)) * x * (3 - 2 * x);
 // Ljus per läge: varm sol + sval himmel på dagen, svalt månljus på natten. sky = golv, horisont, strax över, zenit.
 const MOOD = [
   { sky: ['#ead9d0', '#f5eae5', '#f8ddcd', '#d5e6e6'], sun: '#ffd3b0', si: 3.4, hs: '#b4c9ee', hg: '#d6ccc2', hi: 0.95, env: 0.3, ex: 1.05 },
-  { sky: ['#071d27', '#0f3e51', '#0b2f3e', '#04131a'], sun: '#8fa6ff', si: 0.3, hs: '#2c3658', hg: '#030407', hi: 0.16, env: 0.03, ex: 1.55 },
+  { sky: ['#071d27', '#0f3e51', '#0b2f3e', '#04131a'], sun: '#8fa6ff', si: 0.3, hs: '#2c3658', hg: '#030407', hi: 0.12, env: 0.03, ex: 1.1 },
 ];
 
 // ---------- Scen ----------
@@ -204,14 +206,17 @@ Object.assign(sun.shadow.camera, { left: -55, right: 55, top: 55, bottom: -55, n
 sun.shadow.bias = -0.0004;
 sun.shadow.radius = 4;
 scene.add(hemi, sun);
-function setMood(n) {
-  const m = MOOD[+n], u = sky.material.uniforms;
-  ['a', 'b', 'c', 'd'].forEach((k, i) => u[k].value.set(m.sky[i]));
-  scene.fog.color.set(m.sky[1]);
-  sun.color.set(m.sun); sun.intensity = m.si; hemi.color.set(m.hs); hemi.groundColor.set(m.hg); hemi.intensity = m.hi;
-  scene.environmentIntensity = m.env; renderer.toneMappingExposure = m.ex;
+// x = 0 dag … 1 natt; allt glider mellan de två lägena.
+const c2 = new THREE.Color(), mix = (a, b, x, out) => out.set(a).lerp(c2.set(b), x);
+function setMood(x) {
+  const [m, n] = MOOD, u = sky.material.uniforms;
+  ['a', 'b', 'c', 'd'].forEach((k, i) => mix(m.sky[i], n.sky[i], x, u[k].value));
+  scene.fog.color.copy(u.b.value);
+  mix(m.sun, n.sun, x, sun.color); mix(m.hs, n.hs, x, hemi.color); mix(m.hg, n.hg, x, hemi.groundColor);
+  sun.intensity = lerp(m.si, n.si, x); hemi.intensity = lerp(m.hi, n.hi, x);
+  scene.environmentIntensity = lerp(m.env, n.env, x); renderer.toneMappingExposure = lerp(m.ex, n.ex, x);
 }
-setMood(false);
+setMood(0);
 
 // ---------- Byggklossar ----------
 // ponytail: platshållargeometri i kod; byts mot GLB-modeller (AI-3D / kit) när stilen är vald.
@@ -320,6 +325,127 @@ for (let n = 0; n < 220; n++) {
   const nearLake = Math.hypot(x - 27, z + 24) < 8.5;
   if (!nearZone && !nearRoad && !nearLake) tree(world, x, z, 0.7 + rnd() * 0.6);
 }
+
+// ---------- Ljus och liv ----------
+// Halo: en additiv sprite per lampa, alla av ett slag i en Points (ett anrop, ingen bloom). Styrs med materialets opacity.
+const haloTex = new THREE.CanvasTexture((() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, '#fff'); r.addColorStop(0.18, 'rgba(255,255,255,.55)'); r.addColorStop(0.5, 'rgba(255,255,255,.16)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 64, 64); return c;
+})());
+function halos(pos, color, size) {
+  const p = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)),
+    new THREE.PointsMaterial({ map: haloTex, color, size, transparent: true, opacity: 0, blending: THREE.AdditiveBlending,
+      depthWrite: false, fog: false, toneMapped: false, sizeAttenuation: true }));
+  p.material.size /= Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)); // three räknar punktstorlek utan FOV; så blir size världsenheter
+  p.frustumCulled = false; world.add(p); return p;
+}
+
+// Gatlysen längs vägarnas båda sidor och runt torget – det är dem nätet driver.
+const lamps = [];
+for (const z of ZONES) {
+  const L = Math.hypot(...z.pos), ux = z.pos[0] / L, uz = z.pos[1] / L;
+  for (let s = 7.5; s < L - 9.5; s += 5) for (const o of [-1.6, 1.6]) lamps.push([ux * s - uz * o, uz * s + ux * o]);
+}
+const roadAngles = ZONES.map(z => Math.atan2(z.pos[1], z.pos[0]));
+for (let k = 0; k < 12; k++) {
+  const a = k / 12 * Math.PI * 2;
+  if (roadAngles.every(r => Math.abs(THREE.MathUtils.euclideanModulo(a - r + Math.PI, Math.PI * 2) - Math.PI) > 0.4)) lamps.push([Math.cos(a) * 5.8, Math.sin(a) * 5.8]);
+}
+const poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.05, 0.07, 1.8, 6).translate(0, 0.9, 0), mat(CLAY), lamps.length);
+const bulbMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffd9b0, emissiveIntensity: 0, roughness: 0.5 });
+const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.16, 10, 8), bulbMat, lamps.length);
+const m4 = new THREE.Matrix4();
+lamps.forEach(([x, z], i) => { poles.setMatrixAt(i, m4.makeTranslation(x, 0, z)); bulbs.setMatrixAt(i, m4.makeTranslation(x, 1.9, z)); });
+poles.castShadow = true; world.add(poles, bulbs);
+const streetHalo = halos(lamps.flatMap(([x, z]) => [x, 1.9, z]), 0xffd9b0, 3);
+
+// Batteri per zon (lokalt läge) och huvudbyggnaden strömmen går till. Lägena valda så att batteriet syns både från översikten och från zonens egen vy.
+const POWER = {
+  militarbas: { batt: [2.6, 6.8], main: [3, 2.4, -2] },
+  foretag: { batt: [6.3, -1.2], main: [2.8, 7, -0.5] },
+  bostader: { batt: [6.8, -1], main: [0, 5, 0.5] },
+  skola: { batt: [5.4, -1.6], main: [-1, 4.4, -3] },
+  sjukhus: { batt: [-4, 4.2], main: [1.6, 8, 2] },
+};
+const battTops = [], streams = [];
+const streamMat = new THREE.LineBasicMaterial({ color: 0xfd9215, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
+ZONES.forEach((z, i) => {
+  const { batt: [bx, bz], main } = POWER[z.id], g = zoneGroups[i], ry = Math.atan2(bx, bz);
+  box(g, 1.2, 1.4, 0.8, bx, bz, CLAY, 0, ry); box(g, 1.24, 0.24, 0.84, bx, bz, ringMat, 0.85, ry); // orange band = laddnivå
+  const a = new THREE.Vector3(z.pos[0] + bx, 1.5, z.pos[1] + bz), b = new THREE.Vector3(z.pos[0] + main[0], main[1], z.pos[1] + main[2]);
+  const top = Math.max(a.y, b.y) + 2.5;
+  const curve = new THREE.CatmullRomCurve3([a, a.clone().lerp(b, 0.3).setY(top), a.clone().lerp(b, 0.7).setY(top), b]);
+  world.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(40)), streamMat));
+  battTops.push(a.x, 1.9, a.z); streams.push(curve);
+});
+const battHalo = halos(battTops, 0xfd9215, 4);
+const streamDots = halos(new Array(ZONES.length * 6 * 3).fill(0), 0xfd9215, 0.7);
+
+// ponytail: platt expanderande skiva i stället för emissive inlagt i vägmaterialen; byt om riktiga modeller kräver att ljuset följer vägytan.
+const waveMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: { r: { value: 9.2 }, a: { value: 0 }, c: glowB }, // djupare orange: additivt över mörk mark blir det annars gult
+  vertexShader: 'varying float d; void main(){ d = length(position.xz); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  fragmentShader: `uniform float r, a; uniform vec3 c; varying float d;
+    void main(){ float k = exp(-pow((d - r) / 1.1, 2.)) + .3 * exp(-pow((d - r + 6.) / 2.6, 2.));
+      gl_FragColor = vec4(c, k * a * smoothstep(8.6, 9.6, d));
+      #include <colorspace_fragment>
+    }`,
+});
+const waveGeo = new THREE.CircleGeometry(25, 96).rotateX(-Math.PI / 2);
+const waves = ZONES.map(z => { const w = new THREE.Mesh(waveGeo, waveMat); w.position.set(z.pos[0], 0.3, z.pos[1]); w.visible = false; world.add(w); return w; });
+
+// Liv: små loopar på en gemensam klocka. Körs inte vid reducerad rörelse, så allt måste stå rätt vid t = 0.
+const life = [];
+const headPos = [];
+ZONES.forEach((z, i) => {
+  const L = Math.hypot(...z.pos), ux = z.pos[0] / L, uz = z.pos[1] / L, s0 = 6.5, s1 = L - 10.2;
+  const car = new THREE.Group(); box(car, 0.9, 0.45, 1.7, 0, 0, CLAY, 0.12); box(car, 0.78, 0.36, 0.85, 0, -0.1, ROOF, 0.57);
+  world.add(car); headPos.push(0, 0, 0);
+  life.push(t => {
+    // 0–4 s ut mot zonen, 4–6 parkerad och vänder, 6–10 tillbaka, 10–12 parkerad vid torget och vänder. Förskjutna så att de aldrig möts.
+    const p = (t + i * 2.4) % 12;
+    const out = p < 4 ? ease(p / 4) : p < 6 ? 1 : p < 10 ? 1 - ease((p - 6) / 4) : 0;
+    const back = p < 4 ? 0 : p < 6 ? ease((p - 4) / 2) : p < 10 ? 1 : 1 - ease((p - 10) / 2);
+    const s = lerp(s0, s1, out), lane = 0.5 * (1 - 2 * back), ry = Math.atan2(ux, uz) + Math.PI * back; // högertrafik
+    car.position.set(ux * s - uz * lane, 0.1, uz * s + ux * lane); car.rotation.y = ry;
+    headPos.splice(i * 3, 3, car.position.x + Math.sin(ry) * 0.95, 0.4, car.position.z + Math.cos(ry) * 0.95);
+  });
+});
+const headHalo = halos(headPos, 0xffe6c8, 1.2);
+life.push(() => { headHalo.geometry.attributes.position.array.set(headPos); headHalo.geometry.attributes.position.needsUpdate = true; });
+
+// Moln: kluster av fyra platta block som cirklar långsamt bortom kanten, så de ramar in ön utan att skymma zonerna.
+const clouds = new THREE.Group(); world.add(clouds);
+const cloudGeo = new THREE.IcosahedronGeometry(1, 1), cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true });
+for (let c = 0; c < 7; c++) {
+  const a = (c + rnd() * 0.5) / 7 * Math.PI * 2, R = 56 + rnd() * 22;
+  const g = new THREE.Group(); g.position.set(Math.cos(a) * R, -6 + rnd() * 16, Math.sin(a) * R); g.rotation.y = -a; g.scale.y = 0.6;
+  for (let k = 0; k < 4; k++) {
+    const m = new THREE.Mesh(cloudGeo, cloudMat);
+    m.position.set(rnd() * 2 - 1, rnd() * 1.4, (k - 1.5) * 2.4); m.scale.setScalar(1.8 + rnd() * 1.6); g.add(m);
+  }
+  clouds.add(g);
+}
+life.push(t => (clouds.rotation.y = t * 0.02));
+
+// Fåglar: två trianglar var, ett vingslag i sekunden.
+const birds = new THREE.Group(); world.add(birds);
+const wingGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0.35), new THREE.Vector3(0, 0, -0.35), new THREE.Vector3(1.05, 0, -0.25)]);
+const birdMat = new THREE.MeshBasicMaterial({ color: 0x5d7884, side: THREE.DoubleSide });
+for (let n = 0; n < 5; n++) {
+  const R = 30 + rnd() * 20, h = 22 + rnd() * 12, lap = 60 + rnd() * 45, a0 = rnd() * Math.PI * 2;
+  const bird = new THREE.Group(), l = new THREE.Mesh(wingGeo, birdMat), r = new THREE.Mesh(wingGeo, birdMat);
+  l.scale.x = -1; bird.add(l, r); birds.add(bird);
+  life.push(t => {
+    const a = a0 + t * Math.PI * 2 / lap, f = Math.sin(t * Math.PI * 2 + n) * 0.55;
+    bird.position.set(Math.cos(a) * R, h + Math.sin(t * 0.7 + n) * 0.6, Math.sin(a) * R); bird.rotation.y = -a;
+    r.rotation.z = f; l.rotation.z = -f;
+  });
+}
+life.forEach(f => f(0));
 
 // ---------- Etiketter ----------
 const pinsEl = document.getElementById('pins');
@@ -435,21 +561,40 @@ $('turn').oninput = e => {
   sph.theta = THREE.MathUtils.degToRad(+e.target.value);
   camera.position.copy(controls.target).add(off.setFromSpherical(sph));
 };
-let night = false;
+// Strömavbrott: allt räknas fram ur tiden sedan trycket och läget då, så ett nytt tryck mitt i sekvensen aldrig fastnar.
+// dark = dag→natt, grid = gatlysen, power = batterierna, ring = ringarnas glöd (högre än ~3 bleker AgX orange till vitt).
+const S = { dark: 0, grid: 0, power: 0, ring: 0.25 };
+let blackout = false, bt0 = -1e9, from = { ...S };
 $('night').onclick = e => {
-  night = !night; e.currentTarget.setAttribute('aria-pressed', night);
-  document.body.classList.toggle('night', night);
-  setMood(night);
-  ringMat.emissiveIntensity = night ? 0.7 : 0.25; // bas för korset och zonringarna (hover läggs ovanpå i loopen); högre bleker AgX orange till vitt
+  blackout = !blackout; e.currentTarget.setAttribute('aria-pressed', blackout);
+  from = { ...S }; bt0 = reduceMotion ? -1e9 : performance.now(); // reducerad rörelse: direkt till slutläget
 };
+function blackoutStep(now) {
+  const t = (now - bt0) / 1000;
+  if (!blackout) {
+    const k = ease(t / 1.2);
+    S.dark = from.dark * (1 - k); S.grid = from.grid * (1 - k); S.power = from.power * (1 - k); S.ring = lerp(from.ring, 0.25, k);
+    waves.forEach(m => (m.visible = false));
+    return;
+  }
+  S.dark = lerp(from.dark, 1, ease(t / 1.6));
+  const fail = clamp01((t - 2.2) / 0.4); // nätet dör: flimmer och ner till noll
+  const live = fail === 0 ? 1 : (Math.sin(t * 53) + Math.sin(t * 31) > 0.3 ? 1 : 0.15) * (1 - fail);
+  S.grid = S.dark * live;
+  S.power = t < 3 ? from.power * clamp01(1 - t / 0.4) : ease((t - 3) / 0.4);
+  S.ring = t < 3 ? lerp(from.ring, 0.7, ease(t / 1.6)) * live : lerp(3, 1.1, ease((t - 3) / 0.8)); // batterierna slår till: blixt som lägger sig
+  const w = t - 3; // ljusvågen ut från varje zon
+  waves.forEach(m => (m.visible = w > 0 && w < 1.6));
+  waveMat.uniforms.r.value = 9.2 + 12.8 * (1 - (1 - clamp01(w / 1.4)) ** 2);
+  waveMat.uniforms.a.value = 0.55 * (1 - clamp01(w / 1.6));
+}
 
 // ---------- Loop ----------
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
 });
-const lerp = THREE.MathUtils.lerp;
-let last = performance.now(), idleK = 0, calm = 1, ct = 9, bobPrev = 0;
+let last = performance.now(), idleK = 0, calm = 1, ct = 9, bobPrev = 0, lifeT = 0;
 renderer.setAnimationLoop(() => {
   const now = performance.now(), dt = Math.min((now - last) / 1000, 0.1); last = now;
   if (fly) {
@@ -472,10 +617,23 @@ renderer.setAnimationLoop(() => {
   bobPrev = bob;
   controls.update(dt);
   if (document.activeElement !== $('turn')) $('turn').value = THREE.MathUtils.radToDeg(controls.getAzimuthalAngle());
-  if (!reduceMotion) glowT.value += dt;
+  if (!reduceMotion) { glowT.value += dt; lifeT += dt; life.forEach(f => f(lifeT)); }
+  blackoutStep(now);
+  setMood(S.dark);
+  document.body.classList.toggle('night', S.dark > 0.5);
+  ringMat.emissiveIntensity = S.ring; // korset, batteribanden och basen för zonringarna
+  bulbMat.emissiveIntensity = S.grid * 1.5;
+  streetHalo.material.opacity = S.grid * 0.75;
+  battHalo.material.opacity = S.power * (0.75 + 0.2 * Math.sin(glowT.value * 2));
+  headHalo.material.opacity = S.dark * 0.8;
+  streamMat.opacity = S.power * 0.5; streamDots.material.opacity = S.power;
+  const dots = streamDots.geometry.attributes.position;
+  streams.forEach((c, i) => { for (let j = 0; j < 6; j++) c.getPointAt((glowT.value * 0.25 + j / 6 + i * 0.13) % 1, tmp).toArray(dots.array, (i * 6 + j) * 3); });
+  dots.needsUpdate = true;
+  birds.visible = S.dark < 0.5;
   const rp = (glowT.value % 1.25) / 1.25;
   glows.forEach((g, i) => {
-    g.amt += ((i === hovered ? 1 : i === current ? 0.3 : 0) - g.amt) * (1 - Math.exp(-dt * 5));
+    g.amt += (Math.max(i === hovered ? 1 : i === current ? 0.3 : 0, S.power * 0.3) - g.amt) * (1 - Math.exp(-dt * 5));
     g.curtain.visible = g.ripple.visible = g.amt > 0.002;
     g.curtain.material.uniforms.amt.value = g.amt;
     g.curtain.scale.y = reduceMotion ? 1 : 0.3 + 0.7 * g.amt;

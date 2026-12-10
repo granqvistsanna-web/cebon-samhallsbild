@@ -117,8 +117,8 @@ async function init(stepsDone) {
 
   // Ljus per läge: varm sol och sval himmel på dagen, svalt månljus vid strömavbrott. sky = golv, horisont, strax över, zenit.
   const MOOD = [
-    { sky: ['#ead9d0', '#f5eae5', '#f8ddcd', '#d5e6e6'], sun: '#ffb27f', si: 4.2, hs: '#cdd6f2', hg: '#c4b8ac', hi: 0.8, env: 0.5, ex: 1.2 },
-    { sky: ['#071d27', '#0f3e51', '#0b2f3e', '#04131a'], sun: '#8fa6ff', si: 0.3, hs: '#2c3658', hg: '#030407', hi: 0.16, env: 0.03, ex: 1.55 },
+    { sky: ['#ead9d0', '#f5eae5', '#f8ddcd', '#d5e6e6'], sun: '#ffb27f', si: 4.2, hs: '#cdd6f2', hg: '#c4b8ac', hi: 0.8, env: 0.5, ex: 1.12 },
+    { sky: ['#071d27', '#0f3e51', '#0b2f3e', '#04131a'], sun: '#8fa6ff', si: 0.32, hs: '#2c3658', hg: '#030407', hi: 0.1, env: 0.015, ex: 1.0 },
   ].map(m => ({ ...m, sky: m.sky.map(c => new Color(c)), sun: new Color(m.sun), hs: new Color(m.hs), hg: new Color(m.hg) }));
 
   // ---------- Material: en lera för allt, orange bara för det som har ström ----------
@@ -128,7 +128,7 @@ async function init(stepsDone) {
   const M = {
     clay: std(0xf6f2ec), roof: std(0xe0d8cc), road: std(0xe3dace), pad: std(0xf6f1ea),
     ground: std(0xefe8de), edge: std(0xd9cdbd), water: std(0xa8cdd2, { roughness: 0.3, metalness: 0.05 }),
-    tree: std(0xffffff), trunk: std(0xcbbfae), blob: std(0xffffff, { flatShading: true }), cloud: std(0xffffff, { flatShading: true, roughness: 1 }),
+    tree: std(0xffffff), trunk: std(0xcbbfae), blob: std(0xffffff, { flatShading: true }), cloud: std(0xffffff, { flatShading: true, roughness: 1, transparent: true, depthWrite: false }),
     winG: basic(0), winB: basic(0), bulb: basic(0), accent: basic(ORANGE), ring: basic(0xffffff),
   };
   const C = {
@@ -321,10 +321,10 @@ async function init(stepsDone) {
   }
   // Moln: klungor av tillplattade klot runt ön, på plats redan från första bilden.
   for (let c = 0; c < 7; c++) {
-    const a = (c / 7) * Math.PI * 2 + rnd(), r = 62 + rnd() * 16, y = 20 + rnd() * 12, x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const a = (c / 7) * Math.PI * 2 + rnd(), r = 120 + rnd() * 40, y = 8 + rnd() * 16, x = Math.cos(a) * r, z = Math.sin(a) * r;
     for (let k = 0; k < 4; k++) {
-      const s = 3 + rnd() * 3.5;
-      put('cloud', x + (k - 1.5) * 3.6 * Math.sin(a), y + rnd(), z - (k - 1.5) * 3.6 * Math.cos(a), s * 1.3, s * 0.6, s, rnd() * 6);
+      const s = 5 + rnd() * 5;
+      put('cloud', x + (k - 1.5) * 5.5 * Math.sin(a), y + rnd() * 2, z - (k - 1.5) * 5.5 * Math.cos(a), s * 1.3, s * 0.6, s, rnd() * 6);
     }
   }
 
@@ -409,16 +409,17 @@ async function init(stepsDone) {
           o.material = lit ? M.winB : M.clay; // allt blir lera, bara *_light/*_window kan lysa orange
           o.castShadow = !lit; o.receiveShadow = true;
         });
-        // Passa in på plattan: största bredd 15, centrerad, står på plattan.
+        // Passa in på plattan: högst 15 bred och 14 hög, centrerad, står på plattan.
         let box = new THREE.Box3().setFromObject(model);
         const size = box.getSize(new Vector3());
-        model.scale.multiplyScalar(15 / Math.max(size.x, size.z));
+        model.scale.multiplyScalar(Math.min(15 / Math.max(size.x, size.z), 14 / size.y));
         box = new THREE.Box3().setFromObject(model);
         const c = box.getCenter(new Vector3());
         const [ox, oz] = LAYOUT[id].pos;
         model.position.add(new Vector3(ox - c.x, 0.22 - box.min.y, oz - c.z));
         world.add(model);
         hidePlaceholders(id);
+        LAYOUT[id].pinY = Math.max(LAYOUT[id].pinY, box.max.y - box.min.y + 2);
       } catch (e) {
         console.warn(`Samhället: modellen för ${id} kunde inte laddas, platshållaren ligger kvar.`, e);
       }
@@ -436,7 +437,7 @@ async function init(stepsDone) {
     camera.aspect = a; camera.updateProjectionMatrix();
     const tv = Math.tan(MathUtils.degToRad(camera.fov / 2));
     ovDist = Math.max(34 / tv, 50 / (tv * a));
-    overview.pos.setFromSphericalCoords(ovDist, 1.0, Math.PI / 4);
+    overview.pos.setFromSphericalCoords(ovDist, a >= 1 ? 1.0 : 0.82, Math.PI / 4); // brantare på stående skärm: ön blir högre
     controls.maxDistance = ovDist * 1.5;
     scene.fog.near = ovDist * 1.4; scene.fog.far = ovDist * 4; camera.far = ovDist * 6;
     camera.updateProjectionMatrix();
@@ -461,13 +462,15 @@ async function init(stepsDone) {
   // Platsen hamnar mitt i den fria ytan: till höger om kortet på datorn, ovanför bottenkortet på mobilen.
   function placeView(z) {
     const r = 9, out = z.pos.clone().setY(0).normalize(), side = new Vector3(-out.z, 0, out.x);
-    const th = Math.tan(MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
-    const view = out.multiplyScalar(r * 3.6).add(side.multiplyScalar(r * 1.2)).setY(r * 2.2 + 8)
-      .multiplyScalar(Math.max(1, 13 / (44 * th)));
-    const center = z.pos.clone().setY(2), dist = view.length(), card = $('card');
-    const wpp = 2 * dist * Math.tan(MathUtils.degToRad(camera.fov / 2)) / innerHeight; // världsenheter per pixel
+    const card = $('card'), tv = Math.tan(MathUtils.degToRad(camera.fov / 2)), desk = innerWidth > 760;
+    // Den fria ytan bredvid kortet ska rymma platsen (cirka 24 enheter).
+    const freePx = desk ? Math.min(innerWidth - card.offsetWidth - 32, innerHeight) : Math.min(innerWidth, innerHeight - card.offsetHeight);
+    const view = out.multiplyScalar(r * 3.6).add(side.multiplyScalar(r * 1.2)).setY(r * 2.2 + 8);
+    view.setLength(Math.max(view.length(), 24 * innerHeight / (2 * tv * Math.max(freePx, 200))));
+    const center = z.pos.clone().setY(2), dist = view.length();
+    const wpp = 2 * dist * tv / innerHeight; // världsenheter per pixel
     const fwd = view.clone().negate().normalize(), right = new Vector3().crossVectors(fwd, camera.up).normalize();
-    center.add(innerWidth > 760
+    center.add(desk
       ? right.multiplyScalar(-(16 + card.offsetWidth) / 2 * wpp)
       : new Vector3().crossVectors(right, fwd).multiplyScalar(-card.offsetHeight / 2 * wpp));
     return { pos: center.clone().add(view), target: center };
@@ -602,7 +605,7 @@ async function init(stepsDone) {
     M.winG.color.lerpColors(C.winDay, C.winDark, nightK).lerp(C.warm, gridK);
     M.winB.color.lerpColors(C.winDay, C.winDark, nightK).lerp(C.warm, gridK).lerp(ORANGE, battK);
     M.bulb.color.lerpColors(C.bulbDay, C.bulbDark, nightK).lerp(C.warm, gridK);
-    M.cloud.color.lerpColors(C.cloudDay, C.cloudNight, nightK);
+    M.cloud.color.lerpColors(C.cloudDay, C.cloudNight, nightK); M.cloud.opacity = 1 - nightK; clouds.visible = nightK < 0.99;
     gridHalos.material.opacity = gridK * 0.8; gridHalos.visible = gridK > 0.01;
     const breathe = reduceMotion ? 1 : 0.85 + 0.15 * Math.sin(now / 1000 * 2.2);
     battHalos.material.opacity = battK * breathe; battHalos.visible = battK > 0.01;
