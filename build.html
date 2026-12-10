@@ -34,12 +34,21 @@
   .sr-only { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
   /* Topp */
-  .brand { position: fixed; top: 20px; left: 24px; margin: 0; line-height: 1; color: var(--fg); transition: color .6s; }
-  .brand a { font: 800 24px/1 var(--display); text-transform: uppercase; letter-spacing: .01em; text-decoration: none; }
-  .brand span { display: block; margin-top: 4px; font: 600 11px/1 var(--body); letter-spacing: .16em; text-transform: uppercase; color: var(--fg-soft); }
-  .home { position: fixed; top: 18px; right: 18px; display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px;
-    border-radius: 999px; font: 500 12px/1 var(--body); text-decoration: none; color: var(--fg); }
-  .home:hover { box-shadow: inset 0 0 0 1px var(--accent), 0 8px 24px -12px rgba(15,62,81,.35); }
+  .top { position: fixed; z-index: 2; top: 18px; left: 22px; right: 18px; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; pointer-events: none; color: var(--fg); transition: color .6s; }
+  .top > * { pointer-events: auto; }
+  .brand { display: flex; flex-direction: column; gap: 7px; }
+  .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; font: 800 22px/1 var(--display); letter-spacing: .01em; text-transform: uppercase; }
+  .cellmark { display: inline-flex; align-items: center; }
+  .cellmark i { width: 26px; height: 15px; border: 2px solid currentColor; border-radius: 3px; background: linear-gradient(90deg, var(--accent) 0 68%, transparent 68%); }
+  .cellmark::after { content: ""; width: 3px; height: 7px; background: currentColor; border-radius: 0 2px 2px 0; }
+  .by { display: flex; align-items: center; gap: 6px; padding-left: 36px; font-size: 11px; font-weight: 500; color: var(--fg-soft); text-decoration: none; }
+  .by svg { height: 10px; width: auto; fill: var(--fg); }
+  .menu { display: flex; gap: 2px; padding: 4px; border-radius: 999px; }
+  .menu a { text-decoration: none; font-size: 13px; font-weight: 500; padding: 0 14px; min-height: 36px; display: flex; align-items: center; border-radius: 999px; white-space: nowrap; }
+  .menu a:hover { background: rgba(127,127,127,.12); }
+  .menu a[aria-current=page] { background: var(--fg); color: var(--paper); }
+  body.night .menu a[aria-current=page] { color: var(--ink); }
+  .menu-btn { display: none; border: 0; border-radius: 999px; min-height: 40px; padding: 0 16px; font: 600 11px/1 var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--fg); }
 
   /* Etiketter */
   .pins { position: fixed; inset: 0; pointer-events: none; margin: 0; padding: 0; list-style: none; }
@@ -92,7 +101,7 @@
   .hint.static { left: 50%; top: auto; bottom: calc(max(18px, env(safe-area-inset-bottom)) + 66px); transform: translateX(-50%); }
 
   /* Kort */
-  .card { position: fixed; top: 16px; left: 16px; bottom: 16px; width: min(400px, calc(100vw - 32px)); padding: 26px 28px 22px;
+  .card { position: fixed; z-index: 4; top: 16px; left: 16px; bottom: 16px; width: min(400px, calc(100vw - 32px)); padding: 26px 28px 22px;
     background: #fff; color: var(--ink); border-radius: 20px; box-shadow: 0 30px 80px -30px rgba(15,62,81,.6); overflow: auto; overscroll-behavior: contain;
     transform: translateX(calc(-100% - 32px)); transition: transform .7s var(--ease), visibility 0s .7s; visibility: hidden; }
   body.open .card { transform: none; visibility: visible; transition: transform .7s var(--ease); }
@@ -142,7 +151,8 @@
 
   /* Textversion: dold i 3D-läget, synlig som reservläge */
   body.fallback { overflow: auto; height: auto; }
-  body.fallback .pins, body.fallback .bar, body.fallback .card, body.fallback .loader, body.fallback .hint, body.fallback .status, body.fallback canvas, body.fallback .brand { display: none; }
+  body.fallback .pins, body.fallback .bar, body.fallback .card, body.fallback .loader, body.fallback .hint, body.fallback .status, body.fallback canvas { display: none; }
+  body.fallback .top { position: static; padding: 18px 22px 0; }
   body.fallback .text { position: static !important; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal;
     max-width: 1120px; margin: 0 auto; padding: 56px 24px 72px; }
   .text h1 { margin: 0; font: 800 clamp(44px, 7vw, 88px)/.92 var(--display); text-transform: uppercase; }
@@ -158,14 +168,20 @@
   .text .place img { display: block; width: 100%; border-radius: 12px; margin-bottom: 16px; }
 
   @media (max-width: 760px) {
-    .brand { top: 16px; left: 18px; }
-    .brand a { font-size: 21px; }
-    .home { top: 12px; right: 12px; }
+    .top { top: 14px; left: 16px; right: 12px; }
+    .logo { font-size: 18px; }
+    .menu-btn { display: block; }
+    .nav-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+    .menu { display: none; flex-direction: column; align-items: stretch; border-radius: 18px; padding: 6px; min-width: 200px; }
+    .menu a { min-height: 44px; }
+    .top.menu-open .menu { display: flex; }
     .card { top: auto; left: 0; right: 0; bottom: 0; width: auto; height: min(58vh, 560px); border-radius: 20px 20px 0 0; padding: 22px 20px 20px;
       transform: translateY(calc(100% + 24px)); }
     .card h2 { font-size: 36px; }
     .lead { font-size: 16px; }
     body.open .bar, body.open .status { opacity: 0; visibility: hidden; }
+    body.open .pin { opacity: 0 !important; visibility: hidden; }
+    .status { white-space: normal; width: max-content; max-width: calc(100vw - 32px); text-align: left; line-height: 1.35; border-radius: 18px; }
     .bar label { padding: 0 6px 0 12px; }
     .bar input[type=range] { width: 64px; }
     .bar button { padding: 0 10px; }
@@ -188,8 +204,22 @@
 <script type="module" src="./main.js"></script>
 </head>
 <body class="intro">
-<p class="brand"><a href="https://batteriberedskap.cebonsales.workers.dev/" target="_top">Cebon</a><span>Samhället</span></p>
-<a class="home glass" href="https://batteriberedskap.cebonsales.workers.dev/" target="_top">Batteriberedskap <span aria-hidden="true">↗</span></a>
+<header class="top" id="top">
+  <div class="brand">
+    <a class="logo" href="https://batteriberedskap.cebonsales.workers.dev/#start" target="_top"><span class="cellmark" aria-hidden="true"><i></i></span>Batteriberedskap</a>
+    <a class="by" href="https://www.cebon.com/" target="_top" aria-label="Ett initiativ från Cebon">Ett initiativ från
+      <svg viewBox="0 0 1279 283" aria-hidden="true"><path d="M141.6,0C62.8,0,0,61.3,0,141.3c0,80.4,62.8,141.3,141.6,141.3c50.6,0,93-24.9,115.4-63l-32.6-24.4c-18.8,29.4-46.5,47.2-82.4,47.2c-55.5,0-97.1-42.7-97.1-101.1S86.5,40.2,142,40.2c35.9,0,63.6,17.8,82.4,47.2L257,63C234.2,24.9,192.1,0,141.6,0z"/><path d="M477.6,4.6h-177V278h181.9v-39.4H343.8V152h100.8v-38.1H343.8v-70h133.8L477.6,4.6L477.6,4.6z"/><path fill-rule="evenodd" d="M699.7,77.5c0,21.1-8.2,38.9-22.8,51.4c31.8,10.4,50.6,35.6,50.6,69.6c0,46-34.3,79.6-87.3,79.6H524.7V4.6h94.2C667.9,4.6,699.7,34.8,699.7,77.5z M656.4,79.6c0-22-14.3-36.5-41.6-36.5h-47.7v73.8v18.9v18.9v84.9h69.4c30.6,0,47.3-16.6,47.3-42.3s-16.7-42.7-47.3-42.7h-41.3v-18.9v-18.9h19.7C642.2,116.8,656.4,101.5,656.4,79.6z"/><path d="M1234.3,11.2v164.4L1065.7,10.1v271.3h44.7v-164L1279,282.6V11.2H1234.3z"/><path d="M890.2,0C811.8,0,749,61.3,749,141.3s62.4,141.3,141.2,141.3c77.9,0,141.6-60.9,141.6-141.3C1031.7,61.3,968.1,0,890.2,0z M890.6,40.2c55.1,0,96.7,43.1,96.7,100.7c0,58.8-41.6,101.5-96.7,101.5c-55.9,0-96.7-42.7-96.7-101.5C793.9,82.9,834.7,40.2,890.6,40.2z"/></svg>
+    </a>
+  </div>
+  <div class="nav-wrap">
+    <button class="menu-btn glass" id="menu-btn" type="button" aria-expanded="false" aria-controls="menu">Meny</button>
+    <nav class="menu glass" id="menu" aria-label="Huvudmeny">
+      <a href="https://batteriberedskap.cebonsales.workers.dev/#start" target="_top">Hem</a>
+      <a href="./" aria-current="page">Vad vi gör</a>
+      <a href="https://batteriberedskap.cebonsales.workers.dev/#om" target="_top">Om oss</a>
+    </nav>
+  </div>
+</header>
 
 <nav aria-label="Platser i samhället"><ul class="pins" id="pins"></ul></nav>
 
@@ -242,7 +272,7 @@
 </main>
 
 <noscript>
-  <style>.loader, .bar, .card, .brand, .home { display: none; } body { overflow: auto; } .text { position: static !important; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; padding: 48px 24px; max-width: 760px; margin: 0 auto; }</style>
+  <style>.loader, .bar, .card { display: none; } body { overflow: auto; } .text { position: static !important; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; padding: 48px 24px; max-width: 760px; margin: 0 auto; }</style>
   <div class="text">
     <p>Samhället visar i 3D hur batterier håller igång bostäder, skola, sjukhus, företag och en militärbas vid ett strömavbrott. Slå på JavaScript för att utforska det, eller läs mer på <a href="https://batteriberedskap.cebonsales.workers.dev/">Batteriberedskap</a>.</p>
   </div>

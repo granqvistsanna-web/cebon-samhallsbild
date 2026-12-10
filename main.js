@@ -34,6 +34,12 @@ $('places').innerHTML = PLACES.map(p => `
   </article>`).join('');
 if (IMAGE.src) $('figure').innerHTML = `<figure><img src="${esc(IMAGE.src)}" alt="${esc(IMAGE.alt)}"></figure>`;
 
+// Meny på smala skärmar: knappen fäller ut listan.
+const setMenu = on => { $('top').classList.toggle('menu-open', on); $('menu-btn').setAttribute('aria-expanded', on); };
+$('menu-btn').onclick = () => setMenu(!$('top').classList.contains('menu-open'));
+addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
+addEventListener('pointerdown', e => { if (!$('top').contains(e.target)) setMenu(false); });
+
 function showFallback() {
   document.body.classList.remove('intro');
   document.body.classList.add('fallback');
@@ -52,6 +58,7 @@ const stuckTimer = setTimeout(() => ($('stuck').hidden = false), 12000);
 let skipIntro = reduceMotion || location.hash.startsWith('#/omrade/') || sessionStorage.getItem('samhallet-intro') === '1';
 let onSkip = () => {};
 $('skip').onclick = () => { skipIntro = true; onSkip(); };
+$('skip').hidden = skipIntro; // inget att hoppa över vid djuplänk, reducerad rörelse eller andra besöket
 
 let THREE, OrbitControls, RoomEnvironment;
 try {
@@ -107,7 +114,7 @@ async function init(stepsDone) {
 
   const hemi = new THREE.HemisphereLight();
   const sun = new THREE.DirectionalLight();
-  sun.position.set(32, 41, -54); // låg sol snett bakifrån: långa skuggor mot kameran
+  sun.position.set(60, 36, -18); // låg sol från sidan: ena synliga sidan ljus, andra i sval skugga, långa skuggor
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -52, right: 52, top: 52, bottom: -52, near: 10, far: 200 });
@@ -117,8 +124,8 @@ async function init(stepsDone) {
 
   // Ljus per läge: varm sol och sval himmel på dagen, svalt månljus vid strömavbrott. sky = golv, horisont, strax över, zenit.
   const MOOD = [
-    { sky: ['#ead9d0', '#f5eae5', '#f8ddcd', '#d5e6e6'], sun: '#ffb27f', si: 4.2, hs: '#cdd6f2', hg: '#c4b8ac', hi: 0.8, env: 0.5, ex: 1.12 },
-    { sky: ['#071d27', '#0f3e51', '#0b2f3e', '#04131a'], sun: '#8fa6ff', si: 0.32, hs: '#2c3658', hg: '#030407', hi: 0.1, env: 0.015, ex: 1.0 },
+    { sky: ['#ead9d0', '#f5eae5', '#f8ddcd', '#d5e6e6'], sun: '#ffd3b0', si: 3.4, hs: '#b4c9ee', hg: '#d6ccc2', hi: 0.95, env: 0.3, ex: 1.05 },
+    { sky: ['#071d27', '#0f3e51', '#0b2f3e', '#04131a'], sun: '#8fa6ff', si: 0.3, hs: '#2c3658', hg: '#030407', hi: 0.12, env: 0.03, ex: 1.1 },
   ].map(m => ({ ...m, sky: m.sky.map(c => new Color(c)), sun: new Color(m.sun), hs: new Color(m.hs), hg: new Color(m.hg) }));
 
   // ---------- Material: en lera för allt, orange bara för det som har ström ----------
@@ -146,7 +153,7 @@ async function init(stepsDone) {
     hangar: new THREE.CylinderGeometry(1, 1, 1, 18, 1, false, 0, Math.PI).rotateZ(Math.PI / 2), // halvcylinder längs x
     cyl: new THREE.CylinderGeometry(1, 1, 1, 48).translate(0, 0.5, 0),
     cone: new THREE.ConeGeometry(0.5, 1, 7).translate(0, 0.5, 0),
-    ico: new THREE.IcosahedronGeometry(1, 0),
+    ico: new THREE.IcosahedronGeometry(1, 0), ico1: new THREE.IcosahedronGeometry(1, 1),
     plane: new THREE.PlaneGeometry(1, 1),
     ball: new THREE.SphereGeometry(1, 8, 6),
     ring: new THREE.TorusGeometry(1, 0.011, 6, 96).rotateX(Math.PI / 2),
@@ -161,7 +168,7 @@ async function init(stepsDone) {
   part('winG', G.plane, M.winG, false, false); part('winB', G.plane, M.winB, false, false);
   part('post', G.box, M.trunk); part('bulb', G.ball, M.bulb, false, false);
   part('cone', G.cone, M.tree); part('blob', G.ico, M.blob); part('trunk', G.cyl, M.trunk);
-  part('cloud', G.ico, M.cloud, false, false, clouds);
+  part('cloud', G.ico1, M.cloud, false, false, clouds);
 
   const dummy = new THREE.Object3D();
   function put(key, x, y, z, sx, sy, sz, ry = 0, owner = null, color = null) {
@@ -321,10 +328,10 @@ async function init(stepsDone) {
   }
   // Moln: klungor av tillplattade klot runt ön, på plats redan från första bilden.
   for (let c = 0; c < 7; c++) {
-    const a = (c / 7) * Math.PI * 2 + rnd(), r = 120 + rnd() * 40, y = 8 + rnd() * 16, x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const a = (c + rnd() * 0.5) / 7 * Math.PI * 2, r = 56 + rnd() * 22, y = -6 + rnd() * 16, x = Math.cos(a) * r, z = Math.sin(a) * r;
     for (let k = 0; k < 4; k++) {
-      const s = 5 + rnd() * 5;
-      put('cloud', x + (k - 1.5) * 5.5 * Math.sin(a), y + rnd() * 2, z - (k - 1.5) * 5.5 * Math.cos(a), s * 1.3, s * 0.6, s, rnd() * 6);
+      const s = 1.8 + rnd() * 1.6, u = rnd() * 2 - 1, w = (k - 1.5) * 2.4; // längs ett band som tangerar ön
+      put('cloud', x + u * Math.cos(a) - w * Math.sin(a), y + rnd() * 1.4 * 0.6, z + u * Math.sin(a) + w * Math.cos(a), s, s * 0.6, s, rnd() * 6);
     }
   }
 
@@ -357,15 +364,84 @@ async function init(stepsDone) {
     g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
     return new THREE.CanvasTexture(c);
   })();
+  // size i världsenheter: three räknar punktstorlek utan FOV, så den delas med tan(fov/2) för grund-FOV 32°.
   function halos(points, size, color) {
     const pts = new THREE.Points(new THREE.BufferGeometry().setFromPoints(points), new THREE.PointsMaterial({
-      map: haloTex, size, color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false,
+      map: haloTex, size: size / Math.tan(MathUtils.degToRad(16)), color, transparent: true, opacity: 0,
+      blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false,
     }));
-    pts.visible = false; scene.add(pts); return pts;
+    pts.frustumCulled = false; pts.visible = false; scene.add(pts); return pts;
   }
-  const gridHalos = halos(lamps, 3.4, C.warm);
-  const battHalos = halos(batteries, 5, ORANGE);
-  const pools = halos(litSpots, 16, ORANGE);
+  const gridHalos = halos(lamps, 3, C.warm);
+  const battHalos = halos(batteries, 4, ORANGE);
+  const pools = halos(litSpots, 4.6, ORANGE);
+
+  // Energiströmmar: prickar som löper från varje batteri till byggnaden det driver.
+  const streams = batteries.map(a => {
+    const b = litSpots.reduce((m, q) => (q.distanceTo(a) < m.distanceTo(a) ? q : m));
+    const top = Math.max(a.y, b.y) + 2.5;
+    return new THREE.CatmullRomCurve3([a.clone(), a.clone().lerp(b, 0.3).setY(top), a.clone().lerp(b, 0.7).setY(top), b.clone()]);
+  });
+  const streamLines = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(streams.flatMap(c => {
+    const pts = c.getPoints(40); return pts.slice(1).flatMap((q, i) => [pts[i], q]);
+  })), new THREE.LineBasicMaterial({ color: ORANGE, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
+  streamLines.visible = false; scene.add(streamLines);
+  const streamDots = halos(new Array(streams.length * 6).fill(0).map(() => new Vector3()), 0.7, ORANGE);
+
+  // Ljusvågen: när batterierna slår till går en orange våg ut från varje plats.
+  // ponytail: platt expanderande skiva i stället för emissive i vägmaterialen; byt om riktiga modeller kräver att ljuset följer vägytan.
+  const waveMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { r: { value: 9.2 }, a: { value: 0 }, c: { value: new Color('#F2600C') } }, // djupare orange: additivt över mörk mark blir det annars gult
+    vertexShader: 'varying float d; void main(){ d = length(position.xz); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `uniform float r, a; uniform vec3 c; varying float d;
+      void main(){ float k = exp(-pow((d - r) / 1.1, 2.)) + .3 * exp(-pow((d - r + 6.) / 2.6, 2.));
+        gl_FragColor = vec4(c, k * a * smoothstep(8.6, 9.6, d));
+        #include <colorspace_fragment>
+      }`,
+  });
+  const waveGeo = new THREE.CircleGeometry(25, 96).rotateX(-Math.PI / 2);
+  const waves = ids.map(id => { const w = new THREE.Mesh(waveGeo, waveMat); w.position.set(LAYOUT[id].pos[0], 0.3, LAYOUT[id].pos[1]); w.visible = false; scene.add(w); return w; });
+
+  // Liv: bilar mellan torget och platserna, fåglar. Små loopar på en klocka som står still vid reducerad rörelse.
+  const cars = ids.map(id => LAYOUT[id].pos);
+  const carBody = new THREE.InstancedMesh(G.box, M.clay, cars.length), carTop = new THREE.InstancedMesh(G.box, M.roof, cars.length);
+  carBody.castShadow = carTop.castShadow = true; scene.add(carBody, carTop);
+  const heads = halos(cars.map(() => new Vector3()), 1.2, new Color('#ffe6c8'));
+  const ease = x => MathUtils.smoothstep(x, 0, 1);
+  function drive(t) {
+    const hp = heads.geometry.attributes.position;
+    cars.forEach(([px, pz], i) => {
+      const L = Math.hypot(px, pz), ux = px / L, uz = pz / L, s0 = 6.5, s1 = L - 10.2;
+      // 0–4 s ut mot platsen, 4–6 vänder, 6–10 tillbaka, 10–12 vänder vid torget. Förskjutna så att de aldrig möts.
+      const p = (t + i * 2.4) % 12;
+      const out = p < 4 ? ease(p / 4) : p < 6 ? 1 : p < 10 ? 1 - ease((p - 6) / 4) : 0;
+      const back = p < 4 ? 0 : p < 6 ? ease((p - 4) / 2) : p < 10 ? 1 : 1 - ease((p - 10) / 2);
+      const s = lerp(s0, s1, out), lane = 0.5 * (1 - 2 * back), ry = Math.atan2(ux, uz) + Math.PI * back; // högertrafik
+      const x = ux * s - uz * lane, z = uz * s + ux * lane;
+      dummy.rotation.set(0, ry, 0);
+      dummy.position.set(x, 0.12, z); dummy.scale.set(0.9, 0.45, 1.7); dummy.updateMatrix(); carBody.setMatrixAt(i, dummy.matrix);
+      dummy.position.set(x - Math.sin(ry) * 0.1, 0.57, z - Math.cos(ry) * 0.1); dummy.scale.set(0.78, 0.36, 0.85); dummy.updateMatrix(); carTop.setMatrixAt(i, dummy.matrix);
+      hp.setXYZ(i, x + Math.sin(ry) * 0.95, 0.4, z + Math.cos(ry) * 0.95);
+    });
+    carBody.instanceMatrix.needsUpdate = carTop.instanceMatrix.needsUpdate = hp.needsUpdate = true;
+  }
+  const BIRDS = Array.from({ length: 5 }, (_, n) => ({ n, R: 30 + rnd() * 20, h: 22 + rnd() * 12, lap: 60 + rnd() * 45, a0: rnd() * Math.PI * 2 }));
+  const wings = new THREE.InstancedMesh(new THREE.BufferGeometry().setFromPoints([new Vector3(0, 0, 0.35), new Vector3(0, 0, -0.35), new Vector3(1.05, 0, -0.25)]),
+    new THREE.MeshBasicMaterial({ color: 0x5d7884, side: THREE.DoubleSide }), BIRDS.length * 2);
+  wings.frustumCulled = false; scene.add(wings);
+  function flap(t) {
+    BIRDS.forEach(({ n, R, h, lap, a0 }) => {
+      const a = a0 + t * Math.PI * 2 / lap, f = Math.sin(t * Math.PI * 2 + n) * 0.55;
+      dummy.position.set(Math.cos(a) * R, h + Math.sin(t * 0.7 + n) * 0.6, Math.sin(a) * R);
+      [1, -1].forEach((side, k) => {
+        dummy.rotation.set(0, -a, f * side); dummy.scale.set(side, 1, 1); dummy.updateMatrix(); wings.setMatrixAt(n * 2 + k, dummy.matrix);
+      });
+    });
+    wings.instanceMatrix.needsUpdate = true;
+  }
+  let lifeT = 0;
+  drive(0); flap(0);
   // Puls från varje batterienhet
   const pulses = new THREE.InstancedMesh(new THREE.RingGeometry(0.86, 1, 48).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ color: ORANGE, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), batteries.length);
@@ -567,9 +643,9 @@ async function init(stepsDone) {
   }
 
   // ---------- Strömavbrott ----------
-  // Skymning med varma fönster och gatlampor → elnätet faller ("thunk") → en halv sekund mörker → batterierna tar över i orange.
-  let blackout = false, power = true, seqT0 = 0, announced = true;
-  let nightK = 0, battK = 0;
+  // Skymning med varma fönster och gatlampor → nätet flimrar och faller ("thunk") → mörker → batterierna slår till i orange med en våg.
+  let blackout = false, dropped = true, seqT0 = 0, announced = true, flashT = -1e9;
+  let nightK = 0, battK = 0, flash = 0;
   const status = $('status');
   let statusTimer = 0;
   function say(text, ms) {
@@ -578,22 +654,41 @@ async function init(stepsDone) {
     if (ms) statusTimer = setTimeout(() => status.classList.remove('show'), ms);
   }
   $('blackout').onclick = e => {
-    blackout = !blackout; seqT0 = performance.now(); announced = false;
+    blackout = !blackout; seqT0 = performance.now(); announced = false; hideHint();
     e.currentTarget.setAttribute('aria-pressed', blackout);
     document.body.classList.toggle('night', blackout);
     document.querySelector('meta[name=theme-color]').content = blackout ? '#0F3E51' : '#F5EAE5';
-    if (!blackout) { power = true; say('Strömmen är tillbaka.', 3500); }
-    else say('');
+    if (!blackout) say('Strömmen är tillbaka.', 3500);
+    else { dropped = false; say(''); }
   };
   const T = reduceMotion ? 0 : 1; // tider i sekvensen; noll = direkt till slutläget
   function updateMood(now, dt) {
     const t = (now - seqT0) / 1000, k = reduceMotion ? 1 : 1 - Math.exp(-dt * 2.6);
     nightK += ((blackout ? 1 : 0) - nightK) * k;
-    if (blackout && power && t >= 1.9 * T) { power = false; sound.thunk(); }
-    const battOn = blackout && t >= 2.4 * T;
-    if (battOn && !announced) { announced = true; say('Elnätet är nere. Batterierna håller igång det viktigaste.'); sound.chime(); }
-    battK += ((battOn ? 1 : 0) - battK) * (reduceMotion ? 1 : 1 - Math.exp(-dt * 4));
-    const gridK = power ? nightK : 0;
+    let live = 1; // elnätet: 1 = på, flimrar 2,2–2,6 s, sedan 0
+    if (blackout) {
+      const fail = T ? MathUtils.clamp((t - 2.2) / 0.4, 0, 1) : 1;
+      live = fail === 0 ? 1 : (Math.sin(t * 53) + Math.sin(t * 31) > 0.3 ? 1 : 0.15) * (1 - fail);
+      if (fail === 1 && !dropped) { dropped = true; sound.thunk(); }
+    }
+    const battOn = blackout && t >= 3 * T;
+    if (battOn && !announced) { announced = true; flashT = now; say('Elnätet är nere. Batterierna håller igång det viktigaste.'); sound.chime(); }
+    battK += ((battOn ? 1 : 0) - battK) * (reduceMotion ? 1 : 1 - Math.exp(-dt * 6));
+    const gridK = nightK * live;
+    flash = reduceMotion ? 0 : Math.max(0, 1 - (now - flashT) / 900);
+    const w = (now - flashT) / 1000; // ljusvågen ut från varje plats
+    waves.forEach(m => (m.visible = !reduceMotion && blackout && w > 0 && w < 1.6));
+    waveMat.uniforms.r.value = 9.2 + 12.8 * (1 - (1 - MathUtils.clamp(w / 1.4, 0, 1)) ** 2);
+    waveMat.uniforms.a.value = 0.55 * (1 - MathUtils.clamp(w / 1.6, 0, 1));
+    streamLines.visible = streamDots.visible = battK > 0.01;
+    streamLines.material.opacity = battK * 0.5; streamDots.material.opacity = battK;
+    if (streamDots.visible) {
+      const dp = streamDots.geometry.attributes.position;
+      streams.forEach((c, i) => { for (let j = 0; j < 6; j++) { c.getPointAt((glowT.value * 0.25 + j / 6 + i * 0.13) % 1, tmp); dp.setXYZ(i * 6 + j, tmp.x, tmp.y, tmp.z); } });
+      dp.needsUpdate = true;
+    }
+    heads.material.opacity = nightK * 0.8; heads.visible = nightK > 0.01;
+    wings.visible = nightK < 0.5;
 
     const [d, n] = MOOD, u = sky.material.uniforms;
     ['a', 'b', 'c', 'd'].forEach((key, i) => u[key].value.lerpColors(d.sky[i], n.sky[i], nightK));
@@ -698,7 +793,7 @@ async function init(stepsDone) {
       const deg = Math.round(MathUtils.radToDeg(controls.getAzimuthalAngle()));
       turn.value = deg; turn.setAttribute('aria-valuetext', `${deg} grader`);
     }
-    if (!reduceMotion) { glowT.value += dt; clouds.rotation.y += dt * 0.006; }
+    if (!reduceMotion) { glowT.value += dt; lifeT += dt; clouds.rotation.y = lifeT * 0.02; drive(lifeT); if (nightK < 0.5) flap(lifeT); }
     updateMood(now, dt);
 
     const rp = (glowT.value % 1.25) / 1.25, hold = battK * 0.3;
@@ -709,7 +804,7 @@ async function init(stepsDone) {
       g.curtain.scale.y = reduceMotion ? 1 : 0.3 + 0.7 * g.amt;
       g.ripple.scale.setScalar(1 + 0.45 * rp);
       g.ripple.material.opacity = (1 - rp) * Math.max(0, g.amt - hold);
-      ringMesh.setColorAt(i, ringCol.lerpColors(ORANGE, C.ring, Math.min(1, g.amt * 1.4)));
+      ringMesh.setColorAt(i, ringCol.lerpColors(ORANGE, C.ring, Math.min(1, g.amt * 1.4 + flash)));
     });
     ringMesh.instanceColor.needsUpdate = true;
 
