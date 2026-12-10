@@ -336,6 +336,24 @@ async function init(stepsDone) {
   const roads = [ring, [new Vector3(-sgx * SG_D, 0, -sgz * SG_D), new Vector3(sgx * SG_A, 0, sgz * SG_A)], lane];
   for (let a = 0; a < Math.PI * 2; a += Math.PI / 4) lamp(Math.cos(a) * 4.8, Math.sin(a) * 4.8); // torget är rondellens mitt
 
+  // ---------- Mittbatteriet: ett stort batteri på torget. Bläckkropp, papperslapp med orange blixt, tre laddningsringar som lyser vid avbrott ----------
+  const hub = new THREE.Group(); world.add(hub);
+  const hubCyl = new THREE.CylinderGeometry(1, 1, 1, 16).translate(0, 0.5, 0); // få sidor: leksakskänsla som husen
+  const charge = [0, 1, 2].map(() => basic(0)); // ett material per ring, så laddningen kan fyllas nerifrån
+  const hubPart = (geo, mat, y, sx, sy, sz, cast = true) => {
+    const m = new THREE.Mesh(geo, mat); m.position.y = y; m.scale.set(sx, sy, sz); m.castShadow = cast; m.receiveShadow = true; hub.add(m); return m;
+  };
+  hubPart(hubCyl, M.trunk, 0, 3.1, 0.14, 3.1, false); hubPart(hubCyl, M.pad, 0.1, 3, 0.25, 3); // sockel med mörk list, som husen
+  hubPart(hubCyl, M.clay, 0.35, 1.78, 0.4, 1.78); // minuspolens fot
+  hubPart(hubCyl, M.roofInk, 0.35, 1.6, 5.4, 1.6); // kroppen
+  charge.forEach((m, i) => hubPart(hubCyl, m, 1.05 + i * 0.85, 1.63, 0.6, 1.63, false));
+  hubPart(hubCyl, M.clay, 3.85, 1.63, 1.3, 1.63); // papperslappen
+  hubPart(hubCyl, M.clay, 5.75, 1.66, 0.22, 1.66); hubPart(hubCyl, M.clay, 5.97, 0.62, 0.5, 0.62); // axel och pluspol
+  const bolt = new THREE.ExtrudeGeometry(new THREE.Shape([[0.12, 0.52], [-0.3, -0.04], [-0.03, -0.04], [-0.14, -0.52], [0.3, 0.06], [0.03, 0.06]].map(([x, y]) => new V2(x, y))), { depth: 0.12, bevelEnabled: false });
+  const boltM = hubPart(bolt, M.accent, 4.5, 1, 1, 1, false);
+  boltM.rotation.y = Math.PI / 4; boltM.position.set(Math.SQRT1_2 * 1.58, 4.5, Math.SQRT1_2 * 1.58); // mot översiktskameran
+  hub.scale.set(1.3, 1.55, 1.3); // drygt 10 högt: syns som stadens mitt, sockeln slutar innanför lyktorna
+
   // ---------- De fem platserna: bara byggnaderna som berättelsen nämner har batteri (B) ----------
   const BUILD = {
     bostader(b) { // den förberedda villan och flerfamiljshuset har batteri, grannarna inte
@@ -485,6 +503,7 @@ async function init(stepsDone) {
   const gridHalos = halos(lamps, 3, C.warm);
   const battHalos = halos(batteries, 4, ORANGE);
   const pools = halos(litSpots, 4.6, ORANGE);
+  const hubHalo = halos([new Vector3(0, 4, 0)], 12, ORANGE);
 
   // Energiströmmar: prickar som löper från varje batteri till byggnaden det driver.
   const streams = batteries.map(a => {
@@ -917,6 +936,9 @@ async function init(stepsDone) {
     const breathe = reduceMotion ? 1 : 0.85 + 0.15 * Math.sin(now / 1000 * 2.2);
     battHalos.material.opacity = battK * breathe; battHalos.visible = battK > 0.01;
     pools.material.opacity = battK * 0.32; pools.visible = battK > 0.01;
+    const fillT = reduceMotion ? 9 : (now - flashT) / 1000; // mittbatteriets ringar tänds nerifrån, sedan andas de
+    charge.forEach((m, i) => m.color.lerpColors(C.winDay, C.winDark, nightK).lerp(ORANGE, battK * MathUtils.clamp((fillT - i * 0.3) * 4, 0, 1) * breathe));
+    hubHalo.material.opacity = battK * breathe * 0.7; hubHalo.visible = battK > 0.01;
     pulses.visible = battK > 0.01 && !reduceMotion;
     if (pulses.visible) {
       const ph = (now / 2200) % 1;
