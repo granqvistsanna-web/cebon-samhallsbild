@@ -1,6 +1,6 @@
 // Samhället – Cebon. Scen, kontroller, routing och gränssnitt.
 // Innehållet (texterna) ligger i content.js. Här ligger bara 3D och beteende.
-import { SITE, PLACES, IMAGE } from './content.js';
+import { SITE, PLACES, IMAGE, STEPS } from './content.js';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -1093,8 +1093,9 @@ async function init(stepsDone) {
   }
 
   // ---------- Strömavbrott ----------
-  // Skymning med varma fönster och gatlampor → nätet flimrar och faller ("thunk") → mörker → batterierna slår till i orange med en våg.
-  let blackout = false, dropped = true, seqT0 = 0, announced = true, flashT = -1e9;
+  // Skymning med varma fönster och gatlampor → nätet flimrar och faller ("thunk") → mörker. Avbrottet börjar utan batterier;
+  // växeln i panelen slår på dem, och då slår de till i orange med en våg. Tid och steg står kvar, så man jämför samma ögonblick.
+  let blackout = false, dropped = true, seqT0 = 0, announced = true, flashT = -1e9, batt = false, ready = false, wasOn = false;
   let nightK = 0, battK = 0, flash = 0;
   const status = $('status');
   let statusTimer = 0;
@@ -1103,15 +1104,7 @@ async function init(stepsDone) {
     status.textContent = text; status.classList.toggle('show', !!text);
     if (ms) statusTimer = setTimeout(() => status.classList.remove('show'), ms);
   }
-  // Tiden sedan elen gick: spelas upp steg för steg, eller välj ett steg själv. Avbrottet börjar kl. 17 en vinterkväll.
-  const STEPS = [
-    [0, 'Nu', 'Elnätet är nere. Batterierna håller igång det viktigaste.'],
-    [0.25, '15 min', 'Trafikljusen är släckta. Butiken vid torget tar inte kort och kylen blir varm.'],
-    [3, '3 tim', 'Mobilmasten har tömt sin reserv och telefonerna tystnar. Radion på skolan hörs.'],
-    [24, '1 dygn', 'Vattentornet är tomt. Trygghetspunkten på skolan har lyst hela natten.'],
-    [72, '3 dygn', 'Solen laddar batterierna på dagen. Det viktigaste är fortfarande igång.'],
-    [168, '7 dygn', 'En vecka utan el. Batterierna räcker, för de driver bara det viktigaste.'],
-  ];
+  // Tiden sedan elen gick: spelas upp steg för steg, eller välj ett steg själv. Stegen och texterna står i content.js.
   // ponytail: grov laddmodell (vinter, små solpaneler, bara det viktigaste igång): kvar ungefär hälften efter en vecka. Byt mot Cebons siffror om de finns.
   const dayAt = h => { const t = (17 + h) % 24; return MathUtils.smoothstep(t, 7.5, 9.5) * (1 - MathUtils.smoothstep(t, 14, 16)); };
   const CHARGE = [1];
@@ -1128,8 +1121,25 @@ async function init(stepsDone) {
     step = i;
     stepBtns.forEach((b, j) => { b.setAttribute('aria-pressed', j === i); b.classList.toggle('past', j < i); });
     $('steps').style.setProperty('--p', i / (STEPS.length - 1));
-    if (announced) narrate(STEPS[i][2]);
+    if (announced) narrate(STEPS[i][batt ? 2 : 3]);
+    showLamps();
   }
+  // Ljus, samband och information. Med batterier håller alla tre (masten är nere, men radion och skolans samband går).
+  // Utan batterier är ljuset borta direkt, och mobilen fungerar bara tills masten har tömt sin reserv efter 3 tim.
+  const needs = [...$('lamps').children];
+  needs.forEach(li => li.append(Object.assign(document.createElement('span'), { className: 'sr-only' })));
+  function showLamps() {
+    const up = STEPS[step][0] < 3;
+    [batt, batt || up, batt || up].forEach((on, i) => { needs[i].classList.toggle('on', on); needs[i].lastChild.textContent = on ? ' fungerar' : ' fungerar inte'; });
+  }
+  const modeBtns = [...$('mode').children];
+  function setBatt(on) {
+    batt = on; pct = -1;
+    modeBtns.forEach((b, i) => b.setAttribute('aria-pressed', !!i === on));
+    showLamps(); renderMoment();
+    if (announced) narrate(STEPS[step][on ? 2 : 3]);
+  }
+  modeBtns.forEach((b, i) => (b.onclick = () => { if (batt !== !!i) setBatt(!!i); }));
   function narrate(text) { // skärmläsare via #status, synligt i panelen
     say(text);
     const p = $('clock-say'); p.textContent = text; p.classList.remove('fresh'); void p.offsetWidth; p.classList.add('fresh');
@@ -1138,7 +1148,7 @@ async function init(stepsDone) {
   let shownT = '';
   $('blackout').onclick = e => {
     blackout = !blackout; seqT0 = performance.now(); announced = false; hideHint();
-    if (blackout) { hrs = 0; auto = !reduceMotion; setStep(0); $('clock-say').textContent = ''; }
+    if (blackout) { hrs = 0; auto = !reduceMotion; setBatt(false); setStep(0); $('clock-say').textContent = ''; }
     e.currentTarget.setAttribute('aria-pressed', blackout);
     document.body.classList.toggle('outage', blackout); renderMoment();
     requestAnimationFrame(() => { measureRoom(); shownRoom = -1; }); // panelen har fått sin plats
@@ -1180,8 +1190,10 @@ async function init(stepsDone) {
       live = fail === 0 ? 1 : (Math.sin(t * 53) + Math.sin(t * 31) > 0.3 ? 1 : 0.15) * (1 - fail);
       if (fail === 1 && !dropped) { dropped = true; sound.thunk(); }
     }
-    const battOn = blackout && t >= 3 * T;
-    if (battOn && !announced) { announced = true; flashT = heldSince = now; narrate(STEPS[step][2]); sound.chime(); }
+    ready = blackout && t >= 3 * T;
+    if (ready && !announced) { announced = true; heldSince = now; narrate(STEPS[step][batt ? 2 : 3]); }
+    const battOn = ready && batt;
+    if (battOn !== wasOn && (wasOn = battOn)) { flashT = now; sound.chime(); }
     dark = blackout && dropped;
     // Scenen glider mot valt steg på ungefär en sekund; siffrorna i panelen byter direkt till stegets värden i stället för att rulla.
     // Scenen förblir natt hela avbrottet: dygnen syns i klockan och i laddningen, inte som blinkande dagsljus.
@@ -1199,7 +1211,7 @@ async function init(stepsDone) {
       shownT = tt; $('elapsed').textContent = fmtH(goal); $('time').textContent = tt.slice(fmtH(goal).length);
       const big = document.querySelector('.clock-big'); big.classList.remove('fresh'); void big.offsetWidth; big.classList.add('fresh');
     }
-    if (Math.round(chargeAt(goal) * 100) !== pct) { pct = Math.round(chargeAt(goal) * 100); $('meter').textContent = pct + ' %'; $('cell').style.setProperty('--c', pct + '%'); }
+    if ((batt ? Math.round(chargeAt(goal) * 100) : 0) !== pct) { pct = batt ? Math.round(chargeAt(goal) * 100) : 0; $('meter').textContent = batt ? pct + ' %' : 'Inga'; $('cell').style.setProperty('--c', pct + '%'); }
     battK += ((battOn ? 1 : 0) - battK) * (reduceMotion ? 1 : 1 - Math.exp(-dt * 6));
     const gridK = nightK * live;
     flash = reduceMotion ? 0 : Math.max(0, 1 - (now - flashT) / 900);
@@ -1317,8 +1329,11 @@ async function init(stepsDone) {
   genSet.position.copy(genAt); genSet.visible = false; scene.add(genSet);
   const stacks = { sjukhus: at('sjukhus', -6.9, LIFT + 2.2, -1.9), militarbas: genAt.clone().add(new Vector3(0.6, 1.8, -0.25)) };
   // Rök: en pool av puffar som stiger, växer och krymper bort.
-  const PUFFS = 40, puffs = new THREE.InstancedMesh(G.ico, new THREE.MeshBasicMaterial({ color: 0x9fb0b7, transparent: true, opacity: 0.75, depthWrite: false }), PUFFS); // oupplyst ljusgrå, syns mot natten
-  const puff = Array.from({ length: PUFFS }, () => ({ age: 9, from: new Vector3(), dx: 0, dz: 0 }));
+  const PUFFS = 64, puffs = new THREE.InstancedMesh(G.ico, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.5, depthWrite: false }), PUFFS);
+  // Avgaser: sotig och mörk vid röret, grå och utspädd högre upp. Varje puff har sin egen ton, så plymen blir smutsig och ojämn.
+  const SOOT = new Color('#2b2f2e'), ASH = new Color('#5c615d'), puffCol = new Color();
+  puffs.setColorAt(0, SOOT);
+  const puff = Array.from({ length: PUFFS }, () => ({ age: 9, from: new Vector3(), dx: 0, dz: 0, tint: 0, ph: 0 }));
   puffs.frustumCulled = false; scene.add(puffs);
   let puffAcc = 0;
   // Ljudvågor runt aggregatet: två ringar som växer och tonar ut.
@@ -1337,28 +1352,34 @@ async function init(stepsDone) {
     for (let t = 0; t <= 1 && ok; t += 0.03) { const x = lerp(from.x, door.x, t), z = lerp(from.z, door.z, t); if (Math.hypot(x - SK[0], z - SK[1]) > 9.4 && blocked(x, z)) ok = false; }
     if (ok) walkers.push({ from, len: Math.hypot(door.x - from.x, door.z - from.z), v: 0.8 + rnd() * 0.5, d: -rnd() * 10, ph: rnd() * 6 });
   }
-  const people = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.16, 0.42, 2, 8).translate(0, 0.37, 0), std(0xf1e8e2), walkers.length);
+  // Grannarna: oupplysta jackor i ljusa, dämpade toner, så de syns mot den mörka marken och inte bara som ficklampor.
+  const people = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.21, 0.5, 2, 8).translate(0, 0.46, 0), new THREE.MeshBasicMaterial({ toneMapped: false }), walkers.length);
+  const COATS = ['#e9e0d6', '#cfe1da', '#c7d7de', '#e6d4c1', '#d8dfe2'].map(c => new Color(c));
+  walkers.forEach((_, i) => people.setColorAt(i, COATS[i % COATS.length]));
   people.castShadow = true; people.frustumCulled = false; people.visible = false; scene.add(people);
   const torches = halos(walkers.map(() => new Vector3()), 1.1, new Color('#fff1d6'));
+  const beams = halos(walkers.map(() => new Vector3()), 2.6, new Color('#fff1d6')); // ficklampans ljus på marken framför
   let peopleK = 0;
 
+  const momentOf = id => { const m = PLACES.find(q => q.id === id)?.moment; return m && { ...m, ...m[batt ? 'med' : 'utan'] }; };
   function renderMoment() {
-    const id = current >= 0 ? zones[current].id : null, p = PLACES.find(q => q.id === id), m = p?.moment, el = $('moment');
+    const id = current >= 0 ? zones[current].id : null, m = momentOf(id), el = $('moment');
     el.hidden = !m;
     if (!m) { mom.id = null; return; }
-    if (mom.id !== id || mom.on !== blackout) Object.assign(mom, { id, on: blackout, t0: 0, gen: false, n: 0, shown: '' });
+    if (mom.id !== id || mom.on !== blackout || mom.batt !== batt) Object.assign(mom, { id, on: blackout, batt, t0: 0, n: 0, shown: '' });
     el.classList.toggle('idle', !blackout);
     $('moment-title').textContent = m.title;
     $('moment-bar').hidden = !(blackout && id === 'sjukhus');
     const ctrl = $('moment-ctrl'); ctrl.textContent = '';
     const btn = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = fn; ctrl.append(b); return b; };
     if (!blackout) { $('moment-text').textContent = m.hint; btn('Starta strömavbrott', () => $('blackout').click()); return; }
-    if (id === 'militarbas') m.options.forEach((label, i) => btn(label, () => { mom.gen = !!i; renderMoment(); }).setAttribute('aria-pressed', mom.gen === !!i));
+    // Panelen är dold medan kortet är öppet, så kortet får samma växel.
+    ['Utan batterier', 'Med batterier'].forEach((label, i) => btn(label, () => batt !== !!i && setBatt(!!i)).setAttribute('aria-pressed', batt === !!i));
     if (id === 'sjukhus') { const b = btn(m.again, () => { mom.t0 = performance.now(); mom.shown = ''; }); b.hidden = true; mom.again = b; }
     mom.shown = '';
   }
   function updateMoment(now, dt) {
-    const id = blackout && current >= 0 ? zones[current].id : null, live = id && battK > 0.5, m = live && PLACES.find(q => q.id === id).moment;
+    const id = blackout && current >= 0 ? zones[current].id : null, live = id && ready && (!batt || battK > 0.5), m = live && momentOf(id);
     if (live && !mom.t0) mom.t0 = now;
     const t = live ? (now - mom.t0) / 1000 : 0;
     let text = '';
@@ -1367,37 +1388,38 @@ async function init(stepsDone) {
       text = left > 0 ? m.wait.replace('{s}', Math.ceil(left)) : m.run;
       $('moment-bar').style.setProperty('--k', 1 - left / GAP); mom.again.hidden = left > 0 || reduceMotion;
     }
-    if (m && id === 'militarbas') text = mom.gen ? m.gen : m.batt;
-    if (m && id === 'skola') text = m.text + ' ' + (mom.n ? m.count.replace('{n}', mom.n) : m.none);
+    if (m && m.text) text = m.text;
+    if (m && id === 'skola' && batt) text += ' ' + (mom.n ? m.count.replace('{n}', mom.n) : m.none);
     if (m && text !== mom.shown) { mom.shown = text; $('moment-text').textContent = text; }
 
     // Rök ur sjukhusets avgasrör när aggregatet gått igång, och ur basens aggregat i jämförelsen.
-    const gen = id === 'militarbas' && mom.gen;
+    const gen = id === 'militarbas' && !batt;
     const smoke = reduceMotion ? null : id === 'sjukhus' && live && t >= GAP ? stacks.sjukhus : gen && live ? stacks.militarbas : null;
     genSet.visible = gen;
     if ((!!smoke || gen) !== mom.hum) sound.hum(mom.hum = !!smoke || gen);
-    if (smoke) for (puffAcc += dt * 7; puffAcc >= 1; puffAcc--) {
-      const q = puff.find(q => q.age >= 3.2);
-      if (q) { q.age = 0; q.from.copy(smoke); q.dx = (Math.random() - 0.5) * 0.3; q.dz = (Math.random() - 0.5) * 0.3; }
+    if (smoke) for (puffAcc += dt * 11; puffAcc >= 1; puffAcc--) {
+      const q = puff.find(q => q.age >= 5);
+      if (q) Object.assign(q, { age: 0, dx: (Math.random() - 0.5) * 0.25, dz: (Math.random() - 0.5) * 0.25, tint: Math.random() * 0.25 - 0.1, ph: Math.random() * 6 }).from.copy(smoke);
     }
     puff.forEach((q, i) => {
       q.age += dt;
-      const k = q.age / 3.2, s = k < 1 ? (0.16 + q.age * 0.32) * (1 - k * k) : 0;
-      dummy.position.set(q.from.x + q.dx + q.age * 0.35, q.from.y + q.age * 0.9, q.from.z + q.dz - q.age * 0.15);
-      dummy.rotation.set(q.age, q.age * 0.7, 0); dummy.scale.setScalar(s); dummy.updateMatrix(); puffs.setMatrixAt(i, dummy.matrix);
+      const k = q.age / 5, s = k < 1 ? (0.14 + q.age * 0.36) * (1 - k * k * k) : 0, sway = Math.sin(q.age * 1.7 + q.ph) * 0.12 * q.age;
+      dummy.position.set(q.from.x + q.dx + q.age * 0.75 + sway, q.from.y + q.age * (1.1 - q.age * 0.09), q.from.z + q.dz - q.age * 0.3 + sway * 0.5);
+      dummy.rotation.set(q.age, q.age * 0.7, 0); dummy.scale.set(s, s * 0.8, s); dummy.updateMatrix(); puffs.setMatrixAt(i, dummy.matrix);
+      puffs.setColorAt(i, puffCol.lerpColors(SOOT, ASH, Math.min(1, k * 1.6 + q.tint)));
     });
-    puffs.instanceMatrix.needsUpdate = true;
+    puffs.instanceMatrix.needsUpdate = puffs.instanceColor.needsUpdate = true;
     noise.forEach(r => {
       const ph = (now / 1600 + r.userData.ph) % 1;
       r.visible = gen && live && !reduceMotion; r.scale.setScalar(1.2 + ph * 7); r.material.opacity = (1 - ph) ** 1.5 * 0.5;
     });
 
     // Grannarna går till skolan, försvinner in genom dörren och räknas.
-    peopleK += ((id === 'skola' && live ? 1 : 0) - peopleK) * (1 - Math.exp(-dt * 4));
-    people.visible = torches.visible = peopleK > 0.01;
-    torches.material.opacity = peopleK;
+    peopleK += ((id === 'skola' && live && batt ? 1 : 0) - peopleK) * (1 - Math.exp(-dt * 4));
+    people.visible = torches.visible = beams.visible = peopleK > 0.01;
+    torches.material.opacity = peopleK; beams.material.opacity = peopleK * 0.3;
     if (!people.visible) return;
-    const tp = torches.geometry.attributes.position;
+    const tp = torches.geometry.attributes.position, bp = beams.geometry.attributes.position;
     walkers.forEach((w, i) => {
       if (reduceMotion) w.d = w.len * (0.3 + 0.6 * ((i * 0.37) % 1));
       else if ((w.d += dt * w.v) > w.len) { w.d = -2 - Math.random() * 6; mom.n++; }
@@ -1405,9 +1427,10 @@ async function init(stepsDone) {
       const y = Math.hypot(x - SK[0], z - SK[1]) < 9.2 ? LIFT + 0.22 : 0.02, hx = door.x - w.from.x, hz = door.z - w.from.z, L = Math.hypot(hx, hz);
       const s = on ? peopleK * Math.min(1, (w.len - w.d) / 0.6) : 0, bob = reduceMotion ? 0 : Math.abs(Math.sin(w.d * 6 + w.ph)) * 0.05;
       dummy.position.set(x, y + bob, z); dummy.rotation.set(0, Math.atan2(hx, hz), 0); dummy.scale.setScalar(s); dummy.updateMatrix(); people.setMatrixAt(i, dummy.matrix);
-      tp.setXYZ(i, x + hx / L * 0.32, s > 0.05 ? y + 0.5 : -99, z + hz / L * 0.32);
+      tp.setXYZ(i, x + hx / L * 0.36, s > 0.05 ? y + 0.6 : -99, z + hz / L * 0.36);
+      bp.setXYZ(i, x + hx / L * 1.3, s > 0.05 ? y + 0.06 : -99, z + hz / L * 1.3);
     });
-    people.instanceMatrix.needsUpdate = tp.needsUpdate = true;
+    people.instanceMatrix.needsUpdate = tp.needsUpdate = bp.needsUpdate = true;
   }
 
   // ---------- Vrid ----------

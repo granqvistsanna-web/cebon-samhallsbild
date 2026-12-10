@@ -2,12 +2,30 @@
 // Ordningen här är ordningen för Föregående/Nästa och i textversionen.
 // id används i länken (#/omrade/<id>) och kopplar platsen till sin plats i 3D (main.js). Ändra inte id.
 // moment: valfritt, visas i kortet under strömavbrott (hint utan avbrott). {s} och {n} fylls i av sidan.
+//   med/utan: texterna när växeln i avbrottspanelen står på Med batterier / Utan batterier.
 // link läggs efter SITE. image/imageAlt är valfria: en bild visas överst i kortet om image finns.
 
 export const SITE = 'https://batteriberedskap.cebonsales.workers.dev/';
 
 // Bilden som visas i reservläget (utan WebGL). Tom tills Cebons samhällsbild ligger i source/.
 export const IMAGE = { src: '', alt: 'Flygbild över ett svenskt samhälle med bostäder, skola, sjukhus, företag och en militärbas.' };
+
+// Tidslinjen under strömavbrottet: timmar sedan elen gick, etikett, text med batterier, text utan batterier.
+// Avbrottet börjar kl. 17 en vinterkväll.
+export const STEPS = [
+  [0, 'Nu', 'Elnätet är nere. Batterierna håller igång det viktigaste.',
+    'Elnätet är nere. Det är mörkt överallt, utom där någon har tänt ett stearinljus.'],
+  [0.25, '15 min', 'Trafikljusen är släckta. Butiken vid torget har batteri, så kassan och kylen går.',
+    'Trafikljusen är släckta. Butiken vid torget tar inte kort och kylen blir varm.'],
+  [3, '3 tim', 'Mobilmasten har tömt sin reserv och telefonerna tystnar. Radion på skolan hörs.',
+    'Mobilmasten har tömt sin reserv och telefonerna tystnar. Ingen radio går, så ingen vet vad som händer.'],
+  [24, '1 dygn', 'Vattentornet är tomt. Trygghetspunkten på skolan har lyst hela natten.',
+    'Vattentornet är tomt. Skolan står mörk, och det finns ingen trygghetspunkt att gå till.'],
+  [72, '3 dygn', 'Solen laddar batterierna på dagen. Det viktigaste är fortfarande igång.',
+    'Stearinljusen börjar ta slut och mobilerna har varit döda i två dygn.'],
+  [168, '7 dygn', 'En vecka utan el. Batterierna räcker, för de driver bara det viktigaste.',
+    'En vecka utan el. Utan lagrad el har ingen haft ljus, samband eller information på flera dygn.'],
+];
 
 export const PLACES = [
   {
@@ -21,6 +39,12 @@ export const PLACES = [
       'En vanlig dag gör batteriet också nytta: det kapar effekttoppar och lagrar solel till kvällen.',
     ],
     keeps: ['Belysning', 'Kylskåp', 'Laddning av mobilen', 'Radio'],
+    moment: {
+      title: 'Hemma i mörkret',
+      hint: 'Starta ett strömavbrott och jämför ett hem med och utan batterier.',
+      med: { text: 'Pannlampor, en laddad powerbank och en radio på batteri. Ni har ljus, kan nå varandra och hör vad myndigheterna säger.' },
+      utan: { text: 'Lamporna är släckta och mobilen dör inom ett dygn. Utan radio vet ni inte vad som händer eller vart ni ska gå.' },
+    },
     link: '#privatpersoner',
     cta: 'Så förbereder du hemmet',
   },
@@ -37,10 +61,11 @@ export const PLACES = [
     keeps: ['Belysning', 'Radio och sambandsmedel', 'Laddplats för mobiler'],
     moment: {
       title: 'Grannarna kommer',
-      hint: 'Starta ett strömavbrott och se grannarna gå hit med ficklampor.',
-      text: 'Det är mörkt och kallt hemma. Skolan har ljus, värme, radio och laddning, så folk söker sig hit.',
+      hint: 'Starta ett strömavbrott och se om grannarna har någonstans att gå.',
       none: 'De första är på väg.',
       count: '{n} grannar har kommit hit.',
+      med: { text: 'Det är mörkt och kallt hemma. Skolan har ljus, värme, radio och laddning, så folk söker sig hit.' },
+      utan: { title: 'Ingen att gå till', text: 'Skolan är lika mörk och kall som husen runt omkring. Det finns inget att samlas kring, så alla stannar hemma.' },
     },
     link: '#kommuner',
     cta: 'Läs mer för kommuner',
@@ -58,8 +83,14 @@ export const PLACES = [
     moment: {
       title: 'Mellanrummet',
       hint: 'Starta ett strömavbrott och se vad som händer innan aggregatet är igång.',
-      wait: 'Batteriet bär sjukhuset. Aggregatet startar om {s} s.',
-      run: 'Aggregatet går. Batteriet bar vården under tiden och finns kvar som marginal om något krånglar.',
+      med: {
+        wait: 'Batteriet bär sjukhuset. Aggregatet startar om {s} s.',
+        run: 'Aggregatet går. Batteriet bar vården under tiden och finns kvar som marginal om något krånglar.',
+      },
+      utan: {
+        wait: 'Det är mörkt på sjukhuset och apparaterna står still. Aggregatet startar om {s} s.',
+        run: 'Aggregatet går, men i mellanrummet stod vården still. Krånglar det eller tar bränslet slut finns ingen marginal.',
+      },
       again: 'Visa igen',
     },
     link: '#myndigheter',
@@ -76,6 +107,12 @@ export const PLACES = [
       'En vanlig dag kapar samma batteri effekttoppar och lagrar solel, så det gör nytta även när inget händer.',
     ],
     keeps: ['Kylrum och frys', 'Kassa och betalningar', 'Nätverk och telefoni'],
+    moment: {
+      title: 'Butiken vid torget',
+      hint: 'Starta ett strömavbrott och se vad som händer i butiken.',
+      med: { text: 'Batteriet håller kyl, kassa och nätverk igång. Butiken kan hålla öppet för dem som bor här.' },
+      utan: { text: 'Kassan tar inte kort och kylen blir varm. Butiken stänger och maten måste slängas.' },
+    },
     link: '#verktyg',
     cta: 'Till verktygen',
   },
@@ -93,9 +130,8 @@ export const PLACES = [
     moment: {
       title: 'Batteri eller aggregat',
       hint: 'Starta ett strömavbrott och jämför ett batteri med ett aggregat.',
-      batt: 'Batteriet går tyst och utan avgaser. Utanför stängslet märks det inte.',
-      gen: 'Ett aggregat hörs på långt håll och lämnar avgaser i luften. Basen blir lättare att upptäcka.',
-      options: ['Batteri', 'Aggregat'],
+      med: { text: 'Batteriet går tyst och utan avgaser. Utanför stängslet märks det inte.' },
+      utan: { text: 'Utan batteri går basen på aggregat. Det hörs på långt håll och lämnar avgaser i luften, så basen blir lättare att upptäcka.' },
     },
     link: '#myndigheter',
     cta: 'Läs mer för myndigheter',
