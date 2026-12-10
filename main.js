@@ -110,11 +110,13 @@ async function init(stepsDone) {
   // Himmel: fyra färger efter höjd, följer kameran, ingen tonmappning så att färgerna matchar sidan.
   const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false,
-    uniforms: { a: { value: new Color() }, b: { value: new Color() }, c: { value: new Color() }, d: { value: new Color() } },
+    uniforms: { a: { value: new Color() }, b: { value: new Color() }, c: { value: new Color() }, d: { value: new Color() }, n: { value: 0 } }, // n = natt: stjärnorna tänds
     vertexShader: 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * vec4(mat3(modelViewMatrix) * position, 1.); gl_Position.z = gl_Position.w; }',
-    fragmentShader: `uniform vec3 a, b, c, d; varying vec3 p;
-      void main(){ float y = normalize(p).y;
+    fragmentShader: `uniform vec3 a, b, c, d; uniform float n; varying vec3 p;
+      void main(){ vec3 dir = normalize(p); float y = dir.y;
         vec3 col = mix(a, b, smoothstep(-1., -.15, y)); col = mix(col, c, smoothstep(-.1, .12, y)); col = mix(col, d, smoothstep(.12, .6, y));
+        vec3 cell = floor(dir * 120.); float s = fract(sin(dot(cell, vec3(127.1, 311.7, 74.7))) * 43758.5453); // en stjärna i var fyrtionde ruta
+        col += n * step(.975, s) * smoothstep(.02, .25, y) * smoothstep(.3, .05, length(fract(dir * 120.) - .5)) * (s - .97) * 30. * vec3(.75, .9, 1.);
         gl_FragColor = vec4(col, 1.);
         #include <colorspace_fragment>
       }`,
@@ -138,7 +140,7 @@ async function init(stepsDone) {
   // Ljus per läge: varm sol och sval himmel på dagen, svalt månljus vid strömavbrott. sky = golv, horisont, strax över, zenit.
   const MOOD = [
     { sky: ['#ead9d0', '#f5eae5', '#f8ddcd', '#d5e6e6'], sun: '#fff2e6', si: 3.2, hs: '#bcc4ee', hg: '#eee6e2', hi: 1.05, env: 0.16, ex: 1.2 }, // nästan vit sol, så väggarna förblir pappersvita mot marken; sval lila skugga
-    { sky: ['#071d27', '#0f3e51', '#0b2f3e', '#04131a'], sun: '#7fb4ea', si: 0.42, hs: '#1f4a66', hg: '#03070a', hi: 0.18, env: 0.03, ex: 1.1 },
+    { sky: ['#071d27', '#0f3e51', '#0b2f3e', '#04131a'], sun: '#8dbcf2', si: 0.5, hs: '#2b6a8c', hg: '#081c26', hi: 0.36, env: 0.02, ex: 1.1 }, // månljus: himlen lyser uppifrån, så mark och tak skiljer sig från väggar och träd
   ].map(m => ({ ...m, sky: m.sky.map(c => new Color(c)), sun: new Color(m.sun), hs: new Color(m.hs), hg: new Color(m.hg) }));
 
   // ---------- Material: Cebons färger, en uppgift var. Papper = mark och väggar, bläck = tak och å, ljus turkos = träd och fönster, orange bara för det som har ström ----------
@@ -352,7 +354,7 @@ async function init(stepsDone) {
     });
     const geo = new THREE.BufferGeometry().setIndex(idx).setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)).setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.computeVertexNormals();
-    const mesh = new THREE.Mesh(geo, mat); mesh.receiveShadow = true; world.add(mesh);
+    const mesh = new THREE.Mesh(geo, mat); mesh.receiveShadow = true; world.add(mesh); return mesh;
   }
   const ribbon = (pts, width, mat, lift) => strip(pts, i => -width(i) / 2, i => width(i) / 2, lift, lift, mat);
   // Gångbar väg: mörkare, svalare beläggning med en ljus, lite upphöjd kantsten på var sida. Vägbanan ligger på 0,12, kantstenen på 0,2.
@@ -413,6 +415,27 @@ async function init(stepsDone) {
       float cS = smoothstep(.5, .78, cNoise(cP) * .7 + cNoise(cP * 2.3 + 7.) * .3) * smoothstep(42., 80., length(vW.xz));
       diffuseColor.rgb *= mix(vec3(1.), vec3(.8, .82, .93), cS * cloudK);`);
   });
+  // Månkant: ytor som vänder sig bort från betraktaren får en sval ljus kant på natten, så att krön, slätter och tak går att läsa i mörkret.
+  const rimK = { value: 0 };
+  for (const [m, amt] of [[M.ground, 1], [M.bank, 1], [M.roofInk, 1.5], [M.roof, 1.2], [M.tree, 0.5], [M.blob, 0.5]]) tweak(m, 'rim' + amt, sh => {
+    sh.uniforms.rimK = rimK;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float rimK;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      totalEmissiveRadiance += vec3(.13, .3, .4) * pow(1. - abs(dot(normal, normalize(vViewPosition))), 3.) * rimK * ${amt.toFixed(1)};`);
+  });
+  // Dimma i ådalen på natten: ett brett, mjukt band strax över vattnet som följer ån och tunnas ut i slingor.
+  const mist = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { t: waterT, a: { value: 0 }, c: { value: new Color('#8fb6c4') } },
+    vertexShader: 'varying vec2 vUv; varying float vR; void main(){ vUv = uv; vR = length(position.xz); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `uniform float t, a; uniform vec3 c; varying vec2 vUv; varying float vR;
+      void main(){ float e = 1. - abs(vUv.x * 2. - 1.);
+        float wisp = .62 + .38 * sin(vUv.y * .19 + sin(vUv.x * 5. + t * .07) * 1.4) * sin(vUv.y * .071 - t * .04 + vUv.x * 2.);
+        gl_FragColor = vec4(c, a * smoothstep(0., .75, e) * wisp * smoothstep(250., 110., vR));
+        #include <colorspace_fragment>
+      }`,
+  });
+  const mistMesh = strip(river, () => -17, () => 17, 1.3, 1.3, mist);
   put('pad', 0, 0, 0, 5.5, 0.12, 5.5); // torg
   shade(0, 0.14, 0, 0, 0, 0, 1.4, 1, 4.05); // under mittbatteriets sockel
 
@@ -1325,6 +1348,7 @@ async function init(stepsDone) {
     stageHalos.material.color.copy(C.warm).lerp(ORANGE, battK); stageHalos.material.opacity = Math.max(gridK, battK * night) * 0.7; stageHalos.visible = stageHalos.material.opacity > 0.01;
     M.heli.color.lerpColors(C.heliDay, C.heliDark, night).lerp(ORANGE, battK);
     cloudT.value = lifeT; cloudK.value = reduceMotion ? 0 : 1 - night;
+    rimK.value = night; mist.uniforms.a.value = night * 0.42; mistMesh.visible = night > 0.01; u.n.value = night;
     M.cloud.color.lerpColors(C.cloudDay, C.cloudNight, night); M.cloud.opacity = 1 - night; clouds.visible = night < 0.99;
     chargeRings.visible = battK > 0.01; chargeMat.uniforms.level.value = charge; chargeMat.uniforms.a.value = battK * 0.9;
     const blink = reduceMotion ? 1 : 0.2 + 0.8 * Math.sin(now / 2600 * Math.PI) ** 4; // hinderljusen glöder upp och ner, ingen hård blinkning
