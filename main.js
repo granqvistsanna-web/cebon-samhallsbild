@@ -124,22 +124,23 @@ async function init(stepsDone) {
 
   // Ljus per läge: varm sol och sval himmel på dagen, svalt månljus vid strömavbrott. sky = golv, horisont, strax över, zenit.
   const MOOD = [
-    { sky: ['#ead9d0', '#f5eae5', '#f8ddcd', '#d5e6e6'], sun: '#ffd3b0', si: 3.4, hs: '#b4c9ee', hg: '#d6ccc2', hi: 0.95, env: 0.3, ex: 1.05 },
-    { sky: ['#071d27', '#0f3e51', '#0b2f3e', '#04131a'], sun: '#8fa6ff', si: 0.3, hs: '#2c3658', hg: '#030407', hi: 0.12, env: 0.03, ex: 1.1 },
+    { sky: ['#ead9d0', '#f5eae5', '#f8ddcd', '#d5e6e6'], sun: '#ffe6cc', si: 3, hs: '#9cc4ea', hg: '#e0d2c6', hi: 1, env: 0.2, ex: 1.05 },
+    { sky: ['#071d27', '#0f3e51', '#0b2f3e', '#04131a'], sun: '#7fb4ea', si: 0.42, hs: '#1f4a66', hg: '#03070a', hi: 0.18, env: 0.03, ex: 1.1 },
   ].map(m => ({ ...m, sky: m.sky.map(c => new Color(c)), sun: new Color(m.sun), hs: new Color(m.hs), hg: new Color(m.hg) }));
 
-  // ---------- Material: en lera för allt, orange bara för det som har ström ----------
+  // ---------- Material: Cebons färger, en uppgift var. Papper = mark och väggar, bläck = tak och å, ljus turkos = träd och fönster, orange bara för det som har ström ----------
+  // Platsernas hus har ljusast vägg (clay) och mörkast tak (roofInk). Stadens hus ligger ett steg gråare (town, roof).
   const ORANGE = new Color('#FD9215');
   const std = (c, o) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, ...o });
   const basic = c => new THREE.MeshBasicMaterial({ color: c, toneMapped: false });
   const M = {
-    clay: std(0xf6f2ec), roof: std(0xe0d8cc), road: std(0xe3dace), pad: std(0xf6f1ea),
-    ground: std(0xefe8de), water: std(0xa8cdd2, { roughness: 0.3, metalness: 0.05 }),
-    tree: std(0xffffff), trunk: std(0xcbbfae), blob: std(0xffffff, { flatShading: true }), cloud: std(0xffffff, { flatShading: true, roughness: 1, transparent: true, depthWrite: false }),
+    clay: std(0xfbf7f3), town: std(0xf1e8e2), roof: std(0x8ba3ad), roofInk: std(0x4f7483), road: std(0xd9cbc3), pad: std(0xfbf6f2),
+    ground: std(0xeee3dc), water: std(0x5a8fa1, { roughness: 0.3, metalness: 0.05 }),
+    tree: std(0xffffff), trunk: std(0xa9998f), blob: std(0xffffff, { flatShading: true }), cloud: std(0xffffff, { flatShading: true, roughness: 1, transparent: true, depthWrite: false }),
     winG: basic(0), winB: basic(0), bulb: basic(0), accent: basic(ORANGE), ring: basic(0xffffff),
   };
   const C = {
-    winDay: new Color('#c4bdb3'), winDark: new Color('#0d2a35'), warm: new Color('#ffcf8f'),
+    winDay: new Color('#a3bfc4'), winDark: new Color('#0d2a35'), warm: new Color('#ffcf8f'),
     bulbDay: new Color('#ece6dc'), bulbDark: new Color('#1b3a46'), ring: new Color('#ffc480'),
     cloudDay: new Color('#ffffff'), cloudNight: new Color('#3d5e6b'),
   };
@@ -162,7 +163,9 @@ async function init(stepsDone) {
   scene.add(world, clouds);
   const P = {};
   const part = (key, geo, mat, cast = true, receive = true, parent = world) => (P[key] = { geo, mat, cast, receive, parent, items: [] });
-  part('box', G.box, M.clay); part('roof', G.roof, M.roof); part('hangar', G.hangar, M.clay);
+  part('box', G.box, M.clay); part('roof', G.roof, M.roofInk); part('hangar', G.hangar, M.clay);
+  part('boxT', G.box, M.town); part('roofT', G.roof, M.roof); // stadens hus
+  part('slab', G.box, M.roofInk); part('slabT', G.box, M.roof); // platta tak: en tunn skiva i takfärgen
   part('road', G.box, M.road, false); part('pad', G.cyl, M.pad, false);
   part('ring', G.ring, M.ring, false, false); part('accent', G.box, M.accent, false, false);
   part('winG', G.plane, M.winG, false, false); part('winB', G.plane, M.winB, false, false);
@@ -192,8 +195,10 @@ async function init(stepsDone) {
   }
   // win: 'G' = elnätet (släcks vid avbrott), 'B' = batteribackup (lyser orange), null = inga fönster.
   function building(x, z, w, h, d, { ry = 0, roof = 0, win = 'G', owner = null } = {}) {
-    put('box', x, 0, z, w, h, d, ry, owner);
-    if (roof) put('roof', x, h, z, w + 0.35, roof, d + 0.3, ry, owner);
+    const t = owner ? '' : 'T'; // platsernas hus eller stadens
+    put('box' + t, x, 0, z, w, h, d, ry, owner);
+    if (roof) put('roof' + t, x, h, z, w + 0.35, roof, d + 0.3, ry, owner);
+    else put('slab' + t, x, h, z, w + 0.2, 0.12, d + 0.2, ry, owner);
     if (win) windows(x, z, w, h, d, ry, win === 'B' ? 'winB' : 'winG', owner);
     if (win === 'B') litSpots.push(new Vector3(x, h * 0.6, z));
     footprints.push([x, z, Math.hypot(w, d) / 2]);
@@ -306,8 +311,8 @@ async function init(stepsDone) {
     },
     sjukhus(b) { // hela sjukhuset är skyddat
       b.bld(0, 0, 10, 4, 3.4, { win: 'B' }); b.bld(0, 0, 3.4, 8.4, 9.6, { win: 'B' });
-      b.put('pad', 0, 8.4, 0, 1.4, 0.06, 1.4);
-      b.put('accent', 0, 8.46, 0, 1.5, 0.04, 0.4); b.put('accent', 0, 8.46, 0, 0.4, 0.04, 1.5);
+      b.put('pad', 0, 8.52, 0, 1.4, 0.06, 1.4); // ovanpå takskivan
+      b.put('accent', 0, 8.58, 0, 1.5, 0.04, 0.4); b.put('accent', 0, 8.58, 0, 0.4, 0.04, 1.5);
       b.battery(5.6, 3.6, 0, 1.15); b.battery(-5.6, 3.6, 0, 1.15);
       b.bld(5.4, -3.6, 2.2, 1.4, 1.4, { win: null }); // reservaggregat
     },
@@ -348,7 +353,7 @@ async function init(stepsDone) {
     const ry = Math.atan2(x, z);
     building(x, z, 3.2, 3.6, 6, { ry, roof: 2 });
     const tx = x + Math.sin(ry) * 3.6, tz = z + Math.cos(ry) * 3.6;
-    put('box', tx, 0, tz, 1.7, 6.5, 1.7, ry); put('roof', tx, 6.5, tz, 1.8, 3.4, 1.8, ry);
+    put('boxT', tx, 0, tz, 1.7, 6.5, 1.7, ry); put('roofT', tx, 6.5, tz, 1.8, 3.4, 1.8, ry);
     return true;
   });
   for (let gx = -27; gx <= 27; gx += 3.7) for (let gz = -27; gz <= 27; gz += 3.7) {
@@ -362,7 +367,7 @@ async function init(stepsDone) {
 
   // Träd (fast slump: samma varje gång). Fem sorter av samma tre former, många små och några stora.
   // Luft runt staden: några få träd mellan husen och glest närmast utanför. Dungarna tätnar först en bit ut på kullarna.
-  const SAGE = [new Color('#ffffff'), new Color('#eef1e8'), new Color('#dfe6d6'), new Color('#e6ebdf')];
+  const SAGE = [new Color('#d3e4dc'), new Color('#bed8cf'), new Color('#c8ddd4'), new Color('#acccc2')];
   function tree(x, z, s) {
     const y = ground(x, z) - 0.1, col = SAGE[Math.floor(rnd() * SAGE.length)], kind = rnd(), ry = rnd() * 6;
     const cone = (y0, w, h) => put('cone', x, y + y0 * s, z, w * s, h * s, w * s, ry, null, col);
@@ -396,7 +401,7 @@ async function init(stepsDone) {
   for (const p of Object.values(P)) {
     const mesh = new THREE.InstancedMesh(p.geo, p.mat, p.items.length);
     p.items.forEach((it, i) => { mesh.setMatrixAt(i, it.m); if (it.color) mesh.setColorAt(i, it.color); });
-    if (p.items.some(it => it.color)) p.items.forEach((it, i) => !it.color && mesh.setColorAt(i, SAGE[0]));
+    if (p.items.some(it => it.color)) p.items.forEach((it, i) => !it.color && mesh.setColorAt(i, C.cloudDay)); // vit = ingen ton
     mesh.castShadow = p.cast; mesh.receiveShadow = p.receive;
     p.parent.add(mesh); p.mesh = mesh; meshes.push(mesh);
   }
