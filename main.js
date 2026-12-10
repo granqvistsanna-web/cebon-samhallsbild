@@ -135,8 +135,8 @@ async function init(stepsDone) {
   const basic = c => new THREE.MeshBasicMaterial({ color: c, toneMapped: false });
   const M = {
     clay: std(0xfbf7f3), town: std(0xf1e8e2), roof: std(0x9db2ba), roofInk: std(0x4f7483), road: std(0xd9cbc3), pad: std(0xfbf6f2),
-    ground: std(0xeee3dc), bank: std(0xe3d5cb), water: std(0x4f8597, { roughness: 0.3, metalness: 0.05 }),
-    tree: std(0xffffff), trunk: std(0xa9998f), blob: std(0xffffff, { flatShading: true }), cloud: std(0xffffff, { flatShading: true, roughness: 1, transparent: true, depthWrite: false }),
+    ground: std(0xffffff, { vertexColors: true }), bank: std(0xe3d5cb), water: std(0x4f8597, { roughness: 0.3, metalness: 0.05 }),
+    tree: std(0xffffff), trunk: std(0x6f5e55), plinth: std(0xa9998f), stone: std(0xffffff, { flatShading: true }), blob: std(0xffffff, { flatShading: true }), cloud: std(0xffffff, { flatShading: true, roughness: 1, transparent: true, depthWrite: false }),
     winG: basic(0), winB: basic(0), bulb: basic(0), accent: basic(ORANGE), ring: basic(0xffffff),
   };
   const waterT = { value: 0 }; // åns klocka, står still vid reducerad rörelse
@@ -168,15 +168,15 @@ async function init(stepsDone) {
   part('box', G.box, M.clay); part('roof', G.roof, M.roofInk); part('hangar', G.hangar, M.clay);
   part('boxT', G.box, M.town); part('roofT', G.roof, M.roof); // stadens hus
   part('hip', G.hip, M.roofInk); part('hipT', G.hip, M.roof);
-  part('door', G.plane, M.roofInk, false, false); part('plinth', G.box, M.trunk, false); // sockeln i stammarnas ton
+  part('door', G.plane, M.roofInk, false, false); part('plinth', G.box, M.plinth, false); // sockeln i en ljus, varm grå
   part('plot', G.box, std(0xe7e5da), false); part('hedge', G.box, std(0xbed8cf)); // villatomt med häck
   part('slab', G.box, M.roofInk); part('slabT', G.box, M.roof); // platta tak: en tunn skiva i takfärgen
   part('road', G.box, M.road, false); part('pad', G.cyl, M.pad, false);
   part('ring', G.ring, M.ring, false, false); part('accent', G.box, M.accent, false, false);
   part('winG', G.plane, M.winG, false, false); part('winB', G.plane, M.winB, false, false);
-  part('post', G.box, M.trunk); part('bulb', G.ball, M.bulb, false, false);
+  part('post', G.box, M.plinth); part('bulb', G.ball, M.bulb, false, false);
   part('cone', G.cone, M.tree); part('blob', G.ico, M.blob); part('trunk', G.stem, M.trunk);
-  part('cloud', G.ico1, M.cloud, false, false, clouds);
+  part('cloud', G.ico1, M.cloud, false, false, clouds); part('stone', new THREE.DodecahedronGeometry(1, 0), M.stone);
 
   const dummy = new THREE.Object3D();
   function put(key, x, y, z, sx, sy, sz, ry = 0, owner = null, color = null) {
@@ -268,6 +268,21 @@ async function init(stepsDone) {
   const land = new THREE.PlaneGeometry(1500, 1500, 200, 200).rotateX(-Math.PI / 2); // räcker förbi diset på alla skärmar
   for (let i = 0, lp = land.attributes.position; i < lp.count; i++) lp.setY(i, ground(lp.getX(i), lp.getZ(i)));
   land.computeVertexNormals();
+  // Markens färg: papper i några mjuka toner. Ängar lite varmare eller grönare, toppar ljusare, sluttningar och svackor en aning mörkare, fuktigt nära ån.
+  const GC = { paper: new Color('#eee3dc'), warm: new Color('#eed8c0'), sage: new Color('#dcdec8'), top: new Color('#f6eee9'), shade: new Color('#e0d1c6'), damp: new Color('#d8c7ba') };
+  const gcol = [], gc = new Color();
+  for (let i = 0, lp = land.attributes.position, ln = land.attributes.normal; i < lp.count; i++) {
+    const x = lp.getX(i), z = lp.getZ(i), h = lp.getY(i);
+    const field = Math.sin(x * 0.031 + 0.7) * Math.cos(z * 0.026 - 1.1) + 0.5 * Math.sin((x + z) * 0.052 + 2.3); // −1,5…1,5: stora fläckar
+    gc.copy(GC.paper)
+      .lerp(GC.warm, MathUtils.smoothstep(field, 0, 1) * 0.9)
+      .lerp(GC.sage, MathUtils.smoothstep(-field, 0.1, 1) * 0.9)
+      .lerp(GC.top, MathUtils.smoothstep(h, 12, 26) * 0.6)
+      .lerp(GC.shade, MathUtils.smoothstep(1 - ln.getY(i), 0.02, 0.12) * 0.7)
+      .lerp(GC.damp, (1 - MathUtils.smoothstep(polyDist(river, x, z), 5, 20)) * 0.75);
+    gcol.push(gc.r, gc.g, gc.b);
+  }
+  land.setAttribute('color', new THREE.Float32BufferAttribute(gcol, 3));
   const terrain = new THREE.Mesh(land, M.ground);
   terrain.receiveShadow = true; world.add(terrain);
   // Ett band som följer marken: ån (platt, i dalen) och landsvägen över kullarna.
@@ -444,7 +459,7 @@ async function init(stepsDone) {
 
   // Träd (fast slump: samma varje gång). Fem sorter av samma tre former, många små och några stora.
   // Luft runt staden: några få träd mellan husen och glest närmast utanför. Dungarna tätnar först en bit ut på kullarna.
-  const SAGE = [new Color('#d3e4dc'), new Color('#bed8cf'), new Color('#c8ddd4'), new Color('#acccc2')];
+  const SAGE = [new Color('#d3e4dc'), new Color('#bed8cf'), new Color('#c8ddd4'), new Color('#acccc2'), new Color('#9dc2b7')];
   function tree(x, z, s) {
     const y = ground(x, z) - 0.1, col = SAGE[Math.floor(rnd() * SAGE.length)], kind = rnd(), ry = rnd() * 6;
     const cone = (y0, w, h) => put('cone', x, y + y0 * s, z, w * s, h * s, w * s, ry, null, col);
@@ -464,6 +479,23 @@ async function init(stepsDone) {
     tree(x, z, s);
     if (r < TOWN) footprints.push([x, z, 0.9 * s]);
   }
+  // Stenar längs ån: små tillplattade stenar på strandkanten och några i det grunda, tätare i krökar och vid bron. Egen slump, så träd och moln står kvar.
+  let sSeed = 11; const srnd = () => ((sSeed = (sSeed * 16807) % 2147483647) / 2147483647);
+  const STONE = ['#b9b4ae', '#a3a6a4', '#c9bdb1', '#a8998e', '#d6cec6'].map(c => new Color(c)), bridge = new Vector3(ux * ford, 0, uz * ford);
+  river.forEach((q, i) => {
+    if (i < 1 || i > river.length - 2 || Math.hypot(q.x, q.z) > 170) return;
+    const a = river[i - 1], b = river[i + 1], dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz), nx = -dz / L, nz = dx / L;
+    const bend = Math.abs(Math.atan2((q.x - a.x) * (b.z - q.z) - (q.z - a.z) * (b.x - q.x), (q.x - a.x) * (b.x - q.x) + (q.z - a.z) * (b.z - q.z)));
+    const n = 2 + bend * 24 + 6 * (1 - MathUtils.smoothstep(q.distanceTo(bridge), 4, 22)); // stenar per punkt
+    for (let k = 0; k < n; k++) {
+      if (srnd() > n - k) break;
+      const side = srnd() < 0.5 ? 1 : -1, wet = srnd() < 0.25, off = riverW(i) / 2 + (wet ? -0.3 - srnd() * 0.9 : srnd() * 1.6), t = srnd() - 0.5;
+      const x = q.x + nx * off * side + dx * t * 0.5, z = q.z + nz * off * side + dz * t * 0.5;
+      if (roads.some(r => polyDist(r, x, z) < 2) || roadDist(x, z, [ux * (ford + 6), uz * (ford + 6)]) < 2.2) continue;
+      const s = (0.16 + 0.4 * srnd() ** 2) * (1 + bend * 3);
+      put('stone', x, ground(x, z) + (wet ? 0.04 : 0.02), z, s * (1 + srnd() * 0.5), s * 0.45, s, srnd() * 6, null, STONE[Math.floor(srnd() * STONE.length)]);
+    }
+  });
   // Moln: klungor av tillplattade klot över kullarna, på plats redan från första bilden.
   for (let c = 0; c < 9; c++) {
     const a = (c + rnd() * 0.5) / 9 * Math.PI * 2, r = 120 + rnd() * 160, y = 36 + rnd() * 20, x = Math.cos(a) * r, z = Math.sin(a) * r;
@@ -571,7 +603,7 @@ async function init(stepsDone) {
     east: trip(DtoA, rev(XA), rev(DX)), eastR: trip(AtoD, DX, XA), // östra kvarteren: Storgatan och Ringvägen förbi bron och Företag
   };
   // Fordon av några lådor var: [bredd, höjd, längd, underkant, framåt, färg]. Utan färg får lådan fordonets egen. Orange används inte: det är batteriernas färg.
-  const AXLE = M.trunk.color, GLASS = C.winDay, INK = M.roofInk.color;
+  const AXLE = M.plinth.color, GLASS = C.winDay, INK = M.roofInk.color;
   const KIND = {
     car: [[0.95, 0.3, 0.3, 0, 0.6, AXLE], [0.95, 0.3, 0.3, 0, -0.6, AXLE], [0.9, 0.38, 1.9, 0.16, 0], [0.78, 0.3, 0.95, 0.54, -0.12, GLASS], [0.82, 0.06, 1, 0.84, -0.12]],
     van: [[1.05, 0.3, 0.3, 0, 0.8, AXLE], [1.05, 0.3, 0.3, 0, -0.8, AXLE], [1, 0.45, 2.5, 0.16, 0], [1, 0.8, 1.6, 0.61, -0.45, M.clay.color], [0.9, 0.42, 0.55, 0.61, 0.65, GLASS]],
