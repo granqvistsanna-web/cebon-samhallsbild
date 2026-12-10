@@ -155,7 +155,7 @@ const ZONES = [
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Ljus per läge: varm sol + sval himmel på dagen, svalt månljus på natten. sky = golv, horisont, strax över, zenit.
 const MOOD = [
-  { sky: ['#ead9d0', '#f5eae5', '#f8ddcd', '#d5e6e6'], sun: '#ffd3b0', si: 3.4, hs: '#c9d7f0', hg: '#d9cfc4', hi: 0.9, env: 0.3, ex: 1.05 },
+  { sky: ['#ead9d0', '#f5eae5', '#f8ddcd', '#d5e6e6'], sun: '#ffd3b0', si: 3.4, hs: '#b4c9ee', hg: '#d6ccc2', hi: 0.95, env: 0.3, ex: 1.05 },
   { sky: ['#071d27', '#0f3e51', '#0b2f3e', '#04131a'], sun: '#8fa6ff', si: 0.3, hs: '#2c3658', hg: '#030407', hi: 0.16, env: 0.03, ex: 1.55 },
 ];
 
@@ -358,14 +358,16 @@ function zoneView(i) {
   const [x, z] = ZONES[i].pos, r = 9;
   const center = new THREE.Vector3(x, 2, z);
   const out = new THREE.Vector3(x, 0, z).normalize(), side = new THREE.Vector3(-out.z, 0, out.x);
-  // Trekvartsvy, längre bort på smala skärmar så att zonen får plats i bredd.
-  const view = out.multiplyScalar(r * 3.6).add(side.multiplyScalar(r * 1.2)).setY(r * 2.2 + 8).multiplyScalar(fit());
+  // Trekvartsvy, längre bort på smala skärmar så att zonen får plats i bredd, och i höjd ovanför bottenkortet.
+  const card = $('card'), wide = innerWidth > 760;
+  const k = 1.3 * (wide ? fit() : Math.max(fit(), innerHeight / (innerHeight - 16 - card.offsetHeight))); // 1.3: vår smalare FOV
+  const view = out.multiplyScalar(r * 3.6).add(side.multiplyScalar(r * 1.2)).setY(r * 2.2 + 8).multiplyScalar(k);
   // Flytta kamera och mål tillsammans så att zonen hamnar mitt i den fria ytan bredvid kortet.
-  const card = $('card'), dist = view.length();
+  const dist = view.length();
   const wpp = 2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / innerHeight; // världsenheter per pixel
   const fwd = view.clone().negate().normalize();
   const right = new THREE.Vector3().crossVectors(fwd, camera.up).normalize();
-  const off = innerWidth > 760
+  const off = wide
     ? right.multiplyScalar(-(16 + card.offsetWidth) / 2 * wpp) // desktop: zonen till höger om kortet
     : new THREE.Vector3().crossVectors(right, fwd).multiplyScalar(-(16 + card.offsetHeight) / 2 * wpp); // mobil: ovanför bottenkortet
   center.add(off);
@@ -442,7 +444,7 @@ $('night').onclick = e => {
   night = !night; e.currentTarget.setAttribute('aria-pressed', night);
   document.body.classList.toggle('night', night);
   setMood(night);
-  ringMat.emissiveIntensity = night ? 2.2 : 0.25; // bas för korset och zonringarna (hover läggs ovanpå i loopen)
+  ringMat.emissiveIntensity = night ? 0.7 : 0.25; // bas för korset och zonringarna (hover läggs ovanpå i loopen); högre bleker AgX orange till vitt
 };
 
 // ---------- Loop ----------
@@ -483,7 +485,7 @@ renderer.setAnimationLoop(() => {
     g.curtain.scale.y = reduceMotion ? 1 : 0.3 + 0.7 * g.amt;
     g.ripple.scale.setScalar(1 + 0.45 * rp);
     g.ripple.material.opacity = (1 - rp) * g.amt;
-    g.ring.emissiveIntensity = ringMat.emissiveIntensity + g.amt * 1.5;
+    g.ring.emissiveIntensity = ringMat.emissiveIntensity + g.amt * 1.2;
   });
   ZONES.forEach((z, i) => {
     tmp.set(z.pos[0], 10, z.pos[1]).project(camera);
