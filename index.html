@@ -184,6 +184,22 @@
   .card-more { margin-top: 18px; flex: 1 0 auto; display: flex; flex-direction: column; }
   .card.fresh .card-more { animation: rise .5s .3s var(--ease) both; }
   @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+  /* Platsens ögonblick under avbrottet: en mörk ruta överst i kortet, samma glas som avbrottspanelen. Utan avbrott: en ljus knuff att starta ett. */
+  .moment { margin: 0 0 18px; padding: 16px 18px; border-radius: 14px; background: var(--ink); color: var(--paper); }
+  .moment.idle { background: var(--paper); color: var(--ink); }
+  .card-more .moment-kicker { margin: 0; font: 600 10.5px/1.2 var(--body); letter-spacing: .16em; text-transform: uppercase; color: var(--band-muted); }
+  .card-more .moment.idle .moment-kicker { color: var(--muted); }
+  .moment-title { margin: 6px 0 0; font: 800 24px/1 var(--display); text-transform: uppercase; letter-spacing: .005em; }
+  .card-more .moment-text { margin: 8px 0 0; color: inherit; font-variant-numeric: tabular-nums; min-height: 3lh; }
+  .moment.idle .moment-text { min-height: 0; }
+  .moment-bar { height: 3px; margin-top: 12px; border-radius: 2px; background: rgba(245,234,229,.16); overflow: hidden; }
+  .moment-bar i { display: block; height: 100%; width: calc(var(--k, 0) * 100%); background: var(--accent); }
+  .moment-ctrl:not(:empty) { display: flex; gap: 4px; margin-top: 12px; }
+  .moment-ctrl button { min-height: 40px; border: 0; border-radius: 999px; padding: 0 16px; font-weight: 600; font-size: 13px; color: var(--paper); background: rgba(245,234,229,.1); }
+  .moment-ctrl button:hover { background: rgba(245,234,229,.18); }
+  .moment-ctrl button[aria-pressed=true] { background: var(--paper); color: var(--ink); }
+  .moment.idle .moment-ctrl button { background: var(--ink); color: #fff; }
+  .moment.idle .moment-ctrl button:hover { background: #1b5068; }
   .card-more img { display: block; width: 100%; aspect-ratio: 16/10; object-fit: cover; border-radius: 12px; margin-bottom: 16px; }
   .card-more p { margin: 0 0 12px; color: var(--ink); text-wrap: pretty; }
   .card h2, .lead, .about .big { text-wrap: balance; }
@@ -343,6 +359,13 @@
     <p class="lead" id="card-lead"></p>
   </div>
   <div class="card-more">
+    <section class="moment" id="moment" aria-labelledby="moment-title" hidden>
+      <p class="moment-kicker">Under strömavbrottet</p>
+      <h3 class="moment-title" id="moment-title"></h3>
+      <p class="moment-text" id="moment-text"></p>
+      <div class="moment-bar" id="moment-bar" hidden><i></i></div>
+      <div class="moment-ctrl" id="moment-ctrl"></div>
+    </section>
     <div id="card-body"></div>
     <div class="keeps"><h3>Det här hålls igång</h3><ul id="card-keeps"></ul></div>
     <a class="cta" id="card-cta" href="https://batteriberedskap.cebonsales.workers.dev/" target="_top"></a>

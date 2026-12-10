@@ -1,6 +1,7 @@
 // Innehållet i Samhället. Ändra texterna här, inget annat behöver röras.
 // Ordningen här är ordningen för Föregående/Nästa och i textversionen.
 // id används i länken (#/omrade/<id>) och kopplar platsen till sin plats i 3D (main.js). Ändra inte id.
+// moment: valfritt, visas i kortet under strömavbrott (hint utan avbrott). {s} och {n} fylls i av sidan.
 // link läggs efter SITE. image/imageAlt är valfria: en bild visas överst i kortet om image finns.
 
 export const SITE = 'https://batteriberedskap.cebonsales.workers.dev/';
@@ -34,6 +35,13 @@ export const PLACES = [
       'Dimensionera för de funktioner som måste vara igång, inte för hela skolan.',
     ],
     keeps: ['Belysning', 'Radio och sambandsmedel', 'Laddplats för mobiler'],
+    moment: {
+      title: 'Grannarna kommer',
+      hint: 'Starta ett strömavbrott och se grannarna gå hit med ficklampor.',
+      text: 'Det är mörkt och kallt hemma. Skolan har ljus, värme, radio och laddning, så folk söker sig hit.',
+      none: 'De första är på väg.',
+      count: '{n} grannar har kommit hit.',
+    },
     link: '#kommuner',
     cta: 'Läs mer för kommuner',
   },
@@ -47,6 +55,13 @@ export const PLACES = [
       'Ett batteri tar över direkt och tyst och bär det viktigaste tills aggregaten är igång. Sedan finns det kvar som en marginal om något krånglar.',
     ],
     keeps: ['Medicinteknisk utrustning', 'Belysning', 'Journalsystem och IT', 'Kommunikation'],
+    moment: {
+      title: 'Mellanrummet',
+      hint: 'Starta ett strömavbrott och se vad som händer innan aggregatet är igång.',
+      wait: 'Batteriet bär sjukhuset. Aggregatet startar om {s} s.',
+      run: 'Aggregatet går. Batteriet bar vården under tiden och finns kvar som marginal om något krånglar.',
+      again: 'Visa igen',
+    },
     link: '#myndigheter',
     cta: 'Läs mer för myndigheter',
   },
@@ -75,6 +90,13 @@ export const PLACES = [
       'Ett aggregat behöver starttid och bränsle. Batteriet tar över direkt och kan laddas när det passar, från nätet, solceller eller ett aggregat.',
     ],
     keeps: ['Ledning och samband', 'Belysning', 'Laddning av utrustning'],
+    moment: {
+      title: 'Batteri eller aggregat',
+      hint: 'Starta ett strömavbrott och jämför ett batteri med ett aggregat.',
+      batt: 'Batteriet går tyst och utan avgaser. Utanför stängslet märks det inte.',
+      gen: 'Ett aggregat hörs på långt håll och lämnar avgaser i luften. Basen blir lättare att upptäcka.',
+      options: ['Batteri', 'Aggregat'],
+    },
     link: '#myndigheter',
     cta: 'Läs mer för myndigheter',
   },

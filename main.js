@@ -484,7 +484,7 @@ async function init(stepsDone) {
       b.put('accent', -3.3, 1.76, 3.36, 0.14, 0.48, 0.02); b.put('accent', -3.3, 1.93, 3.36, 0.48, 0.14, 0.02);
       b.put('road', -3.3, Y, 4.1, 1.7, 0.02, 3.2); b.put('door', -3.3, 0.8, 1.76, 1.2, 1.15, 1);
       b.battery(5.6, 3.6, 0, 1.15); b.battery(-5.6, 3.6, 0, 1.15);
-      b.bld(5.4, -3.6, 2.2, 1.4, 1.4, { win: null }); // reservaggregat
+      b.bld(-6.6, -1.2, 2.2, 1.4, 1.4, { win: null, ry: Math.PI / 2 }); b.put('post', -6.9, 1.4, -1.9, 0.16, 0.7, 0.16); // reservaggregat med avgasrör, på den sida kameran ser (röken: se Ögonblick)
     },
     foretag(b) { // kylrum, butik och ett litet kontor har batteri, kontorstornet inte
       b.bld(-3, -2.6, 3.6, 13.5, 3.6, { win: 'G' });
@@ -982,13 +982,14 @@ async function init(stepsDone) {
     document.body.classList.add('open');
     pins.forEach((b, j) => b.classList.toggle('active', j === i));
     controls.minDistance = 12;
+    renderMoment();
     const v = placeView(zones[i]); flyTo(v.pos, v.target, 1700);
     if (focus) card.focus({ preventScroll: true });
   }
   function close() {
     if (current < 0) return;
     const was = current, card = $('card'), hadFocus = card.contains(document.activeElement) || document.activeElement === document.body;
-    current = -1;
+    current = -1; renderMoment();
     document.body.classList.remove('open');
     card.inert = true;
     pins.forEach(b => b.classList.remove('active'));
@@ -1104,7 +1105,7 @@ async function init(stepsDone) {
     blackout = !blackout; seqT0 = performance.now(); announced = false; hideHint();
     if (blackout) { hrs = 0; auto = !reduceMotion; setStep(0); $('clock-say').textContent = ''; }
     e.currentTarget.setAttribute('aria-pressed', blackout);
-    document.body.classList.toggle('outage', blackout);
+    document.body.classList.toggle('outage', blackout); renderMoment();
     requestAnimationFrame(() => { measureRoom(); shownRoom = -1; }); // panelen har fått sin plats
     if (!blackout) say('Strömmen är tillbaka.', 3500);
     else { dropped = false; say(''); }
@@ -1238,7 +1239,17 @@ async function init(stepsDone) {
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       o.connect(g).connect(master); o.start(t); o.stop(t + dur + 0.05);
     }
+    let humG = null;
     return {
+      hum(want) { // aggregatets brum: sågtand och fyrkant genom lågpass, tonas in och ut
+        if (!ac) return;
+        if (!humG) {
+          const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260;
+          humG = ac.createGain(); humG.gain.value = 0; lp.connect(humG).connect(master);
+          [['sawtooth', 48], ['square', 96.6]].forEach(([type, f]) => { const o = ac.createOscillator(); o.type = type; o.frequency.value = f; o.connect(lp); o.start(); });
+        }
+        humG.gain.setTargetAtTime(want ? 0.1 : 0, ac.currentTime, 0.4);
+      },
       toggle() {
         if (!ac) start();
         on = !on; ac.resume();
@@ -1251,6 +1262,114 @@ async function init(stepsDone) {
     };
   })();
   $('sound').onclick = e => e.currentTarget.setAttribute('aria-pressed', sound.toggle());
+
+  // ---------- Ögonblick: varje plats visar sitt eget avbrott när kortet är öppet ----------
+  // Sjukhus: nedräkning tills aggregatet startar, sedan rök. Militärbas: batteri eller aggregat. Skola: grannar går hit med ficklampor.
+  // ponytail: rökpuffar som krympande klot, inga partiklar med genomskinlighet per puff. Byt om röken ska bli mjukare.
+  const idx = id => zones.findIndex(z => z.id === id);
+  const at = (id, x, y, z) => new Vector3(LAYOUT[id].pos[0] + x, y, LAYOUT[id].pos[1] + z);
+  const GAP = 10; // sekunder innan sjukhusets aggregat är igång
+  let mom = { id: null, t0: 0, gen: false, n: 0, shown: '' };
+  // Aggregatet på basen finns bara i jämförelsen.
+  const genSet = new THREE.Group(), genAt = at('militarbas', 6, LIFT + 0.22, 1.4);
+  const gm = (geo, mat, sx, sy, sz, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.scale.set(sx, sy, sz); m.position.set(x, y, z); m.castShadow = true; genSet.add(m); };
+  gm(G.box, M.town, 1.8, 0.95, 1.05, 0, 0, 0); gm(G.box, M.roof, 1.9, 0.08, 1.15, 0, 0.95, 0); gm(G.box, M.trunk, 0.5, 0.5, 0.02, -0.4, 0.25, 0.53);
+  gm(G.cyl, M.trunk, 0.09, 0.75, 0.09, 0.6, 1, -0.25);
+  genSet.position.copy(genAt); genSet.visible = false; scene.add(genSet);
+  const stacks = { sjukhus: at('sjukhus', -6.9, LIFT + 2.2, -1.9), militarbas: genAt.clone().add(new Vector3(0.6, 1.8, -0.25)) };
+  // Rök: en pool av puffar som stiger, växer och krymper bort.
+  const PUFFS = 40, puffs = new THREE.InstancedMesh(G.ico, std(0xc5ced2, { flatShading: true }), PUFFS);
+  const puff = Array.from({ length: PUFFS }, () => ({ age: 9, from: new Vector3(), dx: 0, dz: 0 }));
+  puffs.frustumCulled = false; scene.add(puffs);
+  let puffAcc = 0;
+  // Ljudvågor runt aggregatet: två ringar som växer och tonar ut.
+  const noise = [0, 0.5].map(ph => {
+    const m = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xdfe8ea, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
+    m.position.copy(genAt).setY(LIFT + 0.3); m.visible = false; m.userData.ph = ph; scene.add(m); return m;
+  });
+  // Grannar: raka vägar fram till skolans dörr, valda så att de inte går genom hus, träd eller ån.
+  const SK = LAYOUT.skola.pos, door = at('skola', -1, LIFT + 0.22, -4.75);
+  const blocked = (x, z) => polyDist(river, x, z) < 3.5 || footprints.some(([fx, fz, fr]) => fr < 9 && Math.hypot(fx - x, fz - z) < fr + 0.25);
+  const walkers = [];
+  for (let k = 0; k < 600 && walkers.length < 14; k++) {
+    const a = Math.atan2(-SK[1], -SK[0]) + (rnd() - 0.5) * 2.8, r = 11 + rnd() * 7;
+    const from = new Vector3(SK[0] + Math.cos(a) * r, 0.02, SK[1] + Math.sin(a) * r);
+    let ok = !blocked(from.x, from.z);
+    for (let t = 0; t <= 1 && ok; t += 0.03) { const x = lerp(from.x, door.x, t), z = lerp(from.z, door.z, t); if (Math.hypot(x - SK[0], z - SK[1]) > 9.4 && blocked(x, z)) ok = false; }
+    if (ok) walkers.push({ from, len: Math.hypot(door.x - from.x, door.z - from.z), v: 0.8 + rnd() * 0.5, d: -rnd() * 10, ph: rnd() * 6 });
+  }
+  const people = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.16, 0.42, 2, 8).translate(0, 0.37, 0), std(0xf1e8e2), walkers.length);
+  people.castShadow = true; people.frustumCulled = false; people.visible = false; scene.add(people);
+  const torches = halos(walkers.map(() => new Vector3()), 1.1, new Color('#fff1d6'));
+  let peopleK = 0;
+
+  function renderMoment() {
+    const id = current >= 0 ? zones[current].id : null, p = PLACES.find(q => q.id === id), m = p?.moment, el = $('moment');
+    el.hidden = !m;
+    if (!m) { mom.id = null; return; }
+    if (mom.id !== id || mom.on !== blackout) Object.assign(mom, { id, on: blackout, t0: 0, gen: false, n: 0, shown: '' });
+    el.classList.toggle('idle', !blackout);
+    $('moment-title').textContent = m.title;
+    $('moment-bar').hidden = !(blackout && id === 'sjukhus');
+    const ctrl = $('moment-ctrl'); ctrl.textContent = '';
+    const btn = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = fn; ctrl.append(b); return b; };
+    if (!blackout) { $('moment-text').textContent = m.hint; btn('Starta strömavbrott', () => $('blackout').click()); return; }
+    if (id === 'militarbas') m.options.forEach((label, i) => btn(label, () => { mom.gen = !!i; renderMoment(); }).setAttribute('aria-pressed', mom.gen === !!i));
+    if (id === 'sjukhus') { const b = btn(m.again, () => { mom.t0 = performance.now(); mom.shown = ''; }); b.hidden = true; mom.again = b; }
+    mom.shown = '';
+  }
+  function updateMoment(now, dt) {
+    const id = blackout && current >= 0 ? zones[current].id : null, live = id && battK > 0.5, m = live && PLACES.find(q => q.id === id).moment;
+    if (live && !mom.t0) mom.t0 = now;
+    const t = live ? (now - mom.t0) / 1000 : 0;
+    let text = '';
+    if (m && id === 'sjukhus') {
+      const left = reduceMotion ? 0 : Math.max(0, GAP - t);
+      text = left > 0 ? m.wait.replace('{s}', Math.ceil(left)) : m.run;
+      $('moment-bar').style.setProperty('--k', 1 - left / GAP); mom.again.hidden = left > 0 || reduceMotion;
+    }
+    if (m && id === 'militarbas') text = mom.gen ? m.gen : m.batt;
+    if (m && id === 'skola') text = m.text + ' ' + (mom.n ? m.count.replace('{n}', mom.n) : m.none);
+    if (m && text !== mom.shown) { mom.shown = text; $('moment-text').textContent = text; }
+
+    // Rök ur sjukhusets avgasrör när aggregatet gått igång, och ur basens aggregat i jämförelsen.
+    const gen = id === 'militarbas' && mom.gen;
+    const smoke = reduceMotion ? null : id === 'sjukhus' && live && t >= GAP ? stacks.sjukhus : gen && live ? stacks.militarbas : null;
+    genSet.visible = gen;
+    if ((!!smoke || gen) !== mom.hum) sound.hum(mom.hum = !!smoke || gen);
+    if (smoke) for (puffAcc += dt * 7; puffAcc >= 1; puffAcc--) {
+      const q = puff.find(q => q.age >= 3.2);
+      if (q) { q.age = 0; q.from.copy(smoke); q.dx = (Math.random() - 0.5) * 0.3; q.dz = (Math.random() - 0.5) * 0.3; }
+    }
+    puff.forEach((q, i) => {
+      q.age += dt;
+      const k = q.age / 3.2, s = k < 1 ? (0.16 + q.age * 0.32) * (1 - k * k) : 0;
+      dummy.position.set(q.from.x + q.dx + q.age * 0.35, q.from.y + q.age * 0.9, q.from.z + q.dz - q.age * 0.15);
+      dummy.rotation.set(q.age, q.age * 0.7, 0); dummy.scale.setScalar(s); dummy.updateMatrix(); puffs.setMatrixAt(i, dummy.matrix);
+    });
+    puffs.instanceMatrix.needsUpdate = true;
+    noise.forEach(r => {
+      const ph = (now / 1600 + r.userData.ph) % 1;
+      r.visible = gen && live && !reduceMotion; r.scale.setScalar(1.2 + ph * 7); r.material.opacity = (1 - ph) ** 1.5 * 0.5;
+    });
+
+    // Grannarna går till skolan, försvinner in genom dörren och räknas.
+    peopleK += ((id === 'skola' && live ? 1 : 0) - peopleK) * (1 - Math.exp(-dt * 4));
+    people.visible = torches.visible = peopleK > 0.01;
+    torches.material.opacity = peopleK;
+    if (!people.visible) return;
+    const tp = torches.geometry.attributes.position;
+    walkers.forEach((w, i) => {
+      if (reduceMotion) w.d = w.len * (0.3 + 0.6 * ((i * 0.37) % 1));
+      else if ((w.d += dt * w.v) > w.len) { w.d = -2 - Math.random() * 6; mom.n++; }
+      const k = Math.max(0, w.d) / w.len, x = lerp(w.from.x, door.x, k), z = lerp(w.from.z, door.z, k), on = w.d > 0;
+      const y = Math.hypot(x - SK[0], z - SK[1]) < 9.2 ? LIFT + 0.22 : 0.02, hx = door.x - w.from.x, hz = door.z - w.from.z, L = Math.hypot(hx, hz);
+      const s = on ? peopleK * Math.min(1, (w.len - w.d) / 0.6) : 0, bob = reduceMotion ? 0 : Math.abs(Math.sin(w.d * 6 + w.ph)) * 0.05;
+      dummy.position.set(x, y + bob, z); dummy.rotation.set(0, Math.atan2(hx, hz), 0); dummy.scale.setScalar(s); dummy.updateMatrix(); people.setMatrixAt(i, dummy.matrix);
+      tp.setXYZ(i, x + hx / L * 0.32, s > 0.05 ? y + 0.5 : -99, z + hz / L * 0.32);
+    });
+    people.instanceMatrix.needsUpdate = tp.needsUpdate = true;
+  }
 
   // ---------- Vrid ----------
   const turn = $('turn');
@@ -1298,7 +1417,7 @@ async function init(stepsDone) {
       turn.value = deg; turn.setAttribute('aria-valuetext', `${deg} grader`);
     }
     if (!reduceMotion) { glowT.value += dt; waterT.value += dt; lifeT += dt; clouds.rotation.y = lifeT * 0.02; drive(dt * (1 - 0.4 * nightK)); if (nightK < 0.5) flap(lifeT); anims.forEach(a => a.fn(lifeT)); }
-    updateMood(now, dt);
+    updateMood(now, dt); updateMoment(now, dt);
 
     const rp = Math.min(1, (glowT.value % 5) / 2.6), hold = battK * 0.3;
     glows.forEach((g, i) => {
