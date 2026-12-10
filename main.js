@@ -1587,6 +1587,45 @@ async function init(stepsDone) {
     if (current >= 0) { const v = placeView(zones[current]); flyTo(v.pos, v.target, 0); }
     else if (!fly) { camera.position.copy(overview.pos); controls.target.copy(overview.target); }
   });
+  // Skärpedjup: den färdiga bilden kopieras och suddas efter avstånd. Fjärran är alltid en aning mjuk; framme vid en plats
+  // är bara platsen skarp. Görs efter tonmappningen, så himmel, fönster och glorior behåller sina färger.
+  // ponytail: avståndet räknas mot markplanet i stället för mot en djupbild, så det som sticker upp får markens oskärpa bakom sig.
+  // Marginalen på 12 enheter räcker för husen på platsen; byt till djuptextur om högre modeller kommer.
+  const dofSize = new THREE.Vector2();
+  let noDof = params.has('nodof'), slow = 0; // ?nodof stänger av, för jämförelse
+  let dofTex = null, dofK = 0;
+  const dof = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+    depthTest: false, depthWrite: false,
+    uniforms: { tex: { value: null }, res: { value: dofSize }, pInv: { value: camera.projectionMatrixInverse }, camW: { value: camera.matrixWorld }, focus: { value: 0 }, zone: { value: 0 }, k: { value: 0 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+    fragmentShader: `uniform sampler2D tex; uniform vec2 res; uniform mat4 pInv, camW; uniform float focus, zone, k; varying vec2 vUv;
+      void main(){
+        vec4 v = pInv * vec4(vUv * 2. - 1., 1., 1.);
+        vec3 d = normalize(v.xyz / v.w), w = mat3(camW) * d;
+        float dz = (w.y < -.001 ? min(camW[3].y / -w.y * -d.z, 2000.) : 2000.) - focus; // där blicken träffar marken, mot skärpeplanet
+        float c = max(k * max(smoothstep(zone, zone + 40., -dz), smoothstep(zone + 12., zone + 70., dz)), .3 * smoothstep(zone + 20., zone + 160., dz));
+        float r = c * min(res.x, res.y) * .0075; // mot kortsidan, så att stående skärmar inte blir suddigare
+        vec3 col = texture2D(tex, vUv).rgb;
+        if (r > .5) {
+          for (int i = 1; i < 16; i++) { float a = float(i) * 2.39996; col += texture2D(tex, vUv + vec2(cos(a), sin(a)) * sqrt(float(i) / 15.) * r / res).rgb; }
+          col /= 16.;
+        }
+        gl_FragColor = vec4(col, 1.);
+      }`,
+  }));
+  dof.frustumCulled = false;
+  function blur() {
+    const at = current >= 0 && !fly;
+    dofK += ((at ? 1 : 0) - dofK) * (reduceMotion ? 1 : at ? 0.045 : 0.15);
+    const u = dof.material.uniforms, { x, y } = renderer.getDrawingBufferSize(dofSize);
+    if (!dofTex || dofTex.image.width !== x || dofTex.image.height !== y) {
+      dofTex?.dispose(); u.tex.value = dofTex = new THREE.FramebufferTexture(x, y); dofTex.minFilter = dofTex.magFilter = THREE.LinearFilter;
+    }
+    u.focus.value = -tmp.copy(controls.target).applyMatrix4(camera.matrixWorldInverse).z;
+    u.zone.value = lerp(45, 12, dofK); u.k.value = dofK; // översikten: hela staden skarp; platsen: dess radie + 2
+    renderer.copyFramebufferToTexture(dofTex);
+    renderer.render(dof, camera);
+  }
   let last = performance.now(), idleK = 0, calm = 1, ct = 9, bobPrev = 0;
   const ringCol = new Color();
   function tick() {
@@ -1638,6 +1677,8 @@ async function init(stepsDone) {
       pins[i].style.transform = `translate(${px.toFixed(1)}px, ${((-tmp.y * 0.5 + 0.5) * innerHeight).toFixed(1)}px) translate(-50%, -100%)`;
     });
     renderer.render(scene, camera);
+    // Orkar inte datorn 25 bilder i sekunden under en dryg sekund stängs oskärpan av för gott: den är den enda delen som kan undvaras.
+    if (!noDof) { slow += ((dt > 0.04 ? 1 : 0) - slow) * 0.02; if (slow > 0.7) noDof = true; else blur(); }
   }
   // Pausa när fliken är dold.
   document.addEventListener('visibilitychange', () => {
