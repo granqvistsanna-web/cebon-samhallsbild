@@ -135,8 +135,8 @@ async function init(stepsDone) {
   const basic = c => new THREE.MeshBasicMaterial({ color: c, toneMapped: false });
   const M = {
     clay: std(0xfbf7f3), town: std(0xf1e8e2), roof: std(0x9db2ba), roofInk: std(0x4f7483), road: std(0xd9cbc3), pad: std(0xfbf6f2),
-    ground: std(0xeee3dc), bank: std(0xe3d5cb), water: std(0x4f8597, { roughness: 0.3, metalness: 0.05 }),
-    tree: std(0xffffff), trunk: std(0xa9998f), blob: std(0xffffff, { flatShading: true }), cloud: std(0xffffff, { flatShading: true, roughness: 1, transparent: true, depthWrite: false }),
+    ground: std(0xffffff, { vertexColors: true }), bank: std(0xe3d5cb), water: std(0x4f8597, { roughness: 0.3, metalness: 0.05 }),
+    tree: std(0xffffff), trunk: std(0x6f5e55), plinth: std(0xa9998f), stone: std(0xffffff, { flatShading: true }), blob: std(0xffffff, { flatShading: true }), cloud: std(0xffffff, { flatShading: true, roughness: 1, transparent: true, depthWrite: false }),
     winG: basic(0), winB: basic(0), winC: basic(0), bulb: basic(0),
     solar: std(0x2c5163, { roughness: 0.35, metalness: 0.3 }), accent: basic(ORANGE), ring: basic(0xffffff),
   };
@@ -169,16 +169,16 @@ async function init(stepsDone) {
   part('box', G.box, M.clay); part('roof', G.roof, M.roofInk); part('hangar', G.hangar, M.clay);
   part('boxT', G.box, M.town); part('roofT', G.roof, M.roof); // stadens hus
   part('hip', G.hip, M.roofInk); part('hipT', G.hip, M.roof);
-  part('door', G.plane, M.roofInk, false, false); part('plinth', G.box, M.trunk, false); // sockeln i stammarnas ton
+  part('door', G.plane, M.roofInk, false, false); part('plinth', G.box, M.plinth, false); // sockeln i en ljus, varm grå
   part('plot', G.box, std(0xe7e5da), false); part('hedge', G.box, std(0xbed8cf)); // villatomt med häck
   part('slab', G.box, M.roofInk); part('slabT', G.box, M.roof); // platta tak: en tunn skiva i takfärgen
   part('road', G.box, M.road, false); part('pad', G.cyl, M.pad, false);
   part('ring', G.ring, M.ring, false, false); part('accent', G.box, M.accent, false, false);
   part('winG', G.plane, M.winG, false, false); part('winB', G.plane, M.winB, false, false); part('winC', G.plane, M.winC, false, false); // C: stearinljus vid avbrott
   part('cylT', G.cyl, M.town); part('solar', G.box, M.solar);
-  part('post', G.box, M.trunk); part('bulb', G.ball, M.bulb, false, false);
+  part('post', G.box, M.plinth); part('bulb', G.ball, M.bulb, false, false);
   part('cone', G.cone, M.tree); part('blob', G.ico, M.blob); part('trunk', G.stem, M.trunk);
-  part('cloud', G.ico1, M.cloud, false, false, clouds);
+  part('cloud', G.ico1, M.cloud, false, false, clouds); part('stone', new THREE.DodecahedronGeometry(1, 0), M.stone);
 
   const dummy = new THREE.Object3D();
   function put(key, x, y, z, sx, sy, sz, ry = 0, owner = null, color = null) {
@@ -272,6 +272,21 @@ async function init(stepsDone) {
   const land = new THREE.PlaneGeometry(1500, 1500, 200, 200).rotateX(-Math.PI / 2); // räcker förbi diset på alla skärmar
   for (let i = 0, lp = land.attributes.position; i < lp.count; i++) lp.setY(i, ground(lp.getX(i), lp.getZ(i)));
   land.computeVertexNormals();
+  // Markens färg: papper i några mjuka toner. Ängar lite varmare eller grönare, toppar ljusare, sluttningar och svackor en aning mörkare, fuktigt nära ån.
+  const GC = { paper: new Color('#eee3dc'), warm: new Color('#eed8c0'), sage: new Color('#dcdec8'), top: new Color('#f6eee9'), shade: new Color('#e0d1c6'), damp: new Color('#d8c7ba') };
+  const gcol = [], gc = new Color();
+  for (let i = 0, lp = land.attributes.position, ln = land.attributes.normal; i < lp.count; i++) {
+    const x = lp.getX(i), z = lp.getZ(i), h = lp.getY(i);
+    const field = Math.sin(x * 0.031 + 0.7) * Math.cos(z * 0.026 - 1.1) + 0.5 * Math.sin((x + z) * 0.052 + 2.3); // −1,5…1,5: stora fläckar
+    gc.copy(GC.paper)
+      .lerp(GC.warm, MathUtils.smoothstep(field, 0, 1) * 0.9)
+      .lerp(GC.sage, MathUtils.smoothstep(-field, 0.1, 1) * 0.9)
+      .lerp(GC.top, MathUtils.smoothstep(h, 12, 26) * 0.6)
+      .lerp(GC.shade, MathUtils.smoothstep(1 - ln.getY(i), 0.02, 0.12) * 0.7)
+      .lerp(GC.damp, (1 - MathUtils.smoothstep(polyDist(river, x, z), 5, 20)) * 0.75);
+    gcol.push(gc.r, gc.g, gc.b);
+  }
+  land.setAttribute('color', new THREE.Float32BufferAttribute(gcol, 3));
   const terrain = new THREE.Mesh(land, M.ground);
   terrain.receiveShadow = true; world.add(terrain);
   // Ett band som följer marken: ån (platt, i dalen) och landsvägen över kullarna.
@@ -356,6 +371,24 @@ async function init(stepsDone) {
     footprints.push([x, z, 0.5]);
     return new Vector3(x, 2.3, z);
   });
+
+  // ---------- Mittbatteriet: ett stort batteri på torget. Bläckkropp, papperslapp med orange blixt, tre laddningsringar som lyser vid avbrott ----------
+  const hub = new THREE.Group(); world.add(hub);
+  const hubCyl = new THREE.CylinderGeometry(1, 1, 1, 16).translate(0, 0.5, 0); // få sidor: leksakskänsla som husen
+  const hubRings = [0, 1, 2].map(() => basic(0)); // ett material per ring, så laddningen kan fyllas nerifrån
+  const hubPart = (geo, mat, y, sx, sy, sz, cast = true) => {
+    const m = new THREE.Mesh(geo, mat); m.position.y = y; m.scale.set(sx, sy, sz); m.castShadow = cast; m.receiveShadow = true; hub.add(m); return m;
+  };
+  hubPart(hubCyl, M.trunk, 0, 3.1, 0.14, 3.1, false); hubPart(hubCyl, M.pad, 0.1, 3, 0.25, 3); // sockel med mörk list, som husen
+  hubPart(hubCyl, M.clay, 0.35, 1.78, 0.4, 1.78); // minuspolens fot
+  hubPart(hubCyl, M.roofInk, 0.35, 1.6, 5.4, 1.6); // kroppen
+  hubRings.forEach((m, i) => hubPart(hubCyl, m, 1.05 + i * 0.85, 1.63, 0.6, 1.63, false));
+  hubPart(hubCyl, M.clay, 3.85, 1.63, 1.3, 1.63); // papperslappen
+  hubPart(hubCyl, M.clay, 5.75, 1.66, 0.22, 1.66); hubPart(hubCyl, M.clay, 5.97, 0.62, 0.5, 0.62); // axel och pluspol
+  const bolt = new THREE.ExtrudeGeometry(new THREE.Shape([[0.12, 0.52], [-0.3, -0.04], [-0.03, -0.04], [-0.14, -0.52], [0.3, 0.06], [0.03, 0.06]].map(([x, y]) => new V2(x, y))), { depth: 0.12, bevelEnabled: false });
+  const boltM = hubPart(bolt, M.accent, 4.5, 1, 1, 1, false);
+  boltM.rotation.y = Math.PI / 4; boltM.position.set(Math.SQRT1_2 * 1.58, 4.5, Math.SQRT1_2 * 1.58); // mot översiktskameran
+  hub.scale.set(1.3, 1.55, 1.3); // drygt 10 högt: syns som stadens mitt, sockeln slutar innanför lyktorna
 
   // ---------- De fem platserna: bara byggnaderna som berättelsen nämner har batteri (B) ----------
   const BUILD = {
@@ -451,7 +484,7 @@ async function init(stepsDone) {
 
   // Träd (fast slump: samma varje gång). Fem sorter av samma tre former, många små och några stora.
   // Luft runt staden: några få träd mellan husen och glest närmast utanför. Dungarna tätnar först en bit ut på kullarna.
-  const SAGE = [new Color('#d3e4dc'), new Color('#bed8cf'), new Color('#c8ddd4'), new Color('#acccc2')];
+  const SAGE = [new Color('#d3e4dc'), new Color('#bed8cf'), new Color('#c8ddd4'), new Color('#acccc2'), new Color('#9dc2b7')];
   function tree(x, z, s) {
     const y = ground(x, z) - 0.1, col = SAGE[Math.floor(rnd() * SAGE.length)], kind = rnd(), ry = rnd() * 6;
     const cone = (y0, w, h) => put('cone', x, y + y0 * s, z, w * s, h * s, w * s, ry, null, col);
@@ -471,6 +504,23 @@ async function init(stepsDone) {
     tree(x, z, s);
     if (r < TOWN) footprints.push([x, z, 0.9 * s]);
   }
+  // Stenar längs ån: små tillplattade stenar på strandkanten och några i det grunda, tätare i krökar och vid bron. Egen slump, så träd och moln står kvar.
+  let sSeed = 11; const srnd = () => ((sSeed = (sSeed * 16807) % 2147483647) / 2147483647);
+  const STONE = ['#b9b4ae', '#a3a6a4', '#c9bdb1', '#a8998e', '#d6cec6'].map(c => new Color(c)), bridge = new Vector3(ux * ford, 0, uz * ford);
+  river.forEach((q, i) => {
+    if (i < 1 || i > river.length - 2 || Math.hypot(q.x, q.z) > 170) return;
+    const a = river[i - 1], b = river[i + 1], dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz), nx = -dz / L, nz = dx / L;
+    const bend = Math.abs(Math.atan2((q.x - a.x) * (b.z - q.z) - (q.z - a.z) * (b.x - q.x), (q.x - a.x) * (b.x - q.x) + (q.z - a.z) * (b.z - q.z)));
+    const n = 2 + bend * 24 + 6 * (1 - MathUtils.smoothstep(q.distanceTo(bridge), 4, 22)); // stenar per punkt
+    for (let k = 0; k < n; k++) {
+      if (srnd() > n - k) break;
+      const side = srnd() < 0.5 ? 1 : -1, wet = srnd() < 0.25, off = riverW(i) / 2 + (wet ? -0.3 - srnd() * 0.9 : srnd() * 1.6), t = srnd() - 0.5;
+      const x = q.x + nx * off * side + dx * t * 0.5, z = q.z + nz * off * side + dz * t * 0.5;
+      if (roads.some(r => polyDist(r, x, z) < 2) || roadDist(x, z, [ux * (ford + 6), uz * (ford + 6)]) < 2.2) continue;
+      const s = (0.16 + 0.4 * srnd() ** 2) * (1 + bend * 3);
+      put('stone', x, ground(x, z) + (wet ? 0.04 : 0.02), z, s * (1 + srnd() * 0.5), s * 0.45, s, srnd() * 6, null, STONE[Math.floor(srnd() * STONE.length)]);
+    }
+  });
   // Moln: klungor av tillplattade klot över kullarna, på plats redan från första bilden.
   for (let c = 0; c < 9; c++) {
     const a = (c + rnd() * 0.5) / 9 * Math.PI * 2, r = 120 + rnd() * 160, y = 36 + rnd() * 20, x = Math.cos(a) * r, z = Math.sin(a) * r;
@@ -525,6 +575,7 @@ async function init(stepsDone) {
   signalHalos.geometry.setAttribute('color', new THREE.Float32BufferAttribute(signals.flatMap(() => [0, 0, 0]), 3));
   const SIG = [new Color('#5fe08a'), new Color('#ff4a3d')];
   const pools = halos(litSpots, 4.6, ORANGE);
+  const hubHalo = halos([new Vector3(0, 4, 0)], 12, ORANGE);
 
   // Energiströmmar: prickar som löper från varje batteri till byggnaden det driver.
   const streams = batteries.map(a => {
@@ -582,7 +633,7 @@ async function init(stepsDone) {
     east: trip(DtoA, rev(XA), rev(DX)), eastR: trip(AtoD, DX, XA), // östra kvarteren: Storgatan och Ringvägen förbi bron och Företag
   };
   // Fordon av några lådor var: [bredd, höjd, längd, underkant, framåt, färg]. Utan färg får lådan fordonets egen. Orange används inte: det är batteriernas färg.
-  const AXLE = M.trunk.color, GLASS = C.winDay, INK = M.roofInk.color;
+  const AXLE = M.plinth.color, GLASS = C.winDay, INK = M.roofInk.color;
   const KIND = {
     car: [[0.95, 0.3, 0.3, 0, 0.6, AXLE], [0.95, 0.3, 0.3, 0, -0.6, AXLE], [0.9, 0.38, 1.9, 0.16, 0], [0.78, 0.3, 0.95, 0.54, -0.12, GLASS], [0.82, 0.06, 1, 0.84, -0.12]],
     van: [[1.05, 0.3, 0.3, 0, 0.8, AXLE], [1.05, 0.3, 0.3, 0, -0.8, AXLE], [1, 0.45, 2.5, 0.16, 0], [1, 0.8, 1.6, 0.61, -0.45, M.clay.color], [0.9, 0.42, 0.55, 0.61, 0.65, GLASS]],
@@ -992,7 +1043,7 @@ async function init(stepsDone) {
     streamLines.material.opacity = battK * 0.5; streamDots.material.opacity = battK;
     if (streamDots.visible) {
       const dp = streamDots.geometry.attributes.position;
-      streams.forEach((c, i) => { for (let j = 0; j < 6; j++) { c.getPointAt((glowT.value * 0.25 + j / 6 + i * 0.13) % 1, tmp); dp.setXYZ(i * 6 + j, tmp.x, tmp.y, tmp.z); } });
+      streams.forEach((c, i) => { for (let j = 0; j < 6; j++) { c.getPointAt((glowT.value * 0.11 + j / 6 + i * 0.13) % 1, tmp); dp.setXYZ(i * 6 + j, tmp.x, tmp.y, tmp.z); } });
       dp.needsUpdate = true;
     }
     heads.material.opacity = night * 0.8; heads.visible = night > 0.01;
@@ -1018,18 +1069,21 @@ async function init(stepsDone) {
     signals.forEach((_, i) => sc.setXYZ(i, ...SIG[((now / 1000 + i * 2.7) % 9) < 5 ? 0 : 1].toArray()));
     sc.needsUpdate = true; signalHalos.material.opacity = live * (0.35 + 0.65 * night); signalHalos.visible = signalHalos.material.opacity > 0.01;
     gridHalos.material.opacity = gridK * 0.8; gridHalos.visible = gridK > 0.01;
-    const breathe = reduceMotion ? 1 : 0.85 + 0.15 * Math.sin(now / 1000 * 2.2);
+    const breathe = reduceMotion ? 1 : 0.94 + 0.06 * Math.sin(now / 1000 * 0.7); // lugn andning, ca 9 s per andetag
     battHalos.material.opacity = battK * breathe * (1 - 0.7 * dayS); battHalos.visible = battK > 0.01;
     pools.material.opacity = battK * 0.32 * (1 - 0.7 * dayS); pools.visible = battK > 0.01;
+    const fillT = reduceMotion ? 9 : (now - flashT) / 1000; // mittbatteriets ringar tänds nerifrån, sedan andas de
+    hubRings.forEach((m, i) => m.color.lerpColors(C.winDay, C.winDark, nightK).lerp(ORANGE, battK * MathUtils.clamp((fillT - i * 0.3) * 4, 0, 1) * breathe));
+    hubHalo.material.opacity = battK * breathe * 0.7 * (1 - 0.7 * dayS); hubHalo.visible = battK > 0.01;
     pulses.visible = battK > 0.01 && !reduceMotion;
     if (pulses.visible) {
-      const ph = (now / 2200) % 1;
+      const ph = Math.min(1, (now / 1000 % 8) / 3.2); // en ring på 3,2 s, sedan vila tills nästa (8 s)
       batteries.forEach((b, i) => {
-        dummy.position.set(b.x, 0.3, b.z); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1 + ph * 7); dummy.updateMatrix();
+        dummy.position.set(b.x, 0.3, b.z); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1 + ph * 5); dummy.updateMatrix();
         pulses.setMatrixAt(i, dummy.matrix);
       });
       pulses.instanceMatrix.needsUpdate = true;
-      pulses.material.opacity = (1 - ph) ** 2 * battK * 0.9;
+      pulses.material.opacity = (1 - ph) ** 2 * battK * 0.45;
     }
   }
 
@@ -1114,7 +1168,7 @@ async function init(stepsDone) {
     if (!reduceMotion) { glowT.value += dt; waterT.value += dt; lifeT += dt; clouds.rotation.y = lifeT * 0.02; drive(dt * (1 - 0.4 * nightK)); if (nightK < 0.5) flap(lifeT); }
     updateMood(now, dt);
 
-    const rp = (glowT.value % 1.25) / 1.25, hold = battK * 0.3;
+    const rp = Math.min(1, (glowT.value % 5) / 2.6), hold = battK * 0.3;
     glows.forEach((g, i) => {
       g.amt += ((i === hovered ? 1 : i === current ? 0.3 : hold) - g.amt) * (1 - Math.exp(-dt * 5));
       g.curtain.visible = g.ripple.visible = g.amt > 0.002;
