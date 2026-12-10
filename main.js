@@ -134,7 +134,7 @@ async function init(stepsDone) {
   const std = (c, o) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, ...o });
   const basic = c => new THREE.MeshBasicMaterial({ color: c, toneMapped: false });
   const M = {
-    clay: std(0xfbf7f3), town: std(0xf1e8e2), roof: std(0x9db2ba), roofInk: std(0x4f7483), road: std(0xd9cbc3), pad: std(0xfbf6f2),
+    clay: std(0xfbf7f3), town: std(0xf1e8e2), roof: std(0x9db2ba), roofInk: std(0x4f7483), road: std(0xd9cbc3), pad: std(0xfbf6f2), stage: std(0xfffdfb), stageEdge: std(0xd9c9bf), siteBulb: basic(0),
     ground: std(0xffffff, { vertexColors: true }), bank: std(0xe3d5cb), water: std(0x4f8597, { roughness: 0.3, metalness: 0.05 }),
     tree: std(0xffffff), trunk: std(0x6f5e55), plinth: std(0xa9998f), stone: std(0xffffff, { flatShading: true }), blob: std(0xffffff, { flatShading: true }), cloud: std(0xffffff, { flatShading: true, roughness: 1, transparent: true, depthWrite: false }),
     winG: basic(0), winB: basic(0), winC: basic(0), bulb: basic(0),
@@ -177,6 +177,7 @@ async function init(stepsDone) {
   part('plot', G.box, std(0xe7e5da), false); part('hedge', G.box, std(0xbed8cf)); // villatomt med häck
   part('slab', G.box, M.roofInk); part('slabT', G.box, M.roof); // platta tak: en tunn skiva i takfärgen
   part('road', G.box, M.road, false); part('pad', G.cyl, M.pad, false);
+  part('stage', G.cyl, M.stage, false); part('stageEdge', G.cyl, M.stageEdge); part('siteBulb', G.ball, M.siteBulb, false, false); // upphöjda platsscener
   part('ring', G.ring, M.ring, false, false); part('accent', G.box, M.accent, false, false);
   part('winG', G.plane, M.winG, false, false); part('winB', G.plane, M.winB, false, false); part('winC', G.plane, M.winC, false, false); // C: stearinljus vid avbrott
   part('cylT', G.cyl, M.town); part('solar', G.box, M.solar);
@@ -197,7 +198,8 @@ async function init(stepsDone) {
     P[key].items.push({ m: dummy.matrix.clone(), owner, color });
   }
   const anims = []; // rörliga detaljer på platserna (flagga, radar): { owner, obj, fn(t) }
-  const footprints = [], lamps = [], batteries = [], litSpots = [];
+  const footprints = [], lamps = [], batteries = [], litSpots = [], stageLamps = [];
+  const LIFT = 0.45; // platsscenernas höjd över marken
   const FACES = [[0, false], [Math.PI / 2, true], [Math.PI, false], [-Math.PI / 2, true]];
   function windows(x, z, w, h, d, ry, key, owner) {
     const floors = Math.max(1, Math.round((h - 0.4) / 1.6));
@@ -506,8 +508,15 @@ async function init(stepsDone) {
   };
   const zones = ids.map(id => {
     const [ox, oz] = LAYOUT[id].pos;
-    put('pad', ox, 0, oz, 9, 0.22, 9);
-    put('ring', ox, 0.24, oz, 9.2, 9.2, 9.2);
+    // Scenen: en upphöjd skiva med mörkare kant och ljus ovansida, som en modellplatta. Allt på platsen lyfts med LIFT.
+    put('stageEdge', ox, 0, oz, 9.25, LIFT + 0.16, 9.25); put('stage', ox, LIFT + 0.1, oz, 9.05, 0.12, 9.05);
+    put('ring', ox, LIFT + 0.24, oz, 9.12, 9.12, 9.12);
+    for (let a = 0; a < Math.PI * 2; a += Math.PI / 18) { // lyktring längs kanten, på batteri vid avbrott
+      const x = ox + Math.cos(a) * 8.75, z = oz + Math.sin(a) * 8.75;
+      put('post', x, LIFT + 0.22, z, 0.05, 0.32, 0.05); put('siteBulb', x, LIFT + 0.58, z, 0.09, 0.09, 0.09);
+      stageLamps.push(new Vector3(x, LIFT + 0.6, z));
+    }
+    const n0 = Object.fromEntries(Object.entries(P).map(([k, p]) => [k, p.items.length])), l0 = litSpots.length, a0 = anims.length, b0 = batteries.length;
     BUILD[id]({
       bld: (x, z, w, h, d, o) => building(ox + x, oz + z, w, h, d, { ...o, owner: id }),
       battery: (x, z, ry, s) => battery(ox + x, oz + z, ry, s),
@@ -517,6 +526,9 @@ async function init(stepsDone) {
       flag: (x, y, z) => flag(ox + x, y, oz + z, id),
       radar: (x, y, z) => radar(ox + x, y, oz + z, id),
     });
+    for (const k in P) for (const it of P[k].items.slice(n0[k])) it.m.elements[13] += LIFT;
+    litSpots.slice(l0).forEach(v => (v.y += LIFT)); anims.slice(a0).forEach(a => (a.obj.position.y += LIFT));
+    batteries.slice(b0).forEach(v => { v.y += LIFT; v.base = LIFT; });
     footprints.push([ox, oz, 9.5]);
     const hit = new THREE.Mesh(new THREE.CylinderGeometry(9.2, 9.2, 14, 16).translate(0, 7, 0));
     hit.position.set(ox, 0, oz); hit.visible = false; hit.userData.zone = id; scene.add(hit);
@@ -656,6 +668,7 @@ async function init(stepsDone) {
   signalHalos.geometry.setAttribute('color', new THREE.Float32BufferAttribute(signals.flatMap(() => [0, 0, 0]), 3));
   const SIG = [new Color('#5fe08a'), new Color('#ff4a3d')];
   const pools = halos(litSpots, 4.6, ORANGE);
+  const stageHalos = halos(stageLamps, 1.1, C.warm);
   const hubHalo = halos([new Vector3(0, 4, 0)], 12, ORANGE);
 
   // Energiströmmar: prickar som löper från varje batteri till byggnaden det driver.
@@ -831,7 +844,7 @@ async function init(stepsDone) {
       }`,
   });
   const chargeRings = new THREE.InstancedMesh(new THREE.RingGeometry(1.2, 1.38, 64).rotateX(-Math.PI / 2), chargeMat, batteries.length);
-  batteries.forEach((b, i) => { dummy.position.set(b.x, 0.32, b.z); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(b.y / 1.2); dummy.updateMatrix(); chargeRings.setMatrixAt(i, dummy.matrix); });
+  batteries.forEach((b, i) => { dummy.position.set(b.x, 0.32 + (b.base || 0), b.z); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar((b.y - (b.base || 0)) / 1.2); dummy.updateMatrix(); chargeRings.setMatrixAt(i, dummy.matrix); });
   chargeRings.visible = false; scene.add(chargeRings);
 
   // ---------- Hover: ridå, ring och krusning i orange, ett värde per plats ----------
@@ -851,7 +864,7 @@ async function init(stepsDone) {
         }`,
     }));
     const ripple = new THREE.Mesh(rippleGeo, new THREE.MeshBasicMaterial({ color: ORANGE, transparent: true, depthWrite: false, toneMapped: false }));
-    curtain.position.copy(z.pos).setY(0.22); ripple.position.copy(z.pos).setY(0.26);
+    curtain.position.copy(z.pos).setY(LIFT + 0.22); ripple.position.copy(z.pos).setY(LIFT + 0.26);
     scene.add(curtain, ripple);
     return { amt: 0, curtain, ripple };
   });
@@ -1073,16 +1086,23 @@ async function init(stepsDone) {
     const b = document.createElement('button');
     b.type = 'button'; b.textContent = label;
     b.onclick = () => { auto = false; setStep(i); };
-    $('clock').append(b); return b;
+    $('steps').append(b); return b;
   });
   function setStep(i) {
     step = i;
-    stepBtns.forEach((b, j) => b.setAttribute('aria-pressed', j === i));
-    if (announced) say(STEPS[i][2]);
+    stepBtns.forEach((b, j) => { b.setAttribute('aria-pressed', j === i); b.classList.toggle('past', j < i); });
+    $('steps').style.setProperty('--p', i / (STEPS.length - 1));
+    if (announced) narrate(STEPS[i][2]);
   }
+  function narrate(text) { // skärmläsare via #status, synligt i panelen
+    say(text);
+    const p = $('clock-say'); p.textContent = text; p.classList.remove('fresh'); void p.offsetWidth; p.classList.add('fresh');
+  }
+  const fmtH = h => h < 1 ? Math.round(h * 60) + ' min' : h < 24 ? Math.floor(h) + ' tim' : Math.floor(h / 24) + ' dygn';
+  let shownT = '';
   $('blackout').onclick = e => {
     blackout = !blackout; seqT0 = performance.now(); announced = false; hideHint();
-    if (blackout) { hrs = 0; auto = !reduceMotion; setStep(0); }
+    if (blackout) { hrs = 0; auto = !reduceMotion; setStep(0); $('clock-say').textContent = ''; }
     e.currentTarget.setAttribute('aria-pressed', blackout);
     document.body.classList.toggle('outage', blackout);
     if (!blackout) say('Strömmen är tillbaka.', 3500);
@@ -1099,7 +1119,7 @@ async function init(stepsDone) {
       if (fail === 1 && !dropped) { dropped = true; sound.thunk(); }
     }
     const battOn = blackout && t >= 3 * T;
-    if (battOn && !announced) { announced = true; flashT = heldSince = now; say(STEPS[step][2]); sound.chime(); }
+    if (battOn && !announced) { announced = true; flashT = heldSince = now; narrate(STEPS[step][2]); sound.chime(); }
     dark = blackout && dropped;
     // Klockan: rör sig mot valt steg, högst 18 timmar per sekund. Dagsljuset jämnas ut så att dygnen blir mjuka pulser, inte blixtar.
     const goal = blackout ? STEPS[step][0] : hrs, gap = goal - hrs;
@@ -1112,6 +1132,8 @@ async function init(stepsDone) {
       isNight = !isNight; document.body.classList.toggle('night', isNight);
       document.querySelector('meta[name=theme-color]').content = isNight ? '#0F3E51' : '#F5EAE5';
     }
+    const mins = Math.round((17 + hrs) * 60) % 1440, tt = fmtH(hrs) + `kl. ${String(Math.floor(mins / 60)).padStart(2, '0')}.${String(mins % 60).padStart(2, '0')}`;
+    if (tt !== shownT) { shownT = tt; $('elapsed').textContent = fmtH(hrs); $('time').textContent = tt.slice(fmtH(hrs).length); }
     if (Math.round(charge * 100) !== pct) { pct = Math.round(charge * 100); $('meter').textContent = pct + ' %'; $('cell').style.setProperty('--c', pct + '%'); }
     battK += ((battOn ? 1 : 0) - battK) * (reduceMotion ? 1 : 1 - Math.exp(-dt * 6));
     const gridK = nightK * live;
@@ -1142,6 +1164,8 @@ async function init(stepsDone) {
     const flick = reduceMotion ? 1 : 0.75 + 0.25 * Math.sin(now * 0.013) * Math.sin(now * 0.0071);
     M.winC.color.copy(M.winG.color).lerp(C.candle, (blackout ? MathUtils.smoothstep(hrs, 0.05, 0.25) : 0) * night * 0.55 * flick); // stearinljus i grannarnas fönster
     M.bulb.color.lerpColors(C.bulbDay, C.bulbDark, night).lerp(C.warm, gridK);
+    M.siteBulb.color.lerpColors(C.bulbDay, C.bulbDark, night).lerp(C.warm, gridK).lerp(ORANGE, battK); // scenlyktorna går på batteri
+    stageHalos.material.color.copy(C.warm).lerp(ORANGE, battK); stageHalos.material.opacity = Math.max(gridK, battK * night) * 0.7; stageHalos.visible = stageHalos.material.opacity > 0.01;
     M.heli.color.lerpColors(C.heliDay, C.heliDark, night).lerp(ORANGE, battK);
     M.cloud.color.lerpColors(C.cloudDay, C.cloudNight, night); M.cloud.opacity = 1 - night; clouds.visible = night < 0.99;
     chargeRings.visible = battK > 0.01; chargeMat.uniforms.level.value = charge; chargeMat.uniforms.a.value = battK * 0.9;
@@ -1161,7 +1185,7 @@ async function init(stepsDone) {
     if (pulses.visible) {
       const ph = Math.min(1, (now / 1000 % 8) / 3.2); // en ring på 3,2 s, sedan vila tills nästa (8 s)
       batteries.forEach((b, i) => {
-        dummy.position.set(b.x, 0.3, b.z); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1 + ph * 5); dummy.updateMatrix();
+        dummy.position.set(b.x, 0.3 + (b.base || 0), b.z); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1 + ph * 5); dummy.updateMatrix();
         pulses.setMatrixAt(i, dummy.matrix);
       });
       pulses.instanceMatrix.needsUpdate = true;
