@@ -975,7 +975,7 @@ async function init(stepsDone) {
     M.bulb.color.lerpColors(C.bulbDay, C.bulbDark, nightK).lerp(C.warm, gridK);
     M.cloud.color.lerpColors(C.cloudDay, C.cloudNight, nightK); M.cloud.opacity = 1 - nightK; clouds.visible = nightK < 0.99;
     gridHalos.material.opacity = gridK * 0.8; gridHalos.visible = gridK > 0.01;
-    const breathe = reduceMotion ? 1 : 0.9 + 0.1 * Math.sin(now / 1000 * 1.1); // lugn andning, ca 6 s per andetag
+    const breathe = reduceMotion ? 1 : 0.94 + 0.06 * Math.sin(now / 1000 * 0.7); // lugn andning, ca 9 s per andetag
     battHalos.material.opacity = battK * breathe; battHalos.visible = battK > 0.01;
     pools.material.opacity = battK * 0.32; pools.visible = battK > 0.01;
     const fillT = reduceMotion ? 9 : (now - flashT) / 1000; // mittbatteriets ringar tänds nerifrån, sedan andas de
@@ -983,13 +983,13 @@ async function init(stepsDone) {
     hubHalo.material.opacity = battK * breathe * 0.7; hubHalo.visible = battK > 0.01;
     pulses.visible = battK > 0.01 && !reduceMotion;
     if (pulses.visible) {
-      const ph = (now / 4200) % 1;
+      const ph = Math.min(1, (now / 1000 % 8) / 3.2); // en ring på 3,2 s, sedan vila tills nästa (8 s)
       batteries.forEach((b, i) => {
         dummy.position.set(b.x, 0.3, b.z); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1 + ph * 5); dummy.updateMatrix();
         pulses.setMatrixAt(i, dummy.matrix);
       });
       pulses.instanceMatrix.needsUpdate = true;
-      pulses.material.opacity = (1 - ph) ** 2 * battK * 0.6;
+      pulses.material.opacity = (1 - ph) ** 2 * battK * 0.45;
     }
   }
 
@@ -1074,7 +1074,7 @@ async function init(stepsDone) {
     if (!reduceMotion) { glowT.value += dt; waterT.value += dt; lifeT += dt; clouds.rotation.y = lifeT * 0.02; drive(dt * (1 - 0.4 * nightK)); if (nightK < 0.5) flap(lifeT); }
     updateMood(now, dt);
 
-    const rp = (glowT.value % 2.6) / 2.6, hold = battK * 0.3;
+    const rp = Math.min(1, (glowT.value % 5) / 2.6), hold = battK * 0.3;
     glows.forEach((g, i) => {
       g.amt += ((i === hovered ? 1 : i === current ? 0.3 : hold) - g.amt) * (1 - Math.exp(-dt * 5));
       g.curtain.visible = g.ripple.visible = g.amt > 0.002;
