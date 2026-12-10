@@ -57,16 +57,60 @@
   .bar button:hover { background: rgba(0,0,0,.05); }
   .bar button[aria-pressed=true] { background: var(--ink); color: #fff; }
 
-  .card { position: fixed; z-index: 2; top: 16px; left: 16px; bottom: 16px; width: min(420px, calc(100vw - 32px)); padding: 28px;
-    background: #fff; border-radius: 22px; box-shadow: 0 20px 60px rgba(0,0,0,.14); overflow: auto;
+  .card { position: fixed; z-index: 2; top: 16px; left: 16px; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); width: min(420px, calc(100vw - 32px));
+    display: flex; flex-direction: column; background: #fff; border-radius: 22px; box-shadow: 0 24px 70px -20px rgba(0,0,0,.28);
     transform: translateX(calc(-100% - 32px)); transition: transform .7s var(--ease); }
-  body.open .card { transform: none; }
-  .card .close { position: absolute; top: 16px; right: 16px; width: 38px; height: 38px; border-radius: 50%; border: 0; background: #f1efea; font-size: 18px; }
-  .card .kicker { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin-top: 8px; }
-  .card h2 { font-size: 34px; line-height: 1.05; letter-spacing: -.03em; margin: 10px 0 14px; }
-  .card p { color: #55565c; margin: 0 0 14px; }
-  .card .nav { display: flex; gap: 8px; margin-top: 24px; }
-  .card .nav button { flex: 1; border: 0; border-radius: 999px; padding: 12px; background: #f1efea; font-weight: 600; }
+  body.open #card, body.about #about { transform: none; }
+
+  /* Om oss: samma kort som platserna, med mörk rubrikyta överst (som believin.ai/about) */
+  .card.about .body { padding: 0 0 8px; }
+  .card:focus { outline: none; }
+  .about .hero { background: var(--ink); color: #fff; padding: 30px 28px 26px; border-radius: 22px 22px 0 0; }
+  .about .cap { margin: 0 0 14px; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.7); }
+  .about .hero h2 { margin: 0 48px 0 0; font-size: 30px; font-weight: 400; line-height: 1.05; letter-spacing: -.035em; }
+  .about .hero h2 em { font-style: normal; color: var(--glow); }
+  .card.about .close { background: rgba(255,255,255,.14); color: #fff; }
+  .card.about .close:hover { background: rgba(255,255,255,.24); }
+  .about section { padding: 24px 28px 0; }
+  .about h3.big { margin: 0 0 6px; font-size: 22px; font-weight: 400; line-height: 1.1; letter-spacing: -.03em; }
+  .about h3.big span, .about small { color: #7c8a90; }
+  .about small { display: block; font-size: 13px; }
+  .about dl { margin: 18px 0 0; display: grid; gap: 14px; }
+  .about dt { font-weight: 600; }
+  .about dd { margin: 2px 0 0; color: #4c5a61; }
+  .about h3.lbl { margin: 0 0 10px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #3F6474; }
+  .about .brands { margin: 0; padding: 0; list-style: none; border-top: 1px solid #f1ebe5; }
+  .about .brands a { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 12px 2px; border-bottom: 1px solid #f1ebe5; color: inherit; text-decoration: none; }
+  .about .brands a:hover b { text-decoration: underline; }
+  .about .brands a:focus-visible, .about .back:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .about .brands span { grid-column: 1; font-size: 13px; color: #4c5a61; }
+  .about .brands i { grid-row: 1 / 3; grid-column: 2; align-self: center; font-style: normal; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+  .about address { font-style: normal; color: #4c5a61; }
+  .about address a { color: var(--ink); font-weight: 600; }
+  .about .back { display: flex; justify-content: center; align-items: center; min-height: 42px; border: 0; border-radius: 999px; background: #f4efe9; font-weight: 600; font-size: 14px; }
+  .about .back:hover { background: #ebe3da; }
+  .card .body { overflow: auto; overscroll-behavior: contain; padding: 28px 28px 8px; }
+  .card .close { position: absolute; top: 16px; right: 16px; width: 38px; height: 38px; border-radius: 50%; border: 0; background: #f4efe9; font-size: 16px; }
+  .card .close:hover { background: #ebe3da; }
+  .card .kicker { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin-top: 6px; }
+  .card .kicker::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--glow); }
+  .card h2 { font-size: 34px; line-height: 1.05; letter-spacing: -.03em; margin: 10px 48px 12px 0; }
+  .card .lead { font-size: 17px; line-height: 1.4; color: var(--ink); font-weight: 500; margin: 0 0 18px; }
+  .card .text p { color: #4c5a61; margin: 0 0 12px; }
+  .card .keeps { margin: 20px 0 4px; padding: 16px 18px; border-radius: 16px; background: #faf5f1; }
+  .card .keeps h3 { margin: 0 0 10px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #3F6474; }
+  .card .keeps ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+  .card .keeps li { display: flex; gap: 10px; align-items: baseline; font-weight: 500; }
+  .card .keeps li::before { content: ""; flex: none; width: 14px; height: 8px; border: 1.5px solid var(--ink); border-radius: 2px; transform: translateY(-1px);
+    background: linear-gradient(90deg, var(--glow) 0 70%, transparent 70%); }
+  .card .foot { padding: 14px 28px 24px; border-top: 1px solid #f1ebe5; display: grid; gap: 10px; }
+  .card .cta { display: flex; justify-content: center; align-items: center; gap: 8px; min-height: 46px; border-radius: 999px; background: var(--ink); color: #fff;
+    text-decoration: none; font-weight: 600; transition: background .2s; }
+  .card .cta:hover { background: #164f66; }
+  .card .cta:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .card .nav { display: flex; gap: 8px; }
+  .card .nav button { flex: 1; border: 0; border-radius: 999px; min-height: 42px; background: #f4efe9; font-weight: 600; font-size: 14px; }
+  .card .nav button:hover { background: #ebe3da; }
 
   body.night { --glass: rgba(15,62,81,.75); color: #F5EAE5; }
   body.night .by { color: #9ED2D3; }
@@ -84,10 +128,19 @@
   }
   @media (max-width: 760px) {
     .logo { font-size: 16px; }
-    .card { top: auto; height: 52vh; width: auto; right: 16px; transform: translateY(calc(100% + 32px)); }
+    .card { top: auto; bottom: 0; left: 0; right: 0; width: auto; max-height: 60vh; max-height: 60dvh; border-radius: 22px 22px 0 0; transform: translateY(calc(100% + 32px)); }
+    .card .body { padding: 22px 20px 8px; }
+    .card .foot { padding: 12px 20px max(16px, env(safe-area-inset-bottom)); }
+    .card h2 { font-size: 30px; }
+    .card .lead { font-size: 16px; }
+    body.open .bar, body.about .bar { opacity: 0; visibility: hidden; }
+    body.open .pin { opacity: 0 !important; visibility: hidden; } /* krockar annars med loggan ovanför kortet */
+    .about .hero h2 { font-size: 26px; }
+    .about .hero, .about section { padding-left: 20px; padding-right: 20px; }
     .bar input[type=range] { width: 70px; }
     .bar { gap: 2px; } .bar label { padding: 0 6px; } .bar button { padding: 8px 10px; } /* "Strömavbrott" ska få plats på 375 px */
   }
+  @media (max-width: 1000px) { body.open .bar { opacity: 0; visibility: hidden; } }
   @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
 </style>
 </head>
@@ -104,7 +157,7 @@
     <nav class="menu" id="menu" aria-label="Huvudmeny">
       <a href="https://batteriberedskap.cebonsales.workers.dev/#start">Hem</a>
       <a href="./" aria-current="page">Vad vi gör</a>
-      <a href="https://batteriberedskap.cebonsales.workers.dev/#om">Om oss</a>
+      <a href="#/om" id="about-link">Om oss</a>
     </nav>
   </div>
 </header>
@@ -118,10 +171,56 @@
 
 <aside class="card" id="card" aria-live="polite" tabindex="-1">
   <button class="close" id="close" aria-label="Stäng">✕</button>
-  <div class="kicker" id="kicker"></div>
-  <h2 id="title"></h2>
-  <p id="text"></p>
-  <div class="nav"><button id="prev">← Föregående</button><button id="next">Nästa →</button></div>
+  <div class="body">
+    <div class="kicker" id="kicker"></div>
+    <h2 id="title"></h2>
+    <p class="lead" id="lead"></p>
+    <div class="text" id="text"></div>
+    <div class="keeps"><h3>Batteriet håller igång</h3><ul id="keeps"></ul></div>
+  </div>
+  <div class="foot">
+    <a class="cta" id="cta" href="#"></a>
+    <div class="nav"><button id="prev">← Föregående</button><button id="next">Nästa →</button></div>
+  </div>
+</aside>
+
+<aside class="card about" id="about" aria-labelledby="about-title" tabindex="-1">
+  <button class="close" id="about-close" aria-label="Stäng">✕</button>
+  <div class="body">
+    <header class="hero">
+      <p class="cap">Om Batteriberedskap</p>
+      <h2 id="about-title">Batterier, energilager och brandskydd från Göteborg. <em>Nu samlat för beredskap.</em></h2>
+    </header>
+    <section>
+      <h3 class="big">Fem varumärken, ett ställe. <span>Från ficklampan till energilagret.</span></h3>
+      <small>Ett initiativ från Cebon Group.</small>
+      <dl>
+        <div><dt>För hem, kommun och myndighet.</dt><dd>Samma kunskap, anpassad efter vem som ska klara sig när elen går.</dd></div>
+        <div><dt>Det viktigaste först.</dt><dd>Dimensionera för det som måste fungera, inte för hela huset.</dd></div>
+        <div><dt>Tyst och direkt.</dt><dd>Ett batteri tar över på en gång, utan motorljud och utan avgaser.</dd></div>
+        <div><dt>Nytta även en vanlig dag.</dt><dd>Samma batteri kapar effekttoppar och lagrar solel till kvällen.</dd></div>
+        <div><dt>Myndigheternas råd, inte våra egna.</dt><dd>Vi bygger på MCF, Krisinformation.se och Länsstyrelsen. Vi är inte en myndighet.</dd></div>
+      </dl>
+    </section>
+    <section>
+      <h3 class="lbl">Varumärkena bakom</h3>
+      <ul class="brands">
+        <li><a href="https://gpbatteries.se" target="_blank" rel="noopener"><b>GP Batteries</b><span>Batterier, powerbanks och lampor för hemmet.</span><i>Hemmet ↗</i></a></li>
+        <li><a href="https://sparqtechnology.com" target="_blank" rel="noopener"><b>Sparq Technology</b><span>Batterilösningar och energilager för verksamheter och fastigheter.</span><i>Verksamheten ↗</i></a></li>
+        <li><a href="https://aqiila.eu" target="_blank" rel="noopener"><b>Aqiila</b><span>Powerstations, solpaneler och laddbar belysning.</span><i>Dig själv ↗</i></a></li>
+        <li><a href="https://housegard.se" target="_blank" rel="noopener"><b>Housegard</b><span>Brandvarnare och brandsläckare för hemmet.</span><i>Brandskydd ↗</i></a></li>
+        <li><a href="https://cgsfire.se" target="_blank" rel="noopener"><b>CGS</b><span>Brandskydd för företag och fastigheter.</span><i>Brandskydd ↗</i></a></li>
+      </ul>
+    </section>
+    <section>
+      <h3 class="lbl">Prata med oss</h3>
+      <address><a href="mailto:hello@cebon.com">hello@cebon.com</a> · <a href="tel:+46317991600">031-799 16 00</a><br>Sörredsvägen 113, Göteborg</address>
+    </section>
+  </div>
+  <div class="foot">
+    <a class="cta" href="mailto:hello@cebon.com">Prata med oss →</a>
+    <button class="back" id="about-back">← Tillbaka till samhället</button>
+  </div>
 </aside>
 
 <script type="importmap">
@@ -135,19 +234,14 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-// Innehåll – byt texterna mot Cebons.
-const ZONES = [
-  { id: 'militarbas', name: 'Militärbas', kicker: 'Försvar', pos: [-22, -8],
-    text: 'Platshållartext. Här beskriver vi militärbasens roll i samhället och hur Cebon stöttar den.' },
-  { id: 'foretag', name: 'Företag', kicker: 'Näringsliv', pos: [4, -22],
-    text: 'Platshållartext. Företagen som håller samhället igång och hur de hänger ihop med resten.' },
-  { id: 'bostader', name: 'Bostäder', kicker: 'Vardag', pos: [21, 6],
-    text: 'Platshållartext. Där människorna bor – och vad som krävs för att vardagen ska fungera.' },
-  { id: 'skola', name: 'Skola', kicker: 'Utbildning', pos: [2, 22],
-    text: 'Platshållartext. Skolan och barnens vardag i samhället.' },
-  { id: 'sjukhus', name: 'Sjukhus', kicker: 'Vård', pos: [-20, 17],
-    text: 'Platshållartext. Sjukhuset och vården som måste fungera även när det är kris.' },
-];
+import { SITE, PLACES } from './content.js';
+
+// Platsernas läge i 3D. Texterna kommer från content.js.
+const POS = { militarbas: [-22, -8], foretag: [4, -22], bostader: [21, 6], skola: [2, 22], sjukhus: [-20, 17] };
+const ZONES = Object.keys(POS).map(id => {
+  const p = PLACES.find(p => p.id === id);
+  return { ...p, id, name: p.title, pos: POS[id] };
+});
 
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const lerp = THREE.MathUtils.lerp, clamp01 = x => Math.min(1, Math.max(0, x)), ease = x => (x = clamp01(x)) * x * (3 - 2 * x);
@@ -231,12 +325,18 @@ function add(parent, geo, color, x = 0, y = 0, z = 0, ry = 0) {
   parent.add(m); return m;
 }
 const box = (p, w, h, d, x, z, c = CLAY, y = 0, ry = 0) => add(p, new THREE.BoxGeometry(w, h, d), c, x, y + h / 2, z, ry);
-function gable(p, w, h, d, x, z, y, ry = 0) {
+function gable(p, w, h, d, x, z, y, ry = 0, c = ROOF) {
   const s = new THREE.Shape([new THREE.Vector2(-w / 2, 0), new THREE.Vector2(w / 2, 0), new THREE.Vector2(0, h)]);
   const g = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }); g.translate(0, 0, -d / 2);
-  return add(p, g, ROOF, x, y, z, ry);
+  return add(p, g, c, x, y, z, ry);
 }
-function house(p, x, z, ry = 0, s = 1) { box(p, 3 * s, 2.2 * s, 4 * s, x, z, CLAY, 0, ry); gable(p, 3.4 * s, 1.6 * s, 4.2 * s, x, z, 2.2 * s, ry); }
+// Villor: dova, svenska fasadfärger (ljus falu, ockra, salvia, duvblå, kalk) med mörkare tak, så att husen skiljer sig åt utan att bryta lerstilen.
+const HOUSES = [[0xedd3c8, 0xbb948a], [0xf0e3c6, 0xbfae8f], [0xdfe6d8, 0xa3b2a3], [0xdce4e7, 0x98a9b1], [0xf3efe8, 0xc2b8ae]];
+let houseN = 0;
+function house(p, x, z, ry = 0, s = 1) {
+  const [wall, roof] = HOUSES[houseN++ % HOUSES.length];
+  box(p, 3 * s, 2.2 * s, 4 * s, x, z, wall, 0, ry); gable(p, 3.4 * s, 1.6 * s, 4.2 * s, x, z, 2.2 * s, ry, roof);
+}
 function tree(p, x, z, s = 1) {
   add(p, new THREE.CylinderGeometry(0.15 * s, 0.2 * s, 1 * s, 6), 0xcbbfae, x, 0.5 * s, z);
   add(p, new THREE.ConeGeometry(1.1 * s, 3 * s, 7), 0xffffff, x, 2.4 * s, z);
@@ -501,7 +601,11 @@ const $ = id => document.getElementById(id);
 let current = -1;
 function open(i) {
   current = i; const z = ZONES[i];
-  $('kicker').textContent = z.kicker; $('title').textContent = z.name; $('text').textContent = z.text;
+  $('kicker').textContent = z.kicker; $('title').textContent = z.name; $('lead').textContent = z.lead;
+  $('text').replaceChildren(...z.text.map(t => Object.assign(document.createElement('p'), { textContent: t })));
+  $('keeps').replaceChildren(...z.keeps.map(t => Object.assign(document.createElement('li'), { textContent: t })));
+  $('cta').textContent = z.cta + ' →'; $('cta').href = SITE + z.link;
+  $('card').querySelector('.body').scrollTop = 0;
   document.body.classList.add('open');
   pins.forEach((p, j) => p.classList.toggle('active', j === i));
   const v = zoneView(i); flyTo(v.pos, v.target, 1700);
@@ -514,9 +618,18 @@ function close() {
   flyTo(OVERVIEW.pos, OVERVIEW.target, 1500);
   pins[was].focus();
 }
+let aboutOpen = false;
 function route() {
   const i = ZONES.findIndex(z => location.hash === '#/omrade/' + z.id);
+  const about = location.hash === '#/om';
   i >= 0 ? open(i) : close();
+  if (about === aboutOpen) return;
+  aboutOpen = about;
+  document.body.classList.toggle('about', about);
+  $('menu').querySelectorAll('a').forEach(a => a.removeAttribute('aria-current'));
+  (about ? $('about-link') : $('menu').querySelector('a[href="./"]')).setAttribute('aria-current', 'page');
+  if (about) { $('about').querySelector('.body').scrollTop = 0; $('about').focus({ preventScroll: true }); }
+  else $('about-link').focus({ preventScroll: true });
 }
 addEventListener('hashchange', route);
 // Meny (smala skärmar): knappen fäller ut listan.
@@ -524,7 +637,7 @@ const setMenu = on => { $('top').classList.toggle('menu-open', on); $('menu-btn'
 $('menu-btn').onclick = () => setMenu(!$('top').classList.contains('menu-open'));
 addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
 addEventListener('pointerdown', e => { if (!$('top').contains(e.target)) setMenu(false); });
-$('close').onclick = () => (location.hash = '#/');
+$('close').onclick = $('about-close').onclick = $('about-back').onclick = () => (location.hash = '#/');
 $('overview').onclick = () => (location.hash = '#/');
 $('next').onclick = () => (location.hash = '#/omrade/' + ZONES[(current + 1) % ZONES.length].id);
 $('prev').onclick = () => (location.hash = '#/omrade/' + ZONES[(current + ZONES.length - 1) % ZONES.length].id);
