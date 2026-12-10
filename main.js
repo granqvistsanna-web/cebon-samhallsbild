@@ -141,12 +141,30 @@ async function init(stepsDone) {
     solar: std(0x2c5163, { roughness: 0.35, metalness: 0.3 }), accent: basic(ORANGE), ring: basic(0xffffff),
     heli: basic(0), helipad: std(0x2c5566), sheet: std(0xfbf7f3, { side: THREE.DoubleSide }), flag: std(0x5f9c95, { side: THREE.DoubleSide }),
   };
+  // Mjuka kort: en rundad ruta som tonar ut över en marginal. Mörka under hus och plattor (kontaktskugga), så att inget svävar.
+  // Per kort i instansfärgen: r = hörnradie, g = styrka, b = marginal, allt i världsenheter.
+  const card = (color, blending = THREE.NormalBlending) => new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending,
+    uniforms: { c: { value: new Color(color) }, k: { value: 1 } },
+    vertexShader: `varying vec2 vP, vH; varying vec3 vI;
+      void main(){ vec2 s = vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz));
+        vP = position.xy * s; vH = s * .5; vI = instanceColor;
+        gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }`,
+    fragmentShader: `uniform vec3 c; uniform float k; varying vec2 vP, vH; varying vec3 vI;
+      void main(){ vec2 q = abs(vP) - (vH - vI.z - vI.x);
+        float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - vI.x; // avstånd utanför fotavtrycket
+        float a = 1. - clamp(d / vI.z, 0., 1.);
+        gl_FragColor = vec4(c, a * a * vI.y * k);
+        #include <colorspace_fragment>
+      }`,
+  });
+  M.ao = card('#4c5488');
   const waterT = { value: 0 }; // åns klocka, står still vid reducerad rörelse
   const C = {
     winDay: new Color('#86a6ae'), winDark: new Color('#0d2a35'), warm: new Color('#ffcf8f'),
     bulbDay: new Color('#ece6dc'), bulbDark: new Color('#1b3a46'), ring: new Color('#ffc480'),
     cloudDay: new Color('#ffffff'), cloudNight: new Color('#3d5e6b'), candle: new Color('#d9b48c'),
-    heliDay: new Color('#f5eae5'), heliDark: new Color('#3d5e6b'),
+    heliDay: new Color('#f5eae5'), heliDark: new Color('#3d5e6b'), aoDay: new Color('#4c5488'), aoNight: new Color('#01080c'),
   };
 
   // ---------- Byggklossar: allt samlas per sort och ritas som InstancedMesh ----------
@@ -186,6 +204,7 @@ async function init(stepsDone) {
   part('cloud', G.ico1, M.cloud, false, false, clouds); part('stone', new THREE.DodecahedronGeometry(1, 0), M.stone);
   part('disc', G.cyl, M.helipad); part('heli', G.box, M.heli, false, false); part('band', G.band, M.heli, false, false); // helikopterplattan
   part('dome', G.dome, M.clay); part('wire', G.ring, M.plinth, false); // radarkupol och stängseltråd
+  part('ao', G.plane, M.ao, false, false); // kontaktskuggor
 
   const dummy = new THREE.Object3D();
   function put(key, x, y, z, sx, sy, sz, ry = 0, owner = null, color = null) {
@@ -197,6 +216,8 @@ async function init(stepsDone) {
     dummy.position.set(x, y, z); dummy.rotation.set(rx, ry, rz); dummy.scale.set(sx, sy, sz); dummy.updateMatrix();
     P[key].items.push({ m: dummy.matrix.clone(), owner, color });
   }
+  // Kontaktskugga: ett mjukt mörkt kort på marken runt ett fotavtryck (w × d, eller en cirkel med radien r). m = hur långt den når ut.
+  const shade = (x, y, z, w, d, ry, m, s = 1, r = 0, owner = null) => put3('ao', x, y, z, w + 2 * m, d + 2 * m, 1, -Math.PI / 2, 0, ry, owner, new Color(r, s, m));
   const anims = []; // rörliga detaljer på platserna (flagga, radar): { owner, obj, fn(t) }
   const footprints = [], lamps = [], batteries = [], litSpots = [], stageLamps = [];
   const LIFT = 0.45; // platsscenernas höjd över marken
@@ -223,6 +244,7 @@ async function init(stepsDone) {
     const local = (key, lx, y, lz, sx, sy, sz) => { const [px, pz] = at(lx, lz); put(key, px, y, pz, sx, sy, sz, ry, owner); };
     put('box' + t, x, 0, z, w, h, d, ry, owner);
     put('plinth', x, 0, z, w + 0.04, 0.2, d + 0.04, ry, owner);
+    shade(x, owner ? 0.26 : 0.05, z, w, d, ry, MathUtils.clamp(0.5 + h * 0.2, 0.9, 2.4), 1, 0, owner); // höga hus mörknar längre ut
     if (roof) {
       put('box' + t, x, h - 0.07, z, w + 0.42, 0.07, d + 0.38, ry, owner);
       put((hip ? 'hip' : 'roof') + t, x, h, z, w + 0.35, roof, d + 0.3, ry, owner);
@@ -251,6 +273,7 @@ async function init(stepsDone) {
   function battery(x, z, ry = 0, s = 1) {
     put('box', x, 0, z, 1.3 * s, 1 * s, 0.9 * s, ry);
     put('accent', x, 1 * s, z, 1.02 * s, 0.07, 0.5 * s, ry);
+    shade(x, 0.26, z, 1.3 * s, 0.9 * s, ry, 0.6);
     batteries.push(new Vector3(x, 1.2 * s, z));
     footprints.push([x, z, 1 * s]);
   }
@@ -347,6 +370,7 @@ async function init(stepsDone) {
       `);
   };
   put('pad', 0, 0, 0, 5.5, 0.12, 5.5); // torg
+  shade(0, 0.14, 0, 0, 0, 0, 1.4, 1, 4.05); // under mittbatteriets sockel
 
   const ids = PLACES.map(p => p.id).filter(id => LAYOUT[id]);
   const roadDist = (x, z, [px, pz]) => {
@@ -544,6 +568,7 @@ async function init(stepsDone) {
   const zones = ids.map(id => {
     const [ox, oz] = LAYOUT[id].pos;
     // Scenen: en upphöjd skiva med mörkare kant och ljus ovansida, som en modellplatta. Allt på platsen lyfts med LIFT.
+    shade(ox, 0.215, oz, 0, 0, 0, 3.4, 1, 9.25);
     put('stageEdge', ox, 0, oz, 9.25, LIFT + 0.16, 9.25); put('stage', ox, LIFT + 0.1, oz, 9.05, 0.12, 9.05);
     put('ring', ox, LIFT + 0.24, oz, 9.12, 9.12, 9.12);
     for (let a = 0; a < Math.PI * 2; a += Math.PI / 18) { // lyktring längs kanten, på batteri vid avbrott
@@ -577,7 +602,7 @@ async function init(stepsDone) {
     const ry = Math.atan2(x, z);
     building(x, z, 3.2, 3.6, 6, { ry, roof: 2 });
     const tx = x + Math.sin(ry) * 3.6, tz = z + Math.cos(ry) * 3.6;
-    put('boxT', tx, 0, tz, 1.7, 6.5, 1.7, ry); put('roofT', tx, 6.5, tz, 1.8, 3.4, 1.8, ry);
+    put('boxT', tx, 0, tz, 1.7, 6.5, 1.7, ry); put('roofT', tx, 6.5, tz, 1.8, 3.4, 1.8, ry); shade(tx, 0.05, tz, 1.7, 1.7, ry, 1.6);
     return true;
   });
   // Stadens egen infrastruktur på elnätet, med varsin röd hinderlampa. until = timmar efter avbrottet innan reserven tar slut.
@@ -591,7 +616,7 @@ async function init(stepsDone) {
   }
   { // vattentornet: pumparna står still, tornet räcker ungefär ett dygn
     const [x, z] = spot(22, 5.3, 2.8);
-    put('cylT', x, 0, z, 0.7, 6.6, 0.7); put('cylT', x, 6.4, z, 1.9, 2.2, 1.9); put('cylT', x, 8.6, z, 2.05, 0.2, 2.05);
+    put('cylT', x, 0, z, 0.7, 6.6, 0.7); put('cylT', x, 6.4, z, 1.9, 2.2, 1.9); put('cylT', x, 8.6, z, 2.05, 0.2, 2.05); shade(x, 0.05, z, 0, 0, 0, 1.6, 1, 0.7);
     footprints.push([x, z, 2.8]); beacons.push({ p: new Vector3(x, 9.1, z), until: 24 });
   }
   for (let gx = -27; gx <= 27; gx += 3.7) for (let gz = -27; gz <= 27; gz += 3.7) {
@@ -666,6 +691,7 @@ async function init(stepsDone) {
     mesh.castShadow = p.cast; mesh.receiveShadow = p.receive;
     p.parent.add(mesh); p.mesh = mesh; meshes.push(mesh);
   }
+  P.ao.mesh.renderOrder = -1; // före allt annat genomskinligt
   const ringMesh = P.ring.mesh;
   ringMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(ringMesh.count * 3), 3);
   // Gömmer en plats platshållare när en riktig modell har laddats.
@@ -1236,6 +1262,7 @@ async function init(stepsDone) {
     hemi.color.lerpColors(d.hs, n.hs, night); hemi.groundColor.lerpColors(d.hg, n.hg, night); hemi.intensity = lerp(d.hi, n.hi, night);
     scene.environmentIntensity = lerp(d.env, n.env, night); renderer.toneMappingExposure = lerp(d.ex, n.ex, night);
 
+    M.ao.uniforms.c.value.lerpColors(C.aoDay, C.aoNight, night); M.ao.uniforms.k.value = lerp(0.42, 0.7, night);
     M.winG.color.lerpColors(C.winDay, C.winDark, night).lerp(C.warm, gridK);
     M.winB.color.lerpColors(C.winDay, C.winDark, night).lerp(C.warm, gridK).lerp(ORANGE, battK);
     const flick = reduceMotion ? 1 : 0.75 + 0.25 * Math.sin(now * 0.013) * Math.sin(now * 0.0071);
@@ -1516,7 +1543,7 @@ async function init(stepsDone) {
   renderer.compile(scene, camera);
   tick(); // en första bild, så att etiketterna står rätt innan något visas
   renderer.setAnimationLoop(tick);
-  if (params.has('debug')) window.samhallet = { THREE, renderer, scene, camera, controls, MODELS, P, fleet, drive };
+  if (params.has('debug')) window.samhallet = { THREE, renderer, scene, camera, controls, MODELS, P, fleet, drive, tick, M };
   const loaderEl = $('loader');
   const finish = () => {
     onSkip = () => {};
