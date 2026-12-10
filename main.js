@@ -134,14 +134,14 @@ async function init(stepsDone) {
   const std = (c, o) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, ...o });
   const basic = c => new THREE.MeshBasicMaterial({ color: c, toneMapped: false });
   const M = {
-    clay: std(0xfbf7f3), town: std(0xf1e8e2), roof: std(0x8ba3ad), roofInk: std(0x4f7483), road: std(0xd9cbc3), pad: std(0xfbf6f2),
+    clay: std(0xfbf7f3), town: std(0xf1e8e2), roof: std(0x9db2ba), roofInk: std(0x4f7483), road: std(0xd9cbc3), pad: std(0xfbf6f2),
     ground: std(0xeee3dc), bank: std(0xe3d5cb), water: std(0x4f8597, { roughness: 0.3, metalness: 0.05 }),
     tree: std(0xffffff), trunk: std(0xa9998f), blob: std(0xffffff, { flatShading: true }), cloud: std(0xffffff, { flatShading: true, roughness: 1, transparent: true, depthWrite: false }),
     winG: basic(0), winB: basic(0), bulb: basic(0), accent: basic(ORANGE), ring: basic(0xffffff),
   };
   const waterT = { value: 0 }; // åns klocka, står still vid reducerad rörelse
   const C = {
-    winDay: new Color('#a3bfc4'), winDark: new Color('#0d2a35'), warm: new Color('#ffcf8f'),
+    winDay: new Color('#86a6ae'), winDark: new Color('#0d2a35'), warm: new Color('#ffcf8f'),
     bulbDay: new Color('#ece6dc'), bulbDark: new Color('#1b3a46'), ring: new Color('#ffc480'),
     cloudDay: new Color('#ffffff'), cloudNight: new Color('#3d5e6b'),
   };
@@ -152,6 +152,7 @@ async function init(stepsDone) {
   const G = {
     box: new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0),
     roof: new THREE.ExtrudeGeometry(new THREE.Shape([new V2(-0.5, 0), new V2(0.5, 0), new V2(0, 1)]), { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5),
+    hip: new THREE.ConeGeometry(Math.SQRT1_2, 1, 4, 1).rotateY(Math.PI / 4).translate(0, 0.5, 0), // tältak: pyramid med 1×1 bas
     hangar: new THREE.CylinderGeometry(1, 1, 1, 18, 1, false, 0, Math.PI).rotateZ(Math.PI / 2), // halvcylinder längs x
     cyl: new THREE.CylinderGeometry(1, 1, 1, 48).translate(0, 0.5, 0),
     cone: new THREE.ConeGeometry(0.5, 1, 7).translate(0, 0.5, 0), stem: new THREE.CylinderGeometry(1, 1, 1, 6, 1, true).translate(0, 0.5, 0),
@@ -166,6 +167,8 @@ async function init(stepsDone) {
   const part = (key, geo, mat, cast = true, receive = true, parent = world) => (P[key] = { geo, mat, cast, receive, parent, items: [] });
   part('box', G.box, M.clay); part('roof', G.roof, M.roofInk); part('hangar', G.hangar, M.clay);
   part('boxT', G.box, M.town); part('roofT', G.roof, M.roof); // stadens hus
+  part('hip', G.hip, M.roofInk); part('hipT', G.hip, M.roof);
+  part('door', G.plane, M.roofInk, false, false);
   part('slab', G.box, M.roofInk); part('slabT', G.box, M.roof); // platta tak: en tunn skiva i takfärgen
   part('road', G.box, M.road, false); part('pad', G.cyl, M.pad, false);
   part('ring', G.ring, M.ring, false, false); part('accent', G.box, M.accent, false, false);
@@ -189,16 +192,21 @@ async function init(stepsDone) {
       const cols = Math.max(1, Math.floor((len - 0.4) / 1.35));
       const a = ry + fa, cs = Math.cos(a), sn = Math.sin(a);
       for (let f = 0; f < floors; f++) for (let c = 0; c < cols; c++) {
-        const u = (c - (cols - 1) / 2) * (len / cols), y = (f + 0.55) * (h / floors);
-        put(key, x + u * cs + half * sn, y, z - u * sn + half * cs, 0.5, 0.68, 1, a, owner);
+        const u = (c - (cols - 1) / 2) * (len / cols), px = x + u * cs + half * sn, pz = z - u * sn + half * cs;
+        if (!f && fa === Math.PI && c === cols >> 1) put('door', px, 0.42, pz, 0.42, 0.84, 1, a, owner); // dörren mot torget
+        else put(key, px, (f + 0.55) * (h / floors), pz, 0.5, f ? 0.68 : 0.8, 1, a, owner);
       }
     }
   }
   // win: 'G' = elnätet (släcks vid avbrott), 'B' = batteribackup (lyser orange), null = inga fönster.
-  function building(x, z, w, h, d, { ry = 0, roof = 0, win = 'G', owner = null } = {}) {
+  // hip: tältak i stället för sadeltak. Under taket sticker en tunn ljus takfotslist ut, så taket får en kant och inte ser ut som en kloss.
+  function building(x, z, w, h, d, { ry = 0, roof = 0, hip = false, win = 'G', owner = null } = {}) {
     const t = owner ? '' : 'T'; // platsernas hus eller stadens
     put('box' + t, x, 0, z, w, h, d, ry, owner);
-    if (roof) put('roof' + t, x, h, z, w + 0.35, roof, d + 0.3, ry, owner);
+    if (roof) {
+      put('box' + t, x, h - 0.07, z, w + 0.42, 0.07, d + 0.38, ry, owner);
+      put((hip ? 'hip' : 'roof') + t, x, h, z, w + 0.35, roof, d + 0.3, ry, owner);
+    }
     else put('slab' + t, x, h, z, w + 0.2, 0.12, d + 0.2, ry, owner);
     if (win) windows(x, z, w, h, d, ry, win === 'B' ? 'winB' : 'winG', owner);
     if (win === 'B') litSpots.push(new Vector3(x, h * 0.6, z));
@@ -322,12 +330,12 @@ async function init(stepsDone) {
   // ---------- De fem platserna: bara byggnaderna som berättelsen nämner har batteri (B) ----------
   const BUILD = {
     bostader(b) { // den förberedda villan och flerfamiljshuset har batteri, grannarna inte
-      b.bld(-3.6, -3, 3.2, 2.3, 4, { ry: 0.3, roof: 1.6, win: 'B' }); b.battery(-1.2, -5.2, 0.3);
+      b.bld(-3.6, -3, 3.2, 2.3, 4, { ry: 0.3, roof: 1.15, win: 'B' }); b.battery(-1.2, -5.2, 0.3);
       b.bld(2.6, 0.6, 3.4, 6.6, 6.6, { win: 'B' }); b.battery(5.3, -3.4);
-      b.bld(-5.4, 2.6, 2.6, 2.1, 3.4, { ry: 1.6, roof: 1.4 });
-      b.bld(-1.6, 5.4, 2.6, 2.1, 3.4, { ry: 3, roof: 1.4 });
-      b.bld(3.8, 6.4, 2.4, 2, 3.2, { ry: 3.2, roof: 1.3 });
-      b.bld(0, -6.4, 2.4, 2, 3, { ry: 0, roof: 1.3 });
+      b.bld(-5.4, 2.6, 2.6, 2.1, 3.4, { ry: 1.6, roof: 0.95, hip: true });
+      b.bld(-1.6, 5.4, 2.6, 2.1, 3.4, { ry: 3, roof: 0.95 });
+      b.bld(3.8, 6.4, 2.4, 2, 3.2, { ry: 3.2, roof: 0.9 });
+      b.bld(0, -6.4, 2.4, 2, 3, { ry: 0, roof: 0.9, hip: true });
     },
     skola(b) { // huvudbyggnaden blir trygghetspunkt, idrottshallen får vänta
       b.bld(-1, -3, 9, 3.2, 3.2, { win: 'B' }); b.put('roof', -1, 3.2, -3, 3.6, 1.4, 9.4, Math.PI / 2);
@@ -386,9 +394,15 @@ async function init(stepsDone) {
     const x = gx + (rnd() - 0.5) * 1.2, z = gz + (rnd() - 0.5) * 1.2, r = Math.hypot(x, z);
     if (r > 25 + rnd() * 8) continue;
     const big = r < 14 && rnd() < 0.65;
-    const [w, h, d] = big ? [3.2, 3.6 + Math.floor(rnd() * 3) * 1.6, 3.4] : [2.6, 2.1, 3.4];
-    if (!free(x, z, Math.hypot(w, d) / 2)) continue;
-    building(x, z, w, h, d, { ry: Math.atan2(x, z) + (rnd() - 0.5) * 0.2, roof: big && rnd() < 0.5 ? 0 : 1.4 });
+    const [w, h, d] = big ? [3.2, 3.6 + Math.floor(rnd() * 3) * 1.6, 3.4] : [2.2 + rnd() * 0.8, 1.9 + rnd() * 0.6, 3 + rnd()];
+    const kind = rnd(), L = !big && kind < 0.33, hip = !big && kind > 0.7; // villor: var tredje får en vinkelflygel, några tältak
+    if (!free(x, z, Math.hypot(w, d) / 2 + (L ? 1 : 0))) continue;
+    const ry = Math.atan2(x, z) + (rnd() - 0.5) * 0.2;
+    building(x, z, w, h, d, { ry, hip, roof: big ? (rnd() < 0.5 ? 0 : 1.4) : (w + 0.35) * 0.36 }); // ~35° taklutning
+    if (L) { // flygeln står vinkelrätt mot huset, i ena bakre hörnet
+      const lx = w / 2 + 0.85, lz = -d / 2 + 0.85;
+      building(x + lx * Math.cos(ry) + lz * Math.sin(ry), z - lx * Math.sin(ry) + lz * Math.cos(ry), 1.7, h * 0.9, 2.1, { ry: ry + Math.PI / 2, roof: 2.05 * 0.36 });
+    }
   }
 
   // Träd (fast slump: samma varje gång). Fem sorter av samma tre former, många små och några stora.
