@@ -9,12 +9,15 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const href = p => SITE + p.link;
 
 // Var varje plats står i 3D och hur högt etiketten sitter. Nyckel = id i content.js.
+// Stadsplan 1 ur sketches/stadsplan.html, "Ån genom stan": planens x åt höger och z mot kameran, torget i (6, 0).
+// PLAN vrider den mot översiktskameran (45°), lägger torget i origo och skalar till 0,72.
+const PLAN = (x, z) => [0.509 * (x - 6 + z), 0.509 * (z - x + 6)];
 const LAYOUT = {
-  bostader: { pos: [21, 6], pinY: 9.5 },
-  skola: { pos: [2, 22], pinY: 7.5 },
-  sjukhus: { pos: [-20, 17], pinY: 11.5 },
-  foretag: { pos: [4, -22], pinY: 16 },
-  militarbas: { pos: [-22, -8], pinY: 8 },
+  bostader: { pos: PLAN(22, 23), pinY: 9.5 },
+  skola: { pos: PLAN(-30, 18), pinY: 7.5 },
+  sjukhus: { pos: PLAN(30, -19), pinY: 11.5 },
+  foretag: { pos: PLAN(60, -14), pinY: 16 },
+  militarbas: { pos: PLAN(-54, -14), pinY: 8 },
 };
 
 // Riktiga modeller: id → './models/<namn>.glb'. Tom = platshållarna i kod används.
@@ -310,7 +313,7 @@ async function init(stepsDone) {
 
   // ---------- Marken: platt under staden, kullar utanför, en å i en flack dal ----------
   // ponytail: staden står på plan mark (hus, vägar och plattor räknar med y = 0). Kullar inne i staden kräver att de följer ground().
-  const TOWN = 46;
+  const TOWN = 58;
   const curve = (pts, n, closed = false) => new THREE.CatmullRomCurve3(pts.map(([x, z]) => new Vector3(x, 0, z)), closed).getSpacedPoints(n);
   const polyDist = (pts, x, z) => { // kortaste avståndet i planet till en linje av punkter
     let best = Infinity;
@@ -321,8 +324,8 @@ async function init(stepsDone) {
     }
     return Math.sqrt(best);
   };
-  // Ån: från kullarna längst bort i en S-sväng över slätten bakom staden, under bron bakom Militärbas, längs Ringvägens utsida förbi Sjukhus och ut nere till vänster.
-  const river = curve([[-212, -269], [-143, -160], [-120, -78], [-66, -69], [-37, -51], [-47, -17], [-49.5, 10], [-34.6, 31.8], [-19.8, 48.1], [-8.5, 79], [14, 134], [50, 233], [85, 368]], 200);
+  // Ån är stadens ryggrad: in bakifrån till vänster, under bron mitt i stan och ut framför till höger. Skola och Militärbas på västra stranden.
+  const river = curve([[-300, -180], [-200, -120], [-130, -78], [-84, -52], [-54, -36], [-31, -22], [-18, -9], [-13, 4], [-9, 18], [1, 33], [22, 47], [52, 60], [100, 78], [160, 100], [260, 140]].map(([x, z]) => PLAN(x, z)), 220);
   function ground(x, z) {
     const r = Math.hypot(x, z);
     if (r <= TOWN) return 0;
@@ -451,72 +454,59 @@ async function init(stepsDone) {
   disc('ao', 0, 0.14, 0, 4.05, 1.4); disc('glow', 0, 0.215, 0, 4.05, 7, 0.5); // under mittbatteriets sockel, och dess sken över torget
 
   const ids = PLACES.map(p => p.id).filter(id => LAYOUT[id]);
-  const roadDist = (x, z, [px, pz]) => {
-    const L = Math.hypot(px, pz), t = (x * px + z * pz) / L;
-    return t > 0 && t < L ? Math.abs(x * pz - z * px) / L : Infinity;
-  };
   function free(x, z, r, maxR = TOWN - 3) {
     const d = Math.hypot(x, z);
     if (d > maxR - r || d < 8.7 + r || polyDist(river, x, z) < 4.5 + r || roads.some(q => polyDist(q, x, z) < 1.5 + r)) return false;
-    for (const id of ids) {
-      const p = LAYOUT[id].pos;
-      if (Math.hypot(p[0] - x, p[1] - z) < 10 + r || roadDist(x, z, p) < 1.5 + r) return false;
-    }
+    for (const id of ids) { const p = LAYOUT[id].pos; if (Math.hypot(p[0] - x, p[1] - z) < 10 + r) return false; }
     return footprints.every(([fx, fz, fr]) => Math.hypot(fx - x, fz - z) > fr + r);
   }
-  // ---------- Vägnät: rondell runt torget, Storgatan rakt igenom, Ringvägen bakom platserna ----------
+  // ---------- Vägnät (plan 1): Storgatan genom rondellen och över bron, korta gator upp till varje plats, landsvägen ut åt höger ----------
   const rondell = new THREE.Mesh(new THREE.RingGeometry(5.5, 8.4, 64).rotateX(-Math.PI / 2), M.road);
   rondell.position.y = RY + 0.002; rondell.receiveShadow = true; world.add(rondell);
-  function slab(dx, dz, a, b, kerbs = [[a, b]]) { // rak vägbit längs en stråle från torget, med kantsten på de sträckor som anges
-    const ry = Math.atan2(dx, dz);
-    put('road', dx * (a + b) / 2, 0, dz * (a + b) / 2, 2 * RW, RY, b - a, ry);
-    for (const [k0, k1] of kerbs) for (const s of [1, -1]) put('kerb', dx * (k0 + k1) / 2 - dz * (RW + KW / 2) * s, 0, dz * (k0 + k1) / 2 + dx * (RW + KW / 2) * s, KW, KY, k1 - k0, ry);
+  const road = (pts, n) => curve(pts.map(([x, z]) => PLAN(x, z)), n);
+  // Storgatan i två halvor från rondellens kant (11,67 i planen = 8,4 här), väster över ån och öster mot Företag. Raka närmast rondellen.
+  const west = road([[-5.67, 0], [-9, 0.4], [-13, 1], [-24, 1.5], [-40, 2], [-66, 6], [-100, 4], [-160, -6], [-240, -16]], 160);
+  const east = road([[17.67, 0], [21, 0.1], [30, 1], [54, 3], [90, 6], [130, 8], [190, 12], [270, 16]], 160);
+  const lane = road([[54, 3], [64, 22], [96, 40], [150, 52], [210, 60], [290, 66]], 90);
+  // Gatorna upp till plattorna. Militärbasen och Företag ligger bakom Storgatan, Skola och Bostäder framför.
+  const sideAt = { sjukhus: [[30, 1], [30, -5.6]], bostader: [[22, 0.6], [22, 9.4]], skola: [[-30, 1.75], [-30, 4.4]], militarbas: [[-54, 4.15], [-54, -0.4]], foretag: [[60, 3.5], [60, -0.4]] };
+  const sides = Object.fromEntries(Object.entries(sideAt).map(([id, pts]) => [id, pts.map(([x, z]) => { const [wx, wz] = PLAN(x, z); return new Vector3(wx, 0, wz); })]));
+  const roads = [west, east, lane, ...Object.values(sides)];
+  // Bron: där Storgatan skär ån. Brobanan räcker över vattnet och den blöta kanten, längre om vägen går snett över.
+  const bridges = [];
+  for (let i = 1; i < west.length && !bridges.length; i++) for (let j = 1; j < river.length; j++) {
+    const p = west[i - 1], q = west[i], a = river[j - 1], b = river[j], dx = q.x - p.x, dz = q.z - p.z, ex = b.x - a.x, ez = b.z - a.z, den = dx * ez - dz * ex;
+    const t = ((a.x - p.x) * ez - (a.z - p.z) * ex) / den, u = ((a.x - p.x) * dz - (a.z - p.z) * dx) / den;
+    if (t < 0 || t > 1 || u < 0 || u > 1) continue;
+    const L = Math.hypot(dx, dz), sin = Math.abs(den) / (L * Math.hypot(ex, ez)), ry = Math.atan2(dx, dz), c = p.clone().lerp(q, t);
+    const half = (riverW(j) + 2.6) / 2 / sin + 0.8;
+    put('road', c.x, 0.1, c.z, 3, 0.2, half * 2, ry); // brobanan
+    for (const s of [1, -1]) put('box', c.x + Math.cos(ry) * 1.42 * s, 0.3, c.z - Math.sin(ry) * 1.42 * s, 0.16, 0.5, half * 2, ry); // räcken
+    bridges.push({ p: c, half }); break;
   }
-  function street(dx, dz, a, b, kb = b) { // rak gata ut från rondellen, lyktor växelvis på var sida
-    slab(dx, dz, a, b, [[8.4 + KW, kb]]);
-    for (let s = 10, side = 1; s < b - 1.9; s += 4.5, side = -side) lamp(dx * s - dz * 1.75 * side, dz * s + dx * 1.75 * side);
-  }
-  for (const id of ids) { const [px, pz] = LAYOUT[id].pos, L = Math.hypot(px, pz); street(px / L, pz / L, 8.3, L - 8.6); }
-  // Storgatan går i 50,6°: mitt emellan Bostäder och Skola åt ena hållet, mellan Militärbas och Företag åt andra.
-  const SG = 0.883, sgx = Math.cos(SG), sgz = Math.sin(SG), SG_A = 35.4, SG_D = 34.5; // A och D: där gatan möter Ringvägen
-  street(sgx, sgz, 8.3, SG_A, SG_A - RW - KW); street(-sgx, -sgz, 8.3, SG_D, SG_D - RW - KW);
-  // Rondellens kantsten: korta stenar runt ytterkanten, med öppningar där gatorna går ut.
-  const spokes = [...ids.map(id => Math.atan2(LAYOUT[id].pos[1], LAYOUT[id].pos[0])), SG, SG + Math.PI];
+  const gap = RW + KW + 0.05;
+  const onBridge = (x, z) => bridges.some(b => Math.hypot(x - b.p.x, z - b.p.z) < b.half);
+  for (const main of [west, east]) paved(main, (x, z) => onBridge(x, z) || [lane, ...Object.values(sides)].some(m => polyDist([m[0], m[1]], x, z) < gap));
+  paved(lane, (x, z) => polyDist(east, x, z) < gap);
+  for (const pts of Object.values(sides)) paved(pts, (x, z) => polyDist(west, x, z) < gap || polyDist(east, x, z) < gap);
+  for (const m of [west, east, lane, ...Object.values(sides)]) for (let i = 1; i < m.length; i++) if (Math.hypot(m[i].x, m[i].z) < TOWN) footprints.push([m[i].x, m[i].z, 1.7]);
+  // Rondellens kantsten: korta stenar runt ytterkanten, med öppningar där Storgatan går ut.
+  const SG = -Math.PI / 4; // Storgatan österut, sett uppifrån
   for (let n = 0, R = 8.4 + KW / 2; n < 64; n++) {
     const a = (n + 0.5) / 64 * Math.PI * 2;
-    if (spokes.some(f => Math.cos(a - f) > 0 && R * Math.abs(Math.sin(a - f)) < RW + KW + 0.45)) continue;
+    if ([SG, SG + Math.PI].some(f => Math.cos(a - f) > 0 && R * Math.abs(Math.sin(a - f)) < RW + KW + 0.45)) continue;
     put('kerb', Math.cos(a) * R, 0, Math.sin(a) * R, KW, KY, R * Math.PI * 2 / 64 + 0.02, -a);
   }
-  // Militärbasens väg fortsätter ut genom Ringvägen, över ån på en bro och ut bland kullarna.
-  const [bx, bz] = LAYOUT.militarbas.pos, bL = Math.hypot(bx, bz), ux = bx / bL, uz = bz / bL, bry = Math.atan2(bx, bz);
-  // Ringvägen: sluten slinga utanför plattorna. Börjar där Militärbasens väg korsar den (X, brofästet) och går medurs sett uppifrån.
-  const ring = curve([[ux * 34.8, uz * 34.8], [-27.5, -20.5], [-21.9, -26.7], [-10, -32.5], [3, -33.8], [15, -30.5], [25, -21.5], [30.2, -10], [31.9, 0], [31.7, 9.1],
-    [28.8, 17.5], [22.47, 27.36], [11.5, 33], [0, 34.5], [-12, 33.5], [-23, 30], [-30.5, 22], [-34, 11.5], [-35, 0]], 240, true);
-  // Bron: där vägen skär ån. Brobanan räcker över vattnet och den blöta kanten, längre om vägen går snett över.
-  const over = (() => {
-    for (let i = 1; i < river.length; i++) {
-      const a = river[i - 1], b = river[i], ca = a.x * uz - a.z * ux, cb = b.x * uz - b.z * ux;
-      if (ca * cb > 0) continue;
-      const q = a.clone().lerp(b, ca / (ca - cb)), s = q.x * ux + q.z * uz, L = a.distanceTo(b);
-      if (s > bL) return { s, half: (riverW(i) + 2.6) / Math.abs((b.x - a.x) * uz - (b.z - a.z) * ux) * L / 2 + 0.8 };
-    }
-  })();
-  const ford = over.s, s0 = bL + 8.6, s1 = ford + over.half + 2, rX = ring[0].length();
-  slab(ux, uz, s0, s1, [[s0, rX - RW - KW], [rX + RW + KW, ford - over.half], [ford + over.half, s1]]);
-  put('road', ux * ford, 0.1, uz * ford, 3, 0.2, over.half * 2, bry); // brobanan
-  for (const side of [1, -1]) put('box', ux * ford - uz * 1.42 * side, 0.3, uz * ford + ux * 1.42 * side, 0.16, 0.5, over.half * 2, bry); // räcken
-  const bridges = [{ p: new Vector3(ux * ford, 0, uz * ford), half: over.half }];
-  for (let s = s0; s <= s1; s += 2) footprints.push([ux * s, uz * s, 1.7]);
-  // Kantstenen bryts där Storgatan och brovägen ansluter till Ringvägen.
-  const mouths = [[new Vector3(-sgx * (SG_D - 1), 0, -sgz * (SG_D - 1)), new Vector3(sgx * (SG_A - 1), 0, sgz * (SG_A - 1))], [new Vector3(ux * s0, 0, uz * s0), new Vector3(ux * ford, 0, uz * ford)]];
-  paved(ring, (x, z) => mouths.some(m => polyDist(m, x, z) < RW + KW + 0.05));
-  const lane = curve([[s1, 0], [s1 + 16, 4], [s1 + 42, -8], [135, 8], [185, -6], [250, 12], [340, 0]].map(([s, w]) => [ux * s - uz * w, uz * s + ux * w]), 90);
-  paved(lane);
-  const roads = [ring, [new Vector3(-sgx * SG_D, 0, -sgz * SG_D), new Vector3(sgx * SG_A, 0, sgz * SG_A)], lane];
+  // Lyktor växelvis på var sida av Storgatan genom stan, inte på bron eller inne på plattorna.
+  for (const main of [west, east]) for (let i = 4, side = 1; i < main.length; i += 4, side = -side) {
+    const q = main[i], d = main[i - 1], L = q.distanceTo(d), x = q.x + (q.z - d.z) / L * 1.75 * side, z = q.z - (q.x - d.x) / L * 1.75 * side;
+    if (Math.hypot(x, z) > TOWN - 6 || polyDist(river, x, z) < 5 || ids.some(id => Math.hypot(LAYOUT[id].pos[0] - x, LAYOUT[id].pos[1] - z) < 10.6)) continue;
+    lamp(x, z);
+  }
   for (let a = 0; a < Math.PI * 2; a += Math.PI / 4) lamp(Math.cos(a) * 4.8, Math.sin(a) * 4.8); // torget är rondellens mitt
-  // Trafikljus vid de tre korsningarna (brofästet och Storgatans ändar). Släcks med elnätet.
-  const signals = [[ring[0].x, ring[0].z], [sgx * SG_A, sgz * SG_A], [-sgx * SG_D, -sgz * SG_D]].map(([px, pz]) => {
-    const L = Math.hypot(px, pz), x = px + (px * 1.7 - pz * 2) / L, z = pz + (pz * 1.7 + px * 2) / L; // utanför Ringvägen, vid sidan av korsningen
+  // Trafikljus där landsvägen och gatorna till Sjukhus och Skola möter Storgatan, på andra sidan. Släcks med elnätet.
+  const signals = [lane, sides.sjukhus, sides.skola].map(([j, n]) => {
+    const L = j.distanceTo(n), x = j.x - (n.x - j.x) / L * 2.3 + (n.z - j.z) / L * 1.6, z = j.z - (n.z - j.z) / L * 2.3 - (n.x - j.x) / L * 1.6;
     put('post', x, 0, z, 0.12, 2, 0.12); put('boxT', x, 1.9, z, 0.3, 0.7, 0.3);
     footprints.push([x, z, 0.5]);
     return new Vector3(x, 2.3, z);
@@ -699,9 +689,9 @@ async function init(stepsDone) {
     put('cylT', x, 0, z, 0.7, 6.6, 0.7); put('cylT', x, 6.4, z, 1.9, 2.2, 1.9); put('cylT', x, 8.6, z, 2.05, 0.2, 2.05); disc('ao', x, 0.05, z, 0.7, 1.6);
     footprints.push([x, z, 2.8]); beacons.push({ p: new Vector3(x, 9.1, z), until: 24 });
   }
-  for (let gx = -27; gx <= 27; gx += 3.7) for (let gz = -27; gz <= 27; gz += 3.7) {
+  for (let gx = -44; gx <= 44; gx += 3.7) for (let gz = -44; gz <= 44; gz += 3.7) {
     const x = gx + (rnd() - 0.5) * 1.2, z = gz + (rnd() - 0.5) * 1.2, r = Math.hypot(x, z);
-    if (r > 25 + rnd() * 8) continue;
+    if (r > 34 + rnd() * 10) continue;
     const big = r < 14 && rnd() < 0.65;
     const [w, h, d] = big ? [3.2, 3.6 + Math.floor(rnd() * 3) * 1.6, 3.4] : [2.2 + rnd() * 0.8, 1.9 + rnd() * 0.6, 3 + rnd()];
     const kind = rnd(), L = !big && kind < 0.33, hip = !big && kind > 0.7; // villor: var tredje får en vinkelflygel, några tältak
@@ -729,7 +719,7 @@ async function init(stepsDone) {
     else cone(0.6, 1.1, 4.8); // smal och hög
   }
   for (let n = 0; n < 3000; n++) {
-    const inTown = n < 200, a = rnd() * Math.PI * 2, r = inTown ? 7 + Math.sqrt(rnd()) * 37 : TOWN - 4 + 300 * rnd() ** 1.7;
+    const inTown = n < 200, a = rnd() * Math.PI * 2, r = inTown ? 7 + Math.sqrt(rnd()) * (TOWN - 9) : TOWN - 4 + 300 * rnd() ** 1.7;
     const x = Math.cos(a) * r, z = Math.sin(a) * r, s = 0.55 + 1.25 * rnd() ** 2.2;
     const grove = Math.sin(x * 0.08 + 1) * Math.sin(z * 0.07 + 2) + 0.6 * Math.sin((x - z) * 0.035); // gläntor där värdet är lågt
     if (grove < (inTown ? 0.1 : lerp(0.5, -0.05, MathUtils.smoothstep(r, TOWN, TOWN + 45))) || !free(x, z, 1.1 * s, inTown ? undefined : 400)) continue;
@@ -748,7 +738,7 @@ async function init(stepsDone) {
       if (srnd() > n - k) break;
       const side = srnd() < 0.5 ? 1 : -1, wet = srnd() < 0.25, off = riverW(i) / 2 + (wet ? -0.3 - srnd() * 0.9 : srnd() * 1.6), t = srnd() - 0.5;
       const x = q.x + nx * off * side + dx * t * 0.5, z = q.z + nz * off * side + dz * t * 0.5;
-      if (roads.some(r => polyDist(r, x, z) < 2) || roadDist(x, z, [ux * s1, uz * s1]) < 2.2) continue;
+      if (roads.some(r => polyDist(r, x, z) < 2) || onBridge(x, z)) continue;
       const s = (0.16 + 0.4 * srnd() ** 2) * (1 + bend * 3);
       put('stone', x, ground(x, z) + (wet ? 0.04 : 0.02), z, s * (1 + srnd() * 0.5), s * 0.45, s, srnd() * 6, null, STONE[Math.floor(srnd() * STONE.length)]);
     }
@@ -866,18 +856,13 @@ async function init(stepsDone) {
   // En tur är en sluten slinga av vägsträckor. Fordonen håller till höger, saktar in i kurvor och stannar vid hållplatser och bakom varandra.
   const mod = MathUtils.euclideanModulo, P2 = (x, z) => new Vector3(x, 0, z), rev = a => a.slice().reverse();
   const nearest = (pts, x, z) => pts.reduce((m, q, i) => (Math.hypot(q.x - x, q.z - z) < Math.hypot(pts[m].x - x, pts[m].z - z) ? i : m), 0);
-  const iA = nearest(ring, sgx * SG_A, sgz * SG_A), iD = nearest(ring, -sgx * SG_D, -sgz * SG_D);
-  // Ringvägens tre sträckor: X–D kort bakom Militärbas, D–A österut bakom Företag och Bostäder, A–X västerut bakom Skola och Sjukhus.
-  const XD = ring.slice(0, iD + 1), DA = ring.slice(iD, iA + 1), AX = ring.slice(iA);
-  const out = [ring[0], P2(ux * ford, uz * ford), ...lane], E = lane.at(-1); // från brofästet över bron och ut till landsvägens ände
   // Storgatan genom rondellen: in från ena änden, ett halvt varv moturs sett uppifrån, ut i den andra. Radie 6,65 + en halv fil = mitt i körbanan.
-  const cross = (from, to, a) => {
+  const arc = a => {
     const c = Math.cos(a), s = Math.sin(a);
-    return [from, P2(c * 22, s * 22), P2(c * 8.6, s * 8.6),
-      ...Array.from({ length: 13 }, (_, i) => { const t = a - 0.25 - i * (Math.PI - 0.5) / 12; return P2(Math.cos(t) * 6.65, Math.sin(t) * 6.65); }),
-      P2(-c * 8.6, -s * 8.6), P2(-c * 22, -s * 22), to];
+    return [P2(c * 8.6, s * 8.6), ...Array.from({ length: 13 }, (_, i) => { const t = a - 0.25 - i * (Math.PI - 0.5) / 12; return P2(Math.cos(t) * 6.65, Math.sin(t) * 6.65); }), P2(-c * 8.6, -s * 8.6)];
   };
-  const AtoD = cross(ring[iA], ring[iD], SG), DtoA = cross(ring[iD], ring[iA], SG + Math.PI);
+  const iL = nearest(east, lane[0].x, lane[0].z), toLane = east.slice(0, iL + 1);
+  const ENDS = [west.at(-1), east.at(-1), lane.at(-1)], [W, E, L] = ENDS; // vägarnas ändar ute i diset
   function trip(...legs) { // THREE.CurvePath ger läget efter körd sträcka
     const pts = legs.flat().filter((q, i, all) => !i || q.distanceTo(all[i - 1]) > 0.01), path = new THREE.CurvePath();
     if (pts[0].distanceTo(pts.at(-1)) < 0.01) pts.pop();
@@ -885,10 +870,8 @@ async function init(stepsDone) {
     return path;
   }
   const TRIP = {
-    inS: trip(rev(out), XD, DA, AtoD, rev(XD), out), // in över bron, Ringvägen bakom Företag och Bostäder, Storgatan genom rondellen och ut igen
-    inN: trip(rev(out), XD, DtoA, rev(DA), rev(XD), out), // samma varv åt andra hållet
-    west: trip(AtoD, rev(XD), rev(AX)), westR: trip(DtoA, AX, XD), // västra kvarteren: Storgatan och Ringvägen förbi bron, bakom Sjukhus och Skola
-    east: trip(DtoA, rev(DA)), eastR: trip(AtoD, DA), // östra kvarteren: Storgatan och Ringvägen bakom Bostäder och Företag
+    thru: trip(rev(west), arc(SG + Math.PI), east, rev(east), arc(SG), west), // Storgatan hela vägen, över bron och tillbaka
+    lane: trip(rev(west), arc(SG + Math.PI), toLane, lane, rev(lane), rev(toLane), arc(SG), west), // in över bron, ut på landsvägen och tillbaka
   };
   // Fordon av några lådor var: [bredd, höjd, längd, underkant, framåt, färg]. Utan färg får lådan fordonets egen. Orange används inte: det är batteriernas färg.
   const AXLE = M.plinth.color, GLASS = C.winDay, INK = M.roofInk.color;
@@ -900,16 +883,16 @@ async function init(stepsDone) {
   for (const parts of Object.values(KIND)) for (const p of parts) p.m = new THREE.Matrix4().makeTranslation(0, p[3], p[4]).scale(new Vector3(p[0], p[1], p[2]));
   // [tur, sort, färg, start x, z, hållplatser [x, z, sekunder] …]. Starten är också stillbilden vid reducerad rörelse.
   // Når två en korsning i samma ögonblick kör den som står först här, alltså ambulansen.
+  const [SJ, SKm, BO, FR, BR] = [sides.sjukhus[0], sides.skola[0], sides.bostader[0], sides.foretag[0], bridges[0].p];
   const fleet = [
-    [TRIP.west, 'amb', INK, -30.5, 22, [-30.5, 22, 8]], // står bakom Sjukhus
-    [TRIP.inN, 'van', SAGE[1], 3, -33.8, [3, -33.8, 6], [E.x, E.z, 8]], // levererar bakom Företag
-    [TRIP.inS, 'car', M.clay.color, ux * ford, uz * ford, [E.x, E.z, 4]], // på bron
-    [TRIP.inS, 'car', SAGE[3], 15, -30.5, [E.x, E.z, 9]],
-    [TRIP.inN, 'car', SAGE[0], lane[30].x, lane[30].z, [E.x, E.z, 6]],
-    [TRIP.west, 'car', SAGE[2], sgx * 22, sgz * 22],
-    [TRIP.westR, 'car', M.clay.color, 0, 6.65, [0, 34.5, 3]], // i rondellen; stannar bakom Skola
-    [TRIP.east, 'car', SAGE[1], -sgx * 22, -sgz * 22, [31.9, 0, 3]], // stannar bakom Bostäder
-    [TRIP.eastR, 'car', SAGE[3], 28.8, 17.5],
+    [TRIP.thru, 'amb', INK, SJ.x, SJ.z, [SJ.x, SJ.z, 8]], // står vid gatan upp till Sjukhus
+    [TRIP.lane, 'van', SAGE[1], FR.x, FR.z, [FR.x, FR.z, 6], [L.x, L.z, 8]], // levererar till Företag
+    [TRIP.thru, 'car', M.clay.color, BR.x, BR.z, [W.x, W.z, 4]], // på bron
+    [TRIP.thru, 'car', SAGE[3], east[40].x, east[40].z, [E.x, E.z, 9]],
+    [TRIP.lane, 'car', SAGE[0], lane[30].x, lane[30].z, [L.x, L.z, 6]],
+    [TRIP.thru, 'car', SAGE[2], west[50].x, west[50].z, [W.x, W.z, 5]],
+    [TRIP.thru, 'car', M.clay.color, 0, 6.65, [SKm.x, SKm.z, 3]], // i rondellen; stannar vid Skola
+    [TRIP.lane, 'car', SAGE[1], east[12].x, east[12].z, [BO.x, BO.z, 3]], // stannar vid Bostäder
   ].map(([path, kind, color, x, z, ...stops], i) => {
     const ends = path.getCurveLengths(), at = (x, z) => { const j = nearest(path.curves.map(c => c.v1), x, z); return j ? ends[j - 1] : 0; };
     const c = { i, path, len: path.getLength(), parts: KIND[kind], color, half: KIND[kind][2][2] / 2, stops: stops.map(([x, z, wait]) => [at(x, z), wait]),
@@ -933,7 +916,7 @@ async function init(stepsDone) {
   const flat = (p, q) => Math.hypot(p.x - q.x, p.z - q.z);
   // De tre korsningarna (brofästet och Storgatans två ändar) släpper igenom ett fordon i taget: den som först når fram får korsningen.
   // Överallt annars räcker det att hålla avstånd till den som kör framför. I rondellen delar de två körriktningarna aldrig körbana.
-  const junctions = [0, iA, iD].map(i => ({ p: ring[i], owner: null }));
+  const junctions = [{ p: east[iL], owner: null }];
   let dark = false; // trafikljusen är släckta: varje korsning blir stopp åt alla håll (sätts i updateMood)
   function drive(dt) {
     const hp = heads.geometry.attributes.position;
@@ -969,7 +952,7 @@ async function init(stepsDone) {
       side(c.b, c.h); side(c.a, c.h); side(c.probe[0], c.probe[0].d); side(c.probe[1], c.probe[1].d);
       const ya = roadY(c.a.x, c.a.z), yb = roadY(c.b.x, c.b.z);
       c.pos.addVectors(c.a, c.b).multiplyScalar(0.5).setY((ya + yb) / 2);
-      c.vis = MathUtils.smoothstep(flat(c.pos, E), 1, 7); // krymper bort i landsvägens ände och väntar där en stund
+      c.vis = MathUtils.smoothstep(Math.min(...ENDS.map(e => flat(c.pos, e))), 1, 7); // krymper bort i landsvägens ände och väntar där en stund
       veh.position.copy(c.pos); veh.rotation.set(-Math.atan2(ya - yb, 1.4), Math.atan2(c.h.x, c.h.z), 0); veh.scale.setScalar(c.vis); veh.updateMatrix();
       for (const p of c.parts) boxes.setMatrixAt(n++, m4.multiplyMatrices(veh.matrix, p.m));
       hp.setXYZ(c.i, c.pos.x + c.h.x * c.half, c.vis > 0.5 ? c.pos.y + 0.45 : -99, c.pos.z + c.h.z * c.half);
@@ -1076,7 +1059,7 @@ async function init(stepsDone) {
     camera.fov = a >= 1 ? 32 : Math.min(56, 32 + (1 - a) * 44);
     camera.aspect = a; camera.updateProjectionMatrix();
     const tv = Math.tan(MathUtils.degToRad(camera.fov / 2));
-    ovDist = Math.max(35 / tv, 37 / (tv * a));
+    ovDist = Math.max(47 / tv, 50 / (tv * a)); // plan 1 är bred: Militärbas längst till vänster, Företag längst till höger
     // Lågt, så att kullarna och diset fyller bilden ovanför staden. Målet ligger över marken, så staden hamnar i bildens nedre del.
     overview.target.set(0, a >= 1 ? 9 : 2, 0);
     overview.pos.setFromSphericalCoords(ovDist, a >= 1 ? 1.17 : 0.98, Math.PI / 4).add(overview.target);
@@ -1294,7 +1277,7 @@ async function init(stepsDone) {
     if (!r.width) return;
     if (r.left > W * 0.4) { // vid högerkanten
       const free = r.left - 16, tv = Math.tan(MathUtils.degToRad(camera.fov / 2));
-      const half = 40 / (ovDist * tv * camera.aspect) * W / 2; // stadens halva bredd i px, med lite luft
+      const half = 54 / (ovDist * tv * camera.aspect) * W / 2; // stadens halva bredd i px, med lite luft
       roomZ = MathUtils.clamp(free / 2 / half, 0.55, 1); roomX = (W - free) / 2;
     } else if (r.bottom < H * 0.6) { // överst
       const top = r.bottom + 8 - H * 0.18; // staden börjar ungefär en femtedel ner i bilden
