@@ -1091,8 +1091,9 @@ async function init(stepsDone) {
     // Den fria ytan bredvid kortet ska rymma platsen (cirka 24 enheter).
     const freePx = desk ? Math.min(innerWidth - card.offsetWidth - 32, innerHeight) : Math.min(innerWidth, innerHeight - card.offsetHeight);
     const view = out.multiplyScalar(r * 3.6).add(side.multiplyScalar(r * 1.2)).setY(r * 2.2 + 8);
-    view.setLength(Math.max(view.length(), 24 * innerHeight / (2 * tv * Math.max(freePx, 200))));
-    const center = z.pos.clone().setY(2), dist = view.length();
+    const tall = Math.max(0, LAYOUT[z.id].pinY - 10); // höga hus (Företags torn) får siktet högre upp och kameran en bit längre bort
+    view.setLength(Math.max(view.length(), 24 * innerHeight / (2 * tv * Math.max(freePx, 200))) * (1 + tall * 0.035));
+    const center = z.pos.clone().setY(2 + tall * 0.6), dist = view.length();
     const wpp = 2 * dist * tv / innerHeight; // världsenheter per pixel
     const fwd = view.clone().negate().normalize(), right = new Vector3().crossVectors(fwd, camera.up).normalize();
     center.add(desk
