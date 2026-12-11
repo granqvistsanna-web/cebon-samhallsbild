@@ -39,6 +39,7 @@ const MODELS = PLACEHOLDERS ? {} : { sjukhus: './models/sjukhus.glb', foretag: '
 const BATTERY = PLACEHOLDERS ? null : './models/batteri.glb'; // batterienheten, samma modell vid alla platser (batteri.py)
 const TOWER = PLACEHOLDERS ? null : './models/vattentorn.glb'; // vattentornet (vattentorn.py)
 const MAST = PLACEHOLDERS ? null : './models/mobilmast.glb'; // mobilmasten (mobilmast.py)
+const ROUNDABOUT = PLACEHOLDERS ? null : './models/rondell.glb'; // rondellens mittö och refuger (rondell.py)
 const BRIDGE = PLACEHOLDERS ? null : './models/bro.glb'; // bron över ån (bro.py)
 const CHURCH = PLACEHOLDERS ? null : './models/kyrka.glb'; // kyrkan (kyrka.py)
 const HUB = PLACEHOLDERS ? null : './models/torgbatteri.glb'; // mittbatteriet på torget (torgbatteri.py)
@@ -1166,7 +1167,7 @@ async function init(stepsDone) {
   });
 
   // ---------- Riktiga modeller (om MODELS har några) ----------
-  if (BATTERY || TOWER || HUB || MAST || CHURCH || BRIDGE || ids.some(id => MODELS[id])) {
+  if (BATTERY || TOWER || HUB || MAST || CHURCH || BRIDGE || ROUNDABOUT || ids.some(id => MODELS[id])) {
     const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
       import('three/addons/loaders/GLTFLoader.js'), import('three/addons/libs/meshopt_decoder.module.js')]);
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -1217,6 +1218,18 @@ async function init(stepsDone) {
       P.boxT.mesh.instanceMatrix.needsUpdate = true;
     } catch (e) {
       console.warn('Samhället: mobilmasten kunde inte laddas, platshållaren står kvar.', e);
+    }
+    if (ROUNDABOUT) try { // rondellen: läggs ovanpå körbanan och torget i origo, ersätter inget
+      const model = (await loader.loadAsync(ROUNDABOUT)).scene;
+      if (!M.grass) (M.grass = M.clay.clone()).color.set('#cfe2d8'); // mjukt salviagrönt, som de ljusaste träden
+      model.traverse(o => {
+        if (!o.isMesh) return;
+        dress(o); const name = `${o.name} ${o.parent?.name}`;
+        if (/_plot\b/.test(name)) o.material = M.grass; else if (/apron/.test(name)) o.material = M.roof; // gräset och den ljusgrå stensättningen
+      });
+      world.add(model);
+    } catch (e) {
+      console.warn('Samhället: rondellen kunde inte laddas.', e);
     }
     if (BRIDGE && bridges.length) try { // bron: allt runt brobanan, som ligger kvar i koden. Sträcks längs bron till brobanans längd.
       const model = (await loader.loadAsync(BRIDGE)).scene, { p, half, ry, rails } = bridges[0];

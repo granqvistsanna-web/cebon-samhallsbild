@@ -15,6 +15,7 @@ En rad per fil i `models/`. Skriv in källan och licensen innan en modell public
 | `mobilmast.glb` | Mobilmasten i staden | Egen, modellerad i [Sculta](https://github.com/wrong-nebula/sculta) med `mobilmast.py` | Egen | – |
 | `kyrka.glb` | Kyrkan vid torget | Egen, modellerad i [Sculta](https://github.com/wrong-nebula/sculta) med `kyrka.py` | Egen | – |
 | `bro.glb` | Bron över ån | Egen, modellerad i [Sculta](https://github.com/wrong-nebula/sculta) med `bro.py` | Egen | – |
+| `rondell.glb` | Rondellens mittö och refuger | Egen, modellerad i [Sculta](https://github.com/wrong-nebula/sculta) med `rondell.py` | Egen | – |
 
 Bygg om en modell efter en ändring i skriptet (skriptet skriver Sculta-koden, `sculta.py` har det gemensamma). Byt `sjukhus` mot `foretag`, `skola`, `bostader` eller `militarbas` för de andra:
 
