@@ -39,6 +39,7 @@ const MODELS = PLACEHOLDERS ? {} : { sjukhus: './models/sjukhus.glb', foretag: '
 const BATTERY = PLACEHOLDERS ? null : './models/batteri.glb'; // batterienheten, samma modell vid alla platser (batteri.py)
 const TOWER = PLACEHOLDERS ? null : './models/vattentorn.glb'; // vattentornet (vattentorn.py)
 const MAST = PLACEHOLDERS ? null : './models/mobilmast.glb'; // mobilmasten (mobilmast.py)
+const CHURCH = PLACEHOLDERS ? null : './models/kyrka.glb'; // kyrkan (kyrka.py)
 const HUB = PLACEHOLDERS ? null : './models/torgbatteri.glb'; // mittbatteriet på torget (torgbatteri.py)
 
 // ---------- Textversion: för sökmotorer, skärmläsare och som reservläge ----------
@@ -775,14 +776,6 @@ async function init(stepsDone) {
 
   // ---------- Staden runt torget: kvarter och villor på elnätet ----------
   let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), rnd0 = rnd;
-  [[-7.6, -5.6], [7.4, -5], [-5, 7.6]].some(([x, z]) => { // kyrkan
-    if (!free(x, z, 3.4)) return false;
-    const ry = Math.atan2(x, z);
-    building(x, z, 3.2, 3.6, 6, { ry, roof: 2 });
-    const tx = x + Math.sin(ry) * 3.6, tz = z + Math.cos(ry) * 3.6;
-    put('boxT', tx, 0, tz, 1.7, 6.5, 1.7, ry); put('roofT', tx, 6.5, tz, 1.8, 3.4, 1.8, ry); shade(tx, 0.05, tz, 1.7, 1.7, ry, 1.6);
-    return true;
-  });
   // Stadens egen infrastruktur på elnätet, med varsin röd hinderlampa. until = timmar efter avbrottet innan reserven tar slut.
   const spot = (r0, a0, rad) => { for (let a = a0; a < a0 + 7; a += 0.1) for (const r of [r0, r0 + 4, r0 - 4]) if (free(Math.cos(a) * r, Math.sin(a) * r, rad)) return [Math.cos(a) * r, Math.sin(a) * r]; };
   const beacons = [];
@@ -801,6 +794,18 @@ async function init(stepsDone) {
     put('cylT', x, 0, z, 0.7, 6.6, 0.7); put('cylT', x, 6.4, z, 1.9, 2.2, 1.9); put('cylT', x, 8.6, z, 2.05, 0.2, 2.05); disc('ao', x, 0.05, z, 0.7, 1.6);
     footprints.push([x, z, 2.8]); beacons.push({ p: new Vector3(x, 9.1, z), until: 24 });
   }
+  // Kyrkan vid sidan av torget (inte framför mittbatteriet): absiden mot torget, tornet utåt. Efter masten och tornet, så de står kvar där de stod.
+  // church minns platshållarens delar (från n0 till n1), som modellen ersätter.
+  let church;
+  { const at = spot(15, 2.2, 4.6); if (at) {
+    const [x, z] = at, ry = Math.atan2(x, z);
+    church = { x, z, ry, n0: mark() };
+    building(x, z, 3.2, 3.6, 6, { ry, roof: 2 });
+    const tx = x + Math.sin(ry) * 3.6, tz = z + Math.cos(ry) * 3.6;
+    put('boxT', tx, 0, tz, 1.7, 6.5, 1.7, ry); put('roofT', tx, 6.5, tz, 1.8, 3.4, 1.8, ry); shade(tx, 0.05, tz, 1.7, 1.7, ry, 1.6);
+    footprints.push([tx, tz, 1.4], [x - Math.sin(ry) * 3.6, z - Math.cos(ry) * 3.6, 1.4]); // tornet och absiden
+    church.n1 = mark();
+  } }
   for (let gx = -44; gx <= 44; gx += 3.7) for (let gz = -44; gz <= 44; gz += 3.7) {
     const x = gx + (rnd() - 0.5) * 1.2, z = gz + (rnd() - 0.5) * 1.2, r = Math.hypot(x, z);
     if (r > 34 + rnd() * 10) continue;
@@ -1159,7 +1164,7 @@ async function init(stepsDone) {
   });
 
   // ---------- Riktiga modeller (om MODELS har några) ----------
-  if (BATTERY || TOWER || HUB || MAST || ids.some(id => MODELS[id])) {
+  if (BATTERY || TOWER || HUB || MAST || CHURCH || ids.some(id => MODELS[id])) {
     const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
       import('three/addons/loaders/GLTFLoader.js'), import('three/addons/libs/meshopt_decoder.module.js')]);
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -1210,6 +1215,22 @@ async function init(stepsDone) {
       P.boxT.mesh.instanceMatrix.needsUpdate = true;
     } catch (e) {
       console.warn('Samhället: mobilmasten kunde inte laddas, platshållaren står kvar.', e);
+    }
+    if (CHURCH && church) try { // kyrkan: vit lera, stadens tak, fönstren tänds av stearinljus vid avbrott
+      const model = (await loader.loadAsync(CHURCH)).scene;
+      model.traverse(o => {
+        if (!o.isMesh) return;
+        dress(o); const name = `${o.name} ${o.parent?.name}`;
+        if (/_glass\b/.test(name)) o.material = M.winC; else if (/_roof\b/.test(name)) o.material = M.roof;
+      });
+      model.position.set(church.x, 0, church.z); model.rotation.y = church.ry; world.add(model);
+      const none = new THREE.Matrix4().makeScale(0, 0, 0);
+      for (const k in church.n0) if (k !== 'ao' && church.n1[k] > church.n0[k]) { // kontaktskuggorna står kvar
+        for (let i = church.n0[k]; i < church.n1[k]; i++) P[k].mesh.setMatrixAt(i, none);
+        P[k].mesh.instanceMatrix.needsUpdate = true;
+      }
+    } catch (e) {
+      console.warn('Samhället: kyrkan kunde inte laddas, platshållaren står kvar.', e);
     }
     if (TOWER) try {
       const model = (await loader.loadAsync(TOWER)).scene;
