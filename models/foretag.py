@@ -91,4 +91,47 @@ for x in (0.55, 1.35):
     put('cars', box(0.5, 1.0, 0.3, x, -4.0, 0.08) + ' | add(' + box(0.44, 0.55, 0.22, x, -3.95, 0.38) + ')')
     put('cars', f'cyl(0.09, 0.54, segs=10, axis=x, at=[({x}, -4.33, 0.09), ({x}, -3.67, 0.09)])')
 
+# ---------- Detaljer ----------
+# Tornet: våningsband, hörnlisener, ett emblem i relief högst upp på framsidan och takutrustning
+put('tower_trim', 'box(3.72, 3.72, 0.08, at=' + pts([(TX, TY, f * 1.4) for f in range(1, 9)]) + ')')
+put('tower_trim', 'box(0.24, 0.24, 12.4, at=' + pts([(TX + sx * TW / 2, TY + sy * TW / 2, 6.2) for sx in (-1, 1) for sy in (-1, 1)]) + ')')
+put('tower_trim', box(3.72, 3.72, 0.45, TX, TY, 0))  # mörk stenfot runt entréplanet
+put('tower_trim', f'pipe(0.34, 0.26, 0.06, segs=32, axis=y, at=({TX}, {TY - TW / 2 - 0.12}, 12.0)) | add(box(0.5, 0.06, 0.09, at=({TX}, {TY - TW / 2 - 0.12}, 12.0)))')  # emblem
+put('crown', f'sphere(0.22, segs=16, at=({TX - 0.85}, {TY + 1.05}, {TH + 1.1})) | cut(box(0.6, 0.6, 0.6, at=({TX - 0.85}, {TY + 1.05}, {TH + 0.84})))')
+put('crown', f'cyl(0.03, 0.2, segs=6, at=({TX - 0.85}, {TY + 1.05}, {TH + 1.0}))')
+put('crown', 'box(0.05, 3.4, 0.05, at=' + pts([(TX + sx * 1.62, TY, TH + 0.38) for sx in (-1, 1)]) + ')')  # fasadlift-skena
+put('crown', 'box(0.05, 0.05, 0.12, at=' + pts([(TX + sx * 1.62, TY + y, TH + 0.3) for sx in (-1, 1) for y in (-1.5, 0, 1.5)]) + ')')
+
+# Lilla kontoret: fönsterbleck, våningsband och tre flaggstänger vid entrén
+put('office_trim', 'box(3.12, 3.52, 0.07, at=' + pts([(OX, OY, f * 1.4) for f in (1, 2)]) + ')')
+put('office_trim', 'box(0.62, 0.1, 0.05, at=' + pts([(x, OY - 1.74, f * 1.4 + 0.395) for x in (2.1, 2.7, 3.3, 3.9) for f in range(3) if not (f == 0 and x in (2.7, 3.3))]) + ')')
+put('office_trim', 'cyl(0.03, 2.6, segs=8, at=' + pts([(x, 1.35, 1.3) for x in (4.45, 4.8, 5.15)]) + ')')
+put('office_trim', 'box(0.4, 0.12, 0.08, at=' + pts([(x, 1.35, 0.04) for x in (4.45, 4.8, 5.15)]) + ')')
+
+# Butiken: randig markis, solpaneler på taket, kundvagnsskjul och bänkar under markisen
+put('shop', 'box(0.36, 0.75, 0.03, at=' + pts([(SX - 2.2 + 0.4 + 0.8 * i, SY - 1.85, 2.175) for i in range(6)]) + ')')
+for i in range(3):
+    put('shop_solar', f'box(0.95, 0.7, 0.05) | rot(-18, 0, 0) | move({SX + 0.05 + 1.05 * i}, {SY - 0.4}, 2.85)')
+    put('shop_solar', f'box(0.95, 0.7, 0.05) | rot(-18, 0, 0) | move({SX + 0.05 + 1.05 * i}, {SY + 0.6}, 2.85)')
+put('trolleys', box(0.85, 0.75, 0.06, 0.35, -1.6, 0.9) + ' | add(box(0.05, 0.05, 0.9, at=' + pts([(x, -1.25, 0.45) for x in (0.0, 0.7)]) + '))')
+put('trolleys', 'box(0.62, 0.3, 0.3, at=' + pts([(0.35, y, 0.2) for y in (-1.8, -1.5)]) + ')')
+put('benches', 'box(0.9, 0.26, 0.06, at=[(-4.5, -5.45, 0.34), (-1.0, -5.45, 0.34)]) | add(box(0.06, 0.2, 0.3, at=' + pts([(x, -5.45, 0.15) for x in (-4.85, -4.15, -1.35, -0.65)]) + '))')
+
+# Kylrummet: skärmtak över lastkajen, kylrör längs väggen, truck på kajen och rutor i lastbilshytten
+put('cold', box(0.9, 3.6, 0.1, KX + KW / 2 + 0.4, KY, 2.15))
+put('cold', 'box(0.05, 0.05, 0.55, at=' + pts([(KX + KW / 2 + 0.8, y, 1.88) for y in (KY - 1.7, KY + 1.7)]) + ')')  # stag
+put('cold', f'tube([({KX - 0.4}, {KY - 1.1}, {KH + 0.3}), ({KX - 0.4}, {KY - 1.75}, {KH + 0.3}), ({KX - 0.4}, {KY - 2.23}, {KH + 0.3}), ({KX - 0.4}, {KY - 2.23}, 0.3)], r=0.05)')
+put('cold', f'tube([({KX + 0.4}, {KY + 1.1}, {KH + 0.3}), ({KX + 0.4}, {KY + 1.75}, {KH + 0.3}), ({KX + 0.4}, {KY + 2.23}, {KH + 0.3}), ({KX + 0.4}, {KY + 2.23}, 0.3)], r=0.05)')
+put('forklift', box(0.32, 0.5, 0.3, KX + KW / 2 + 0.25, KY + 0.6, 0.45) + f' | add({box(0.06, 0.06, 0.75, KX + KW / 2 + 0.25, KY + 0.33, 0.45)})'
+    + f' | add({box(0.26, 0.3, 0.04, KX + KW / 2 + 0.25, KY + 0.2, 0.47)})')
+put('truck_glass', box(0.04, 0.6, 0.22, 7.47, KY - 1.0, 0.68))
+
+# Marken: parkeringslinjer, lyktstolpar och träd bakom tornet
+put('lines', 'box(0.04, 1.2, 0.01, at=' + pts([(x, -4.0, 0) for x in (0.15, 0.95, 1.75)]) + ')')
+put('lamps', 'cyl(0.04, 1.6, segs=8, at=[(-0.3, -2.6, 0.8), (1.75, -5.1, 0.8), (-5.4, -1.2, 0.8)])')
+put('lamps', 'box(0.2, 0.12, 0.06, at=[(-0.3, -2.6, 1.63), (1.75, -5.1, 1.63), (-5.4, -1.2, 1.63)])')
+put('trees', 'cyl(0.06, 0.7, segs=8, at=[(-6.2, 3.6, 0.35), (-6.2, 5.0, 0.35), (-0.3, 5.2, 0.35)])')
+put('trees', 'sphere(0.5, segs=14, at=[(-6.2, 3.6, 1.0), (-6.2, 5.0, 1.05), (-0.3, 5.2, 1.0)])')
+put('trees', box(3.2, 0.3, 0.4, TX, 5.45, 0))  # häck bakom tornet
+
 emit()
