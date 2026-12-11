@@ -856,10 +856,11 @@ async function init(stepsDone) {
   // En tur är en sluten slinga av vägsträckor. Fordonen håller till höger, saktar in i kurvor och stannar vid hållplatser och bakom varandra.
   const mod = MathUtils.euclideanModulo, P2 = (x, z) => new Vector3(x, 0, z), rev = a => a.slice().reverse();
   const nearest = (pts, x, z) => pts.reduce((m, q, i) => (Math.hypot(q.x - x, q.z - z) < Math.hypot(pts[m].x - x, pts[m].z - z) ? i : m), 0);
-  // Storgatan genom rondellen: in från ena änden, ett halvt varv moturs sett uppifrån, ut i den andra. Radie 6,65 + en halv fil = mitt i körbanan.
-  const arc = a => {
-    const c = Math.cos(a), s = Math.sin(a);
-    return [P2(c * 8.6, s * 8.6), ...Array.from({ length: 13 }, (_, i) => { const t = a - 0.25 - i * (Math.PI - 0.5) / 12; return P2(Math.cos(t) * 6.65, Math.sin(t) * 6.65); }), P2(-c * 8.6, -s * 8.6)];
+  // Storgatan genom rondellen: in från ena änden, ett halvt varv moturs sett uppifrån, ut i den andra. Radie 6,4 + en halv fil = mitt i ringen (5,5–8,4).
+  // En mjuk kurva genom gatans egna punkter och ringen, så in- och utfarten svänger jämnt. Punkterna ute på gatan styr bara riktningen och klipps bort.
+  const arc = (from, to) => {
+    const a = Math.atan2(from[0].z, from[0].x), ring = Array.from({ length: 13 }, (_, i) => { const t = a - 0.5 - i * (Math.PI - 1) / 12; return P2(Math.cos(t) * 6.4, Math.sin(t) * 6.4); });
+    return curve([from[3], from[0], ...ring, to[0], to[3]].map(q => [q.x, q.z]), 48).filter(q => Math.hypot(q.x, q.z) < 8.35);
   };
   const iL = nearest(east, lane[0].x, lane[0].z), toLane = east.slice(0, iL + 1);
   const ENDS = [west.at(-1), east.at(-1), lane.at(-1)], [W, E, L] = ENDS; // vägarnas ändar ute i diset
@@ -870,8 +871,8 @@ async function init(stepsDone) {
     return path;
   }
   const TRIP = {
-    thru: trip(rev(west), arc(SG + Math.PI), east, rev(east), arc(SG), west), // Storgatan hela vägen, över bron och tillbaka
-    lane: trip(rev(west), arc(SG + Math.PI), toLane, lane, rev(lane), rev(toLane), arc(SG), west), // in över bron, ut på landsvägen och tillbaka
+    thru: trip(rev(west), arc(west, east), east, rev(east), arc(east, west), west), // Storgatan hela vägen, över bron och tillbaka
+    lane: trip(rev(west), arc(west, east), toLane, lane, rev(lane), rev(toLane), arc(east, west), west), // in över bron, ut på landsvägen och tillbaka
   };
   // Fordon av några lådor var: [bredd, höjd, längd, underkant, framåt, färg]. Utan färg får lådan fordonets egen. Orange används inte: det är batteriernas färg.
   const AXLE = M.plinth.color, GLASS = C.winDay, INK = M.roofInk.color;
