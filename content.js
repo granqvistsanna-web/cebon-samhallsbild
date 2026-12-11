@@ -137,3 +137,39 @@ export const PLACES = [
     cta: 'Läs mer för myndigheter',
   },
 ];
+
+// Cebons produkter: klicka på ett batteri i 3D (eller "Batteriet här" i platsens kort) för att se produkten.
+// PLATSHÅLLARE: namn, text och fakta är påhittade tills Cebons riktiga produkter finns. Byt bara texterna här.
+// at: platsernas id där batteriet står ('torget' = det stora batteriet i mitten). link läggs efter SITE, som för platserna.
+export const PRODUCTS = [
+  {
+    id: 'hem',
+    at: ['bostader'],
+    kicker: 'Exempelprodukt',
+    title: 'Hembatteri',
+    lead: 'Ett batteri vid huset som tar över när elen går.',
+    facts: ['Kapacitet: 10 kWh (exempel)', 'Tar över på under en sekund', 'Laddas från nätet eller solceller'],
+    link: '#hem',
+    cta: 'Läs mer om produkten',
+  },
+  {
+    id: 'verksamhet',
+    at: ['skola', 'sjukhus', 'foretag', 'militarbas'],
+    kicker: 'Exempelprodukt',
+    title: 'Batteri för verksamheter',
+    lead: 'Reservkraft för det som inte får stanna: kassa, kyl, samband och belysning.',
+    facts: ['Kapacitet: 50–500 kWh (exempel)', 'Tyst och utan avgaser', 'Kan kopplas ihop med ett aggregat'],
+    link: '#verksamheter',
+    cta: 'Läs mer om produkten',
+  },
+  {
+    id: 'lager',
+    at: ['torget'],
+    kicker: 'Exempelprodukt',
+    title: 'Energilager för orten',
+    lead: 'Ett stort batteri som håller igång gemensamma funktioner när nätet är nere.',
+    facts: ['Kapacitet: flera MWh (exempel)', 'Driver gatljus och trygghetspunkter', 'Laddas när elen är billig'],
+    link: '#kommuner',
+    cta: 'Läs mer om produkten',
+  },
+];

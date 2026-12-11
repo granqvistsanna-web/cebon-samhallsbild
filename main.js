@@ -1,6 +1,6 @@
 // Samhället – Cebon. Scen, kontroller, routing och gränssnitt.
 // Innehållet (texterna) ligger i content.js. Här ligger bara 3D och beteende.
-import { SITE, PLACES, IMAGE, STEPS } from './content.js';
+import { SITE, PLACES, IMAGE, STEPS, PRODUCTS } from './content.js';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -226,6 +226,8 @@ async function init(stepsDone) {
   part('disc', G.cyl, M.helipad); part('heli', G.box, M.heli, false, false); part('band', G.band, M.heli, false, false); // helikopterplattan
   part('dome', G.dome, M.clay); part('wire', G.ring, M.plinth, false); // radarkupol och stängseltråd
   part('ao', G.plane, M.ao, false, false); part('glow', G.plane, M.glow, false, false); // kontaktskuggor och batteriljus
+  const battGroup = new THREE.Group(); world.add(battGroup); // batterienheterna, gömda under avbrott utan batterier
+  part('battBox', G.box, M.clay, true, true, battGroup); part('battAccent', G.box, M.accent, false, false, battGroup); part('battAo', G.plane, M.ao, false, false, battGroup);
 
   const dummy = new THREE.Object3D();
   function put(key, x, y, z, sx, sy, sz, ry = 0, owner = null, color = null) {
@@ -302,9 +304,9 @@ async function init(stepsDone) {
     footprints.push([x, z, Math.hypot(w, d) / 2]);
   }
   function battery(x, z, ry = 0, s = 1) {
-    put('box', x, 0, z, 1.3 * s, 1 * s, 0.9 * s, ry);
-    put('accent', x, 1 * s, z, 1.02 * s, 0.07, 0.5 * s, ry);
-    shade(x, 0.26, z, 1.3 * s, 0.9 * s, ry, 0.6); disc('glow', x, 0.275, z, 0.5 * s, 3.2 * s, 0.9);
+    put('battBox', x, 0, z, 1.3 * s, 1 * s, 0.9 * s, ry);
+    put('battAccent', x, 1 * s, z, 1.02 * s, 0.07, 0.5 * s, ry);
+    soft('battAo', x, 0.26, z, 1.3 * s, 0.9 * s, ry, 0.6); disc('glow', x, 0.275, z, 0.5 * s, 3.2 * s, 0.9);
     batteries.push(new Vector3(x, 1.2 * s, z));
     footprints.push([x, z, 1 * s]);
   }
@@ -679,7 +681,7 @@ async function init(stepsDone) {
     });
     raise(n0, LIFT);
     litSpots.slice(l0).forEach(v => (v.y += LIFT)); anims.slice(a0).forEach(a => (a.obj.position.y += LIFT));
-    batteries.slice(b0).forEach(v => { v.y += LIFT; v.base = LIFT; });
+    batteries.slice(b0).forEach(v => { v.y += LIFT; v.base = LIFT; v.place = id; });
     footprints.push([ox, oz, 10.2]);
     const hit = new THREE.Mesh(new THREE.CylinderGeometry(9.2, 9.2, 14, 16).translate(0, 7, 0));
     hit.position.set(ox, 0, oz); hit.visible = false; hit.userData.zone = id; scene.add(hit);
@@ -804,7 +806,7 @@ async function init(stepsDone) {
     mesh.castShadow = p.cast; mesh.receiveShadow = p.receive;
     p.parent.add(mesh); p.mesh = mesh; meshes.push(mesh);
   }
-  P.ao.mesh.renderOrder = -1; // före allt annat genomskinligt
+  P.ao.mesh.renderOrder = P.battAo.mesh.renderOrder = -1; // före allt annat genomskinligt
   const ringMesh = P.ring.mesh;
   ringMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(ringMesh.count * 3), 3);
   // Gömmer en plats platshållare när en riktig modell har laddats.
@@ -1172,6 +1174,8 @@ async function init(stepsDone) {
     $('card-body').innerHTML = (p.image ? `<img src="${esc(p.image)}" alt="${esc(p.imageAlt || '')}">` : '') + p.text.map(t => `<p>${esc(t)}</p>`).join('');
     $('card-keeps').innerHTML = p.keeps.map(k => `<li>${esc(k)}</li>`).join('');
     $('card-cta').href = href(p); $('card-cta').textContent = p.cta;
+    const prod = productAt(p.id); $('card-product').hidden = !prod;
+    if (prod) { $('card-product').textContent = 'Batteriet här: ' + prod.title; $('card-product').onclick = () => openProduct(prod); }
     $('card-count').textContent = `${i + 1} av ${zones.length}`;
     card.classList.remove('fresh'); void card.offsetWidth; card.classList.add('fresh');
     card.inert = false; card.scrollTop = 0;
@@ -1214,31 +1218,53 @@ async function init(stepsDone) {
   $('overview').onclick = () => (current >= 0 ? go() : flyTo(overview.pos, overview.target, 1500));
   $('next').onclick = () => { keepFocus = true; go(zones[(current + 1) % zones.length].id); };
   $('prev').onclick = () => { keepFocus = true; go(zones[(current + zones.length - 1) % zones.length].id); };
-  addEventListener('keydown', e => { if (e.key === 'Escape' && (current >= 0 || aboutOpen)) go(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !$('product').open && (current >= 0 || aboutOpen)) go(); });
+
+  // ---------- Produkter: varje batteri är klickbart och öppnar sin produkt (texterna står i content.js) ----------
+  const productAt = place => PRODUCTS.find(p => p.at.includes(place));
+  function openProduct(p) {
+    $('product-kicker').textContent = p.kicker; $('product-title').textContent = p.title; $('product-lead').textContent = p.lead;
+    $('product-facts').innerHTML = p.facts.map(f => `<li>${esc(f)}</li>`).join('');
+    $('product-cta').href = href(p); $('product-cta').textContent = p.cta;
+    $('product').showModal(); hideHint();
+  }
+  // Osynliga träffytor runt varje batteri och mittbatteriet; en orange ring på marken visar vilket man pekar på.
+  const prodHits = [...batteries.map(b => ({ x: b.x, z: b.z, base: b.base || 0, s: (b.y - (b.base || 0)) / 1.2, place: b.place })),
+    { x: 0, z: 0, base: 0.3, s: 3.1, h: 10, place: 'torget' }].filter(b => productAt(b.place)).map(b => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(1.1 * b.s, 1.1 * b.s, b.h || 1.4 * b.s, 12).translate(0, (b.h || 1.4 * b.s) / 2, 0));
+    m.position.set(b.x, b.base, b.z); m.visible = false; m.userData = { product: productAt(b.place), s: b.s }; scene.add(m); return m;
+  });
+  const hoverRing = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.4, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: ORANGE, toneMapped: false }));
+  hoverRing.visible = false; scene.add(hoverRing);
 
   // Klick och hover i 3D: genomskinliga cylindrar per plats, så att luckor mellan husen också räknas.
   const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), hits = zones.map(z => z.hit);
   let downAt = null, lastPick = 0;
-  const zoneAt = e => {
+  const pick = e => { // batterier först (de står inne i platsernas cylindrar), sedan platserna. Gömda batterier går inte att klicka på.
     ptr.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
     ray.setFromCamera(ptr, camera);
+    const p = battGroup.visible && ray.intersectObjects(prodHits, false)[0];
+    if (p) return { zone: -1, prod: p.object };
     const h = ray.intersectObjects(hits, false)[0];
-    return h ? zones.findIndex(z => z.id === h.object.userData.zone) : -1;
+    return { zone: h ? zones.findIndex(z => z.id === h.object.userData.zone) : -1 };
   };
   const cv = renderer.domElement;
   cv.addEventListener('pointerdown', e => (downAt = [e.clientX, e.clientY]));
   cv.addEventListener('pointerup', e => {
     if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6) return;
-    const i = zoneAt(e); if (i >= 0) go(zones[i].id);
+    const { zone, prod } = pick(e);
+    if (prod) openProduct(prod.userData.product); else if (zone >= 0) go(zones[zone].id);
   });
   cv.addEventListener('pointermove', e => {
     moveHint(e);
     if (e.buttons) { hovered = -1; return; }
     const now = performance.now(); if (now - lastPick < 60) return; lastPick = now;
-    hovered = zoneAt(e);
-    cv.style.cursor = hovered >= 0 ? 'pointer' : '';
+    const { zone, prod } = pick(e);
+    hovered = zone; hoverRing.visible = !!prod;
+    if (prod) { hoverRing.position.set(prod.position.x, prod.position.y + 0.3, prod.position.z); hoverRing.scale.setScalar(prod.userData.s); }
+    cv.style.cursor = hovered >= 0 || prod ? 'pointer' : '';
   });
-  cv.addEventListener('pointerleave', () => { hovered = -1; $('hint').classList.remove('show'); });
+  cv.addEventListener('pointerleave', () => { hovered = -1; hoverRing.visible = false; $('hint').classList.remove('show'); });
 
   // "Dra för att utforska": följer muspekaren tills första dragningen. På pekskärm står den still ovanför raden.
   const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -1345,6 +1371,7 @@ async function init(stepsDone) {
     applyRoom(dt);
     const t = (now - seqT0) / 1000, k = reduceMotion ? 1 : 1 - Math.exp(-dt * 2.6);
     nightK += ((blackout ? 1 : 0) - nightK) * k;
+    battGroup.visible = hub.visible = !blackout || batt; // utan batterier finns inga batterier i bilden
     let live = 1; // elnätet: 1 = på, flimrar 2,2–2,6 s, sedan 0
     if (blackout) {
       const fail = T ? MathUtils.clamp((t - 2.2) / 0.4, 0, 1) : 1;
