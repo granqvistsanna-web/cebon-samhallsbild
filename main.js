@@ -23,7 +23,7 @@ const LAYOUT = {
 // Riktiga modeller: id → './models/<namn>.glb'. Tom = platshållarna i kod används.
 // En modell ersätter platsens byggnader. Platta, ring och batterienhet ligger kvar. Se README.md.
 // ?platshallare visar platshållarna i stället, för att jämföra.
-const MODELS = new URLSearchParams(location.search).has('platshallare') ? {} : { sjukhus: './models/sjukhus.glb', foretag: './models/foretag.glb' };
+const MODELS = new URLSearchParams(location.search).has('platshallare') ? {} : { sjukhus: './models/sjukhus.glb', foretag: './models/foretag.glb', skola: './models/skola.glb' };
 
 // ---------- Textversion: för sökmotorer, skärmläsare och som reservläge ----------
 $('places').innerHTML = PLACES.map(p => `

@@ -6,8 +6,9 @@ En rad per fil i `models/`. Skriv in källan och licensen innan en modell public
 |---|---|---|---|---|
 | `sjukhus.glb` | Sjukhus | Egen, modellerad i [Sculta](https://github.com/wrong-nebula/sculta) med `sjukhus.py` | Egen | – |
 | `foretag.glb` | Företag | Egen, modellerad i [Sculta](https://github.com/wrong-nebula/sculta) med `foretag.py` | Egen | – |
+| `skola.glb` | Skola | Egen, modellerad i [Sculta](https://github.com/wrong-nebula/sculta) med `skola.py` | Egen | – |
 
-Bygg om en modell efter en ändring i skriptet (skriptet skriver Sculta-koden, `sculta.py` har det gemensamma). Byt `sjukhus` mot `foretag` för Företag:
+Bygg om en modell efter en ändring i skriptet (skriptet skriver Sculta-koden, `sculta.py` har det gemensamma). Byt `sjukhus` mot `foretag` eller `skola` för de andra:
 
 ```bash
 python3 models/sjukhus.py | npx -y sculta-3d eval --strict --scene --out /tmp/sjukhus.glb
