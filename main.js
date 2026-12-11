@@ -37,6 +37,7 @@ const LAYOUT = {
 const PLACEHOLDERS = new URLSearchParams(location.search).has('platshallare');
 const MODELS = PLACEHOLDERS ? {} : { sjukhus: './models/sjukhus.glb', foretag: './models/foretag.glb', skola: './models/skola.glb', bostader: './models/bostader.glb', militarbas: './models/militarbas.glb' };
 const BATTERY = PLACEHOLDERS ? null : './models/batteri.glb'; // batterienheten, samma modell vid alla platser (batteri.py)
+const TOWER = PLACEHOLDERS ? null : './models/vattentorn.glb'; // vattentornet (vattentorn.py)
 
 // ---------- Textversion: för sökmotorer, skärmläsare och som reservläge ----------
 $('places').innerHTML = PLACES.map(p => `
@@ -789,8 +790,10 @@ async function init(stepsDone) {
     for (const a of [0, 2.1, 4.2]) put('boxT', x + Math.sin(a) * 0.3, 10, z + Math.cos(a) * 0.3, 0.45, 1.3, 0.12, a);
     footprints.push([x, z, 1.2]); beacons.push({ p: new Vector3(x, 12.3, z), until: 3 });
   }
+  let tower;
   { // vattentornet: pumparna står still, tornet räcker ungefär ett dygn
     const [x, z] = spot(22, 5.3, 2.8);
+    tower = { x, z, from: P.cylT.items.length }; // tornets tre cylindrar, som modellen ersätter
     put('cylT', x, 0, z, 0.7, 6.6, 0.7); put('cylT', x, 6.4, z, 1.9, 2.2, 1.9); put('cylT', x, 8.6, z, 2.05, 0.2, 2.05); disc('ao', x, 0.05, z, 0.7, 1.6);
     footprints.push([x, z, 2.8]); beacons.push({ p: new Vector3(x, 9.1, z), until: 24 });
   }
@@ -1152,7 +1155,7 @@ async function init(stepsDone) {
   });
 
   // ---------- Riktiga modeller (om MODELS har några) ----------
-  if (BATTERY || ids.some(id => MODELS[id])) {
+  if (BATTERY || TOWER || ids.some(id => MODELS[id])) {
     const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
       import('three/addons/loaders/GLTFLoader.js'), import('three/addons/libs/meshopt_decoder.module.js')]);
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -1187,6 +1190,17 @@ async function init(stepsDone) {
       P.battBox.mesh.visible = P.battAccent.mesh.visible = false;
     } catch (e) {
       console.warn('Samhället: batterimodellen kunde inte laddas, lådorna står kvar.', e);
+    }
+    // Vattentornet: modellen ställs där platshållaren stod (skala 1, foten i origo), dörren mot översiktskameran.
+    if (TOWER) try {
+      const model = (await loader.loadAsync(TOWER)).scene;
+      model.traverse(o => { if (!o.isMesh) return; dress(o); if (o.material === M.clay) o.material = M.town; if (/_roof\b/.test(`${o.name} ${o.parent?.name}`)) o.material = M.roof; }); // stadens lera och tak, som husen runt
+      model.position.set(tower.x, 0, tower.z); model.rotation.y = Math.PI / 4; world.add(model);
+      const none = new THREE.Matrix4().makeScale(0, 0, 0);
+      for (let i = tower.from; i < tower.from + 3; i++) P.cylT.mesh.setMatrixAt(i, none);
+      P.cylT.mesh.instanceMatrix.needsUpdate = true;
+    } catch (e) {
+      console.warn('Samhället: vattentornet kunde inte laddas, platshållaren står kvar.', e);
     }
     await Promise.all(ids.filter(id => MODELS[id]).map(async id => {
       try {
