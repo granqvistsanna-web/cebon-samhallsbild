@@ -1059,9 +1059,9 @@ async function init(stepsDone) {
     camera.fov = a >= 1 ? 32 : Math.min(56, 32 + (1 - a) * 44);
     camera.aspect = a; camera.updateProjectionMatrix();
     const tv = Math.tan(MathUtils.degToRad(camera.fov / 2));
-    ovDist = Math.max(47 / tv, 50 / (tv * a)); // plan 1 är bred: Militärbas längst till vänster, Företag längst till höger
+    ovDist = Math.max(43 / tv, 47 / (tv * a)); // plan 1 är bred: Militärbas längst till vänster, Företag längst till höger
     // Lågt, så att kullarna och diset fyller bilden ovanför staden. Målet ligger över marken, så staden hamnar i bildens nedre del.
-    overview.target.set(0, a >= 1 ? 9 : 2, 0);
+    overview.target.set(-3, a >= 1 ? 7 : 2, 3); // lite åt vänster, så Militärbas får plats i kanten
     overview.pos.setFromSphericalCoords(ovDist, a >= 1 ? 1.17 : 0.98, Math.PI / 4).add(overview.target);
     controls.maxDistance = ovDist * 1.5;
     scene.fog.near = ovDist * 1.1; scene.fog.far = ovDist * 3.2; camera.far = ovDist * 6;
