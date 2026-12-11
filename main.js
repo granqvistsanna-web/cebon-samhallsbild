@@ -1285,7 +1285,7 @@ async function init(stepsDone) {
   };
   const cv = renderer.domElement;
   cv.addEventListener('pointerdown', e => (downAt = [e.clientX, e.clientY]));
-  cv.addEventListener('pointerup', e => {
+  cv.addEventListener('click', e => { // click, inte pointerup: annars stänger samma klick produktkortet direkt (closedby=any)
     if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6) return;
     const { zone, prod } = pick(e);
     if (prod) openProduct(prod.userData.product); else if (zone >= 0) go(zones[zone].id);
