@@ -159,7 +159,6 @@
   .hint { position: fixed; left: 0; top: 0; padding: 8px 14px; border-radius: 999px; font: 500 12px/1 var(--body);
     color: var(--ink); background: rgba(255,255,255,.8); pointer-events: none; opacity: 0; transition: opacity .4s; white-space: nowrap; }
   .hint.show { opacity: 1; }
-  .batt-hint::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--accent); vertical-align: -1px; }
   .hint.static { left: 50%; top: auto; bottom: calc(max(18px, env(safe-area-inset-bottom)) + 66px); transform: translateX(-50%); }
 
   /* Kort */
@@ -390,7 +389,6 @@
 </section>
 <p class="status glass" id="status" role="status"></p>
 <div class="hint" id="hint" aria-hidden="true">Dra för att utforska</div>
-<div class="hint static batt-hint" id="batt-hint" aria-hidden="true">Klicka på ett batteri</div>
 
 <aside class="card" id="card" aria-labelledby="card-title" tabindex="-1" inert>
   <button class="close" id="card-close" type="button" aria-label="Stäng och visa hela samhället">

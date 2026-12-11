@@ -10,7 +10,7 @@ const href = p => SITE + p.link;
 
 // GitHub Pages låter webbläsaren spara filerna i 10 minuter. Möter en gammal cachad index.html en ny main.js saknas element:
 // hämta färska kopior en gång och ladda om. Lägg till id här när main.js börjar använda ett nytt element i index.html.
-if (['card-back', 'card-keeps-title', 'batt-hint', 'intro-lines'].some(id => !$(id))) {
+if (['card-back', 'card-keeps-title', 'intro-lines'].some(id => !$(id))) {
   if (!sessionStorage.getItem('samhallet-fresh')) {
     sessionStorage.setItem('samhallet-fresh', '1');
     await Promise.all([location.pathname, './index.html', './main.js', './content.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => {})));
@@ -1436,7 +1436,7 @@ async function init(stepsDone) {
   let prodOn = null;
   function openProduct(p, i, focus) {
     const card = $('card'), from = i >= 0 ? PLACES.find(q => q.id === zones[i].id) : null;
-    prodOn = p; current = i; seenProduct = true; hideHint();
+    prodOn = p; current = i; hideHint();
     card.classList.add('is-product');
     $('card-title').textContent = p.title; $('card-lead').textContent = p.lead; $('card-body').innerHTML = '';
     $('card-keeps-title').textContent = 'I korthet'; $('card-keeps').innerHTML = p.facts.map(f => `<li>${esc(f)}</li>`).join('');
@@ -1461,7 +1461,7 @@ async function init(stepsDone) {
   const hoverRing = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.4, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: ORANGE, toneMapped: false }));
   hoverRing.visible = false; scene.add(hoverRing);
   // Varje batteri får en orange ring som vidgas och tonar ut, så att man ser att det går att klicka på.
-  // I översikten är träffytorna större (inte mittbatteriets, det är stort nog), och en lapp säger "Klicka på ett batteri" tills man har öppnat en produkt.
+  // I översikten är träffytorna större (inte mittbatteriets, det är stort nog).
   // Ringen är en mjuk krusning: skarp framkant, svans som tonar inåt, växer snabbt och saktar in (ease-out) medan den tonar ut.
   // Varje batteri har sin egen fas, så att de inte blinkar i takt. Vid reducerad rörelse står ringen still.
   const pulseGeo = new THREE.RingGeometry(0.6, 1.4, 64).rotateX(-Math.PI / 2);
@@ -1481,7 +1481,6 @@ async function init(stepsDone) {
       }`,
   }), prodHits.length);
   pulse.frustumCulled = false; scene.add(pulse);
-  let seenProduct = false;
   function pulseRings(now) {
     pulse.visible = battGroup.visible;
     if (!reduceMotion) pulse.material.uniforms.t.value = now / 3000; // lugn: en ring var tredje sekund per batteri
@@ -1492,8 +1491,6 @@ async function init(stepsDone) {
       dummy.scale.setScalar(m.userData.s * kk); dummy.updateMatrix(); pulse.setMatrixAt(i, dummy.matrix); // växten sker i shadern
     });
     pulse.instanceMatrix.needsUpdate = true;
-    // ?.: en gammal cachad index.html utan lappen får inte fälla hela 3D-vyn
-    $('batt-hint')?.classList.toggle('show', !seenProduct && current < 0 && !aboutOpen && battGroup.visible && !document.body.classList.contains('intro') && !(hintOn && !fine));
   }
   const ringAt = m => { hoverRing.visible = !!m; if (m) { hoverRing.position.set(m.position.x, m.position.y + 0.3, m.position.z); hoverRing.scale.setScalar(m.userData.s); } };
   // Mittbatteriet får en etikett som platserna, sist i tabbordningen, så att det nås med tangentbordet.
