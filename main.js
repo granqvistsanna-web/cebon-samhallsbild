@@ -500,7 +500,7 @@ async function init(stepsDone) {
   // Lyktor växelvis på var sida av Storgatan genom stan, inte på bron, i en gatumynning eller inne på plattorna.
   for (const main of [west, east]) for (let i = 4, side = 1; i < main.length; i += 4, side = -side) {
     const q = main[i], d = main[i - 1], L = q.distanceTo(d), x = q.x + (q.z - d.z) / L * 1.75 * side, z = q.z - (q.x - d.x) / L * 1.75 * side;
-    if (Math.hypot(x, z) > TOWN - 6 || polyDist(river, x, z) < 5 || [lane, ...Object.values(sides)].some(m => polyDist(m, x, z) < 2.4) || ids.some(id => Math.hypot(LAYOUT[id].pos[0] - x, LAYOUT[id].pos[1] - z) < 10.6)) continue;
+    if (Math.hypot(x, z) > TOWN - 6 || polyDist(river, x, z) < 5 || [lane, ...Object.values(sides)].some(m => polyDist(m, x, z) < 2.4) || ids.some(id => Math.hypot(LAYOUT[id].pos[0] - x, LAYOUT[id].pos[1] - z) < 11.2)) continue;
     lamp(x, z);
   }
   for (let a = 0; a < Math.PI * 2; a += Math.PI / 4) lamp(Math.cos(a) * 4.8, Math.sin(a) * 4.8); // torget är rondellens mitt
@@ -914,10 +914,10 @@ async function init(stepsDone) {
   const heads = halos(fleet.map(() => new Vector3()), 1.2, new Color('#ffe6c8'));
   const veh = new THREE.Object3D(), m4 = new THREE.Matrix4();
   veh.rotation.order = 'YXZ'; // sväng först, luta sedan i backarna
-  const roadY = (x, z) => ground(x, z) + RY + bridges.reduce((y, b) => Math.max(y, 0.2 * (1 - MathUtils.smoothstep(Math.hypot(x - b.p.x, z - b.p.z), b.half - 0.5, b.half + 0.5))), 0); // brobanan ligger högre
+  const roadY = (x, z) => ground(x, z) + RY + bridges.reduce((y, b) => Math.max(y, (0.3 - RY) * (1 - MathUtils.smoothstep(Math.hypot(x - b.p.x, z - b.p.z), b.half - 0.2, b.half + 0.6))), 0); // brobanans ovansida (0,3), ner från kanten först när fordonet lämnat den
   const side = (q, d) => { q.x -= d.z * 0.57; q.z += d.x * 0.57; }; // en halv fil åt höger: högertrafik
   const flat = (p, q) => Math.hypot(p.x - q.x, p.z - q.z);
-  // De tre korsningarna (brofästet och Storgatans två ändar) släpper igenom ett fordon i taget: den som först når fram får korsningen.
+  // Korsningen där landsvägen tar av släpper igenom ett fordon i taget: den som först når fram får korsningen.
   // Överallt annars räcker det att hålla avstånd till den som kör framför. I rondellen delar de två körriktningarna aldrig körbana.
   const junctions = [{ p: east[iL], owner: null }];
   let dark = false; // trafikljusen är släckta: varje korsning blir stopp åt alla håll (sätts i updateMood)
