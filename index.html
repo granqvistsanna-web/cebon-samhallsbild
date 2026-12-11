@@ -87,13 +87,15 @@
     font-weight: 500; }
   .bar button:hover, .bar a:hover { background: rgba(127,127,127,.12); }
   .bar svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
-  /* Huvudknappen: Cebons orange med en blixt, så den syns först i raden. Under avbrottet blir den mörk och säger Avsluta. */
-  #blackout { white-space: nowrap; background: var(--accent); color: var(--ink); font-weight: 700; padding: 0 18px 0 14px; gap: 6px; box-shadow: 0 2px 10px rgba(255,140,26,.35); }
+  /* Huvudknappen uppe till höger, bredvid menyn: i Cebons orange. Under avbrottet blir den mörk och säger Avsluta. */
+  .top-right { display: flex; align-items: flex-start; gap: 10px; }
+  #blackout { display: flex; align-items: center; gap: 7px; min-height: 44px; border: 0; border-radius: 999px; cursor: pointer; white-space: nowrap;
+    font: 700 14px/1 var(--body); background: var(--accent); color: var(--ink); padding: 0 20px 0 16px; box-shadow: 0 4px 16px rgba(255,140,26,.4); }
   #blackout:hover { background: #ffa83f; }
-  #blackout svg { fill: currentColor; stroke: none; }
-  #blackout.on { background: var(--ink); color: #fff; box-shadow: none; }
+  #blackout.on { background: var(--ink); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); }
   #blackout.on:hover { background: #1b5068; }
-  #blackout .short { display: none; }
+  #blackout .short, #blackout .stop, #blackout.on .play { display: none; }
+  #blackout svg { width: 13px; height: 13px; fill: currentColor; } #blackout.on .stop { display: block; } /* spela / stoppa */
   #sound[aria-pressed=true], #day[aria-pressed=true] { color: var(--fg); background: rgba(127,127,127,.14); }
   #sound .on, #sound[aria-pressed=true] .off { display: none; }
   #sound[aria-pressed=true] .on { display: block; }
@@ -310,7 +312,7 @@
     .lead { font-size: 16px; }
     body.open :is(.bar, .status, .clock), body.about :is(.bar, .status, .clock) { opacity: 0; visibility: hidden; }
     /* Mobil: panelen ligger i himlen under sidhuvudet, tidslinjen går vågrätt. */
-    .clock { left: 12px; right: 12px; top: calc(env(safe-area-inset-top) + 70px); width: auto; padding: 12px 14px 12px; border-radius: 12px; transform: translateY(-10px);
+    .clock { left: 12px; right: 12px; top: calc(env(safe-area-inset-top) + 112px); width: auto; padding: 12px 14px 12px; border-radius: 12px; transform: translateY(-10px);
       display: grid; grid-template-columns: 1fr auto; grid-template-areas: "mode mode" "kick batt" "big big" "lamps lamps" "steps steps" "say say"; }
     .clock-mode { margin-bottom: 8px; }
     .clock-lamps { margin-top: 8px; }
@@ -331,13 +333,12 @@
     .bar label { padding: 0 6px 0 12px; }
     .bar input[type=range] { width: 64px; }
     .bar button, .bar a { padding: 0 10px; }
-    #blackout { padding: 0 12px 0 10px; }
+    #blackout { min-height: 40px; font-size: 13px; padding: 0 16px 0 13px; }
+    .top-right { flex-direction: column-reverse; align-items: flex-end; gap: 8px; } /* telefon: knappen under Meny */
     .pin { font-size: 11px; min-height: 30px; padding: 0 10px; }
   }
-  @media (max-width: 400px) { #blackout .full, #blackout svg { display: none; } #blackout .short { display: inline; }
-    .bar .vrid-text, #sound .txt, #day .txt, #replay .txt { display: none; }
-    .bar input[type=range] { width: 48px; } #day, #sound, #replay, #overview { padding: 0 8px; } .bar .sep { display: none; } } /* plats för Intro på smala telefoner */
-  @media (max-width: 350px) { .bar label { display: none; } } /* de smalaste telefonerna: vrid genom att dra i staden i stället */
+  @media (max-width: 400px) { #blackout .full { display: none; } #blackout .short { display: inline; }
+    .bar .vrid-text, #sound .txt, #day .txt, #replay .txt { display: none; } }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition-duration: .01s !important; animation: none !important; }
   }
@@ -359,6 +360,8 @@
       <svg viewBox="0 0 1279 283" aria-hidden="true"><path d="M141.6,0C62.8,0,0,61.3,0,141.3c0,80.4,62.8,141.3,141.6,141.3c50.6,0,93-24.9,115.4-63l-32.6-24.4c-18.8,29.4-46.5,47.2-82.4,47.2c-55.5,0-97.1-42.7-97.1-101.1S86.5,40.2,142,40.2c35.9,0,63.6,17.8,82.4,47.2L257,63C234.2,24.9,192.1,0,141.6,0z"/><path d="M477.6,4.6h-177V278h181.9v-39.4H343.8V152h100.8v-38.1H343.8v-70h133.8L477.6,4.6L477.6,4.6z"/><path fill-rule="evenodd" d="M699.7,77.5c0,21.1-8.2,38.9-22.8,51.4c31.8,10.4,50.6,35.6,50.6,69.6c0,46-34.3,79.6-87.3,79.6H524.7V4.6h94.2C667.9,4.6,699.7,34.8,699.7,77.5z M656.4,79.6c0-22-14.3-36.5-41.6-36.5h-47.7v73.8v18.9v18.9v84.9h69.4c30.6,0,47.3-16.6,47.3-42.3s-16.7-42.7-47.3-42.7h-41.3v-18.9v-18.9h19.7C642.2,116.8,656.4,101.5,656.4,79.6z"/><path d="M1234.3,11.2v164.4L1065.7,10.1v271.3h44.7v-164L1279,282.6V11.2H1234.3z"/><path d="M890.2,0C811.8,0,749,61.3,749,141.3s62.4,141.3,141.2,141.3c77.9,0,141.6-60.9,141.6-141.3C1031.7,61.3,968.1,0,890.2,0z M890.6,40.2c55.1,0,96.7,43.1,96.7,100.7c0,58.8-41.6,101.5-96.7,101.5c-55.9,0-96.7-42.7-96.7-101.5C793.9,82.9,834.7,40.2,890.6,40.2z"/></svg>
     </a>
   </div>
+  <div class="top-right">
+  <button id="blackout" type="button"><svg class="play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.8v10.4L13 8z"/></svg><svg class="stop" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5"/></svg><span class="full">Starta strömavbrott</span><span class="short">Strömavbrott</span></button>
   <div class="nav-wrap">
     <button class="menu-btn glass" id="menu-btn" type="button" aria-expanded="false" aria-controls="menu">Meny</button>
     <nav class="menu glass" id="menu" aria-label="Huvudmeny">
@@ -366,6 +369,7 @@
       <a href="./" aria-current="page">Vad vi gör</a>
       <a href="https://batteriberedskap.cebonsales.workers.dev/#om" target="_top" id="about-link">Om oss</a>
     </nav>
+  </div>
   </div>
 </header>
 
@@ -375,7 +379,6 @@
   <label><span class="vrid-text">Vrid</span> <input id="turn" type="range" min="-180" max="180" step="1" value="45" aria-label="Vrid samhället"></label>
   <span class="sep" aria-hidden="true"></span>
   <button id="overview" type="button">Översikt</button>
-  <button id="blackout" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9 1.5 3.5 9H8l-1 5.5L12.5 7H8z"/></svg><span class="full">Starta strömavbrott</span><span class="short">Strömavbrott</span></button>
   <button id="day" type="button" aria-pressed="false" aria-label="Dag">
     <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"/></svg>
     <span class="txt" aria-hidden="true">Dag</span>
