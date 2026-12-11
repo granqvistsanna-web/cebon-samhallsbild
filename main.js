@@ -330,7 +330,14 @@ async function init(stepsDone) {
   };
   // Ån är stadens ryggrad: in bakifrån till vänster, under bron mitt i stan och ut framför till höger. Skola och Militärbas på västra stranden.
   const river = curve([[-300, -180], [-200, -120], [-130, -78], [-84, -52], [-54, -36], [-31, -22], [-18, -9], [-13, 4], [-9, 18], [1, 33], [22, 47], [52, 60], [100, 78], [160, 100], [260, 140]].map(([x, z]) => PLAN(x, z)), 220);
-  function ground(x, z) {
+  // Vägarna ut ur stan ligger här, före marken, eftersom marken planar ut sig under dem.
+  const road = (pts, n) => curve(pts.map(([x, z]) => PLAN(x, z)), n);
+  // Storgatan i två halvor från rondellens kant (11,67 i planen = 8,4 här), väster över ån och öster mot Företag. Raka närmast rondellen.
+  const west = road([[-5.67, 0], [-9, 0.4], [-13, 1], [-24, 1.5], [-40, 2], [-66, 6], [-100, 4], [-160, -6], [-240, -16]], 160);
+  const east = road([[17.67, 0], [21, 0.1], [30, 1], [54, 3], [90, 6], [130, 8], [190, 12], [270, 16]], 160);
+  const lane = road([[54, 3], [64, 22], [96, 40], [150, 52], [210, 60], [290, 66]], 90);
+  // Kullarna utan vägar.
+  function hill(x, z) {
     const r = Math.hypot(x, z);
     if (r <= TOWN) return 0;
     const roll = 0.5 + 0.25 * (Math.sin(x * 0.021 + 1.3) * Math.cos(z * 0.017 - 0.4) + Math.sin(x * 0.043 - z * 0.037 + 2)); // 0–1: långa åsar
@@ -338,7 +345,20 @@ async function init(stepsDone) {
     const valley = MathUtils.smoothstep(polyDist(river, x, z), 8, 46); // marken ligger kvar på noll längs ån
     return valley * (MathUtils.smoothstep(r, TOWN, TOWN + 70) * (3 + 26 * roll) + MathUtils.smoothstep(r, TOWN, TOWN + 14) * 2.2 * knoll);
   }
-  const land = new THREE.PlaneGeometry(1500, 1500, 200, 200).rotateX(-Math.PI / 2); // räcker förbi diset på alla skärmar
+  // Marken: kullarna, men plan tvärs över vägarna ute i backarna, som en vägbank. Inom 6 från vägens mitt ligger marken på vägens höjd,
+  // sedan går den mjukt över i kullen till 13 ut. Så sticker marken aldrig upp genom vägbanan, och fordon, träd och vägen följer samma yta.
+  function ground(x, z) {
+    if (Math.hypot(x, z) <= TOWN) return 0;
+    let best = Infinity, bx = 0, bz = 0;
+    for (const pts of [west, east, lane]) for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], dx = pts[i].x - a.x, dz = pts[i].z - a.z;
+      const t = MathUtils.clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz), 0, 1), px = a.x + dx * t, pz = a.z + dz * t, d = (x - px) ** 2 + (z - pz) ** 2;
+      if (d < best) { best = d; bx = px; bz = pz; }
+    }
+    const h = hill(x, z);
+    return best > 169 ? h : MathUtils.lerp(hill(bx, bz), h, MathUtils.smoothstep(Math.sqrt(best), 6, 13));
+  }
+  const land = new THREE.PlaneGeometry(1500, 1500, 300, 300).rotateX(-Math.PI / 2); // räcker förbi diset på alla skärmar; rutor på 5, så vägbanken blir smal
   for (let i = 0, lp = land.attributes.position; i < lp.count; i++) lp.setY(i, ground(lp.getX(i), lp.getZ(i)));
   land.computeVertexNormals();
   // Markens färg: papper i några mjuka toner. Ängar lite varmare eller grönare, toppar ljusare, sluttningar och svackor en aning mörkare, fuktigt nära ån.
@@ -468,11 +488,6 @@ async function init(stepsDone) {
   // ---------- Vägnät (plan 1): Storgatan genom rondellen och över bron, korta gator upp till varje plats, landsvägen ut åt höger ----------
   const rondell = new THREE.Mesh(new THREE.RingGeometry(5.5, 8.4, 64).rotateX(-Math.PI / 2), M.road);
   rondell.position.y = RY + 0.008; rondell.receiveShadow = true; world.add(rondell); // över Storgatans ände, som går in under ringen
-  const road = (pts, n) => curve(pts.map(([x, z]) => PLAN(x, z)), n);
-  // Storgatan i två halvor från rondellens kant (11,67 i planen = 8,4 här), väster över ån och öster mot Företag. Raka närmast rondellen.
-  const west = road([[-5.67, 0], [-9, 0.4], [-13, 1], [-24, 1.5], [-40, 2], [-66, 6], [-100, 4], [-160, -6], [-240, -16]], 160);
-  const east = road([[17.67, 0], [21, 0.1], [30, 1], [54, 3], [90, 6], [130, 8], [190, 12], [270, 16]], 160);
-  const lane = road([[54, 3], [64, 22], [96, 40], [150, 52], [210, 60], [290, 66]], 90);
   // Gatorna upp till plattorna. Militärbasen och Företag ligger bakom Storgatan, Skola och Bostäder framför.
   const sideAt = { sjukhus: [[30, 1], [30, -5.6]], bostader: [[22, 0.6], [22, 9.4]], skola: [[-30, 1.75], [-30, 4.4]], militarbas: [[-54, 4.15], [-54, -0.4]], foretag: [[60, 3.5], [60, -0.4]] };
   const sides = Object.fromEntries(Object.entries(sideAt).map(([id, pts]) => [id, road(pts, 12)])); // många punkter, så kantstenens lucka bara blir där gatan ansluter
@@ -952,24 +967,31 @@ async function init(stepsDone) {
   const junctions = cross.map((j, n) => ({ ...j, owner: null, occ: new Map(), t: n * 6.3, phase: n ? [14, 4] : [9, 5] })); // sekunder grönt: Storgatan, anslutande gata
   const green = (j, main) => { const [a, b] = j.phase, t = j.t % (a + b + 5); return main ? t < a : t >= a + 2.5 && t < a + 2.5 + b; };
   let dark = false; // trafikljusen är släckta: varje korsning blir stopp åt alla håll (sätts i updateMood)
+  // Ute i diset vid vägarnas ändar släpps fordonen tillbaka minst HEAD sekunder isär, så att de inte kommer in i stan i klump.
+  const HEAD = 9, left = ENDS.map(() => -99);
+  let clock = 0;
   function drive(dt) {
     const hp = heads.geometry.attributes.position;
     let n = 0;
+    clock += dt;
     for (const j of junctions) j.t += dt;
     for (const c of fleet) {
       // Fart: fortare på landsvägen, lugnt i kurvor, mjuk inbromsning mot hållplatsen.
       let want = Math.hypot(c.pos.x, c.pos.z) > TOWN ? 9 : 4.5;
       if (c.bend) want = Math.min(want, 2.6);
-      if (c.hold > 0) {
-        c.hold -= dt; want = 0;
-        if (c.hold <= 0 && c.vis < 0.5 && fleet.some(o => o !== c && o.hold <= 0 && o.vis < 0.99)) c.hold = 0.5; // ut ur diset en i taget
-      }
+      if (c.hold > 0) { c.hold -= dt; want = 0; }
       else if (c.goal - c.s < 0.05) { c.hold = c.wait; aim(c, c.s + 0.1); want = 0; }
       else want = Math.min(want, Math.sqrt(6 * (c.goal - c.s)));
+      const e = ENDS.findIndex(q => flat(c.pos, q) < 1.5); // längst ut, osynlig
+      if (e < 0) c.cleared = -1;
+      else if (c.hold <= 0 && c.cleared !== e) { if (clock - left[e] < HEAD) want = 0; else { left[e] = clock; c.cleared = e; } }
       // Ingen kör igenom någon annan: håll avstånd till den som kör framför, och vänta utanför en korsning som är upptagen.
-      for (const o of fleet) { // också ute i diset, men inte den som står och väntar längst ut
-        if (o === c || (o.hold > 0 && o.vis < 0.5) || c.h.dot(o.h) < 0.5) continue;
+      for (const o of fleet) { // också ute i diset, men inte den som står still längst ut
+        if (o === c || (o.vis < 0.5 && o.v < 0.1) || c.h.dot(o.h) < 0.5) continue;
         c.probe.forEach((q, k) => { if (Math.min(flat(q, o.a), flat(q, o.b)) < 1.05) want = Math.min(want, k ? o.v + 1 : o.v); });
+        // Luft till den framför i samma fil: drygt en sekunds lucka i farten, så att kön sprider ut sig när den kommer igång.
+        const dx = o.pos.x - c.pos.x, dz = o.pos.z - c.pos.z, ahead = dx * c.h.x + dz * c.h.z;
+        if (ahead > 0 && Math.abs(dx * c.h.z - dz * c.h.x) < 1 && c.h.dot(o.h) > 0.8) want = Math.min(want, Math.max(0, (ahead - c.half - o.half - 1.2) / 1.1));
       }
       for (const j of junctions) {
         const dist = flat(c.pos, j.p), inside = dist < j.R, main = polyDist(j.main, c.pos.x, c.pos.z) < RW + 0.3;
