@@ -331,7 +331,8 @@
     #blackout { padding: 0 12px 0 10px; }
     .pin { font-size: 11px; min-height: 30px; padding: 0 10px; }
   }
-  @media (max-width: 400px) { .bar .vrid-text, #sound .txt, #day .txt { display: none; } }
+  @media (max-width: 400px) { .bar .vrid-text, #sound .txt, #day .txt, #replay .txt { display: none; }
+    .bar input[type=range] { width: 48px; } #day, #sound, #replay, #overview { padding: 0 8px; } .bar .sep { display: none; } } /* plats för Intro på smala telefoner */
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition-duration: .01s !important; animation: none !important; }
   }
@@ -378,6 +379,10 @@
     <svg class="off" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h2.5L8 3v10L4.5 10H2z"/><path d="M11 6l3 4M14 6l-3 4"/></svg>
     <svg class="on" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h2.5L8 3v10L4.5 10H2z"/><path d="M10.5 5.5a3.5 3.5 0 010 5M12.5 3.5a6.3 6.3 0 010 9"/></svg>
     <span class="txt" aria-hidden="true">Ljud</span>
+  </button>
+  <button id="replay" type="button" aria-label="Spela introt igen">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.5-3.6"/><path d="M4.2 1.6v2.9h2.9"/></svg>
+    <span class="txt" aria-hidden="true">Intro</span>
   </button>
 </div>
 <section class="clock glass" id="clock" aria-label="Strömavbrottet">

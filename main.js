@@ -10,7 +10,7 @@ const href = p => SITE + p.link;
 
 // GitHub Pages låter webbläsaren spara filerna i 10 minuter. Möter en gammal cachad index.html en ny main.js saknas element:
 // hämta färska kopior en gång och ladda om. Lägg till id här när main.js börjar använda ett nytt element i index.html.
-if (['card-back', 'card-keeps-title', 'intro-lines'].some(id => !$(id))) {
+if (['card-back', 'card-keeps-title', 'intro-lines', 'replay'].some(id => !$(id))) {
   if (!sessionStorage.getItem('samhallet-fresh')) {
     sessionStorage.setItem('samhallet-fresh', '1');
     await Promise.all([location.pathname, './index.html', './main.js', './content.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => {})));
@@ -84,6 +84,7 @@ let skipIntro = !params.has('intro') && (reduceMotion || /^#\/(omrade\/|om$)/.te
 $('intro-lines').innerHTML = INTRO.map(t => `<p>${esc(t)}</p>`).join('');
 let onSkip = () => {};
 $('skip').onclick = () => { skipIntro = true; onSkip(); };
+$('replay').onclick = () => { location.href = location.pathname + '?intro'; }; // ?intro spelar introt igen, även andra besöket
 $('skip').hidden = skipIntro; // inget att hoppa över vid djuplänk, reducerad rörelse eller andra besöket
 
 let THREE, OrbitControls, RoomEnvironment;
