@@ -43,6 +43,7 @@ const ROUNDABOUT = PLACEHOLDERS ? null : './models/rondell.glb'; // rondellens m
 const BRIDGE = PLACEHOLDERS ? null : './models/bro.glb'; // bron över ån (bro.py)
 const CHURCH = PLACEHOLDERS ? null : './models/kyrka.glb'; // kyrkan (kyrka.py)
 const HUB = PLACEHOLDERS ? null : './models/torgbatteri.glb'; // mittbatteriet på torget (torgbatteri.py)
+const TRIM = PLACEHOLDERS ? null : './models/stadshus.glb'; // takrännor, vindskivor, skorstenshuvar och farstukvistar på stadens hus (stadshus.py)
 
 // ---------- Textversion: för sökmotorer, skärmläsare och som reservläge ----------
 $('places').innerHTML = PLACES.map(p => `
@@ -236,6 +237,10 @@ async function init(stepsDone) {
   part('door', G.plane, M.roofInk, false, false); part('plinth', G.box, M.plinth, false); // sockeln i en ljus, varm grå
   part('plot', G.box, std(0xe7e5da), false); part('hedge', G.box, std(0xbed8cf)); // villatomt med häck
   part('slab', G.box, M.roofInk); part('slabT', G.box, M.roof); // platta tak: en tunn skiva i takfärgen
+  // Stadshusens snickerier (stadshus.py): building() lägger ut lägena här, modellen ritar dem när den har laddats.
+  // Gruppen hänger inte i scenen, så utan modell syns inget. Som P-delar följer de med raise() (gårdarna i backarna).
+  const offstage = new THREE.Group();
+  for (const k of ['gutter', 'pipe', 'barge', 'cap', 'porch']) part('trim_' + k, G.box, M.clay, false, false, offstage);
   part('road', G.box, M.road, false); part('kerb', G.box, M.kerb); part('pad', G.cyl, M.pad, false);
   part('stage', G.cyl, M.stage, false); part('stageEdge', G.cyl, M.stageEdge); part('siteBulb', G.ball, M.siteBulb, false, false); // upphöjda platsscener
   part('ring', G.ring, M.ring, false, false); part('accent', G.box, M.accent, false, false);
@@ -287,7 +292,8 @@ async function init(stepsDone) {
   // win: 'G' = elnätet (släcks vid avbrott), 'B' = batteribackup (lyser orange), null = inga fönster.
   // sun: solpaneler på det platta taket (på andra halvan än trapphuset).
   // hip: tältak i stället för sadeltak. Under taket sticker en tunn ljus takfotslist ut, så taket får en kant och inte ser ut som en kloss.
-  function building(x, z, w, h, d, { ry = 0, roof = 0, hip = false, wing = false, win = 'G', owner = null, sun = false } = {}) {
+  // trim: stadshusens snickerier (takrännor, stuprör, vindskivor, skorstenshuv), porch: farstukvist vid dörren. Bara stadens hus.
+  function building(x, z, w, h, d, { ry = 0, roof = 0, hip = false, wing = false, win = 'G', owner = null, sun = false, trim = true, porch = true } = {}) {
     const t = owner ? '' : 'T'; // platsernas hus eller stadens
     const cs = Math.cos(ry), sn = Math.sin(ry), at = (lx, lz) => [x + lx * cs + lz * sn, z - lx * sn + lz * cs]; // husets egna x/z till världen
     const local = (key, lx, y, lz, sx, sy, sz) => { const [px, pz] = at(lx, lz); put(key, px, y, pz, sx, sy, sz, ry, owner); };
@@ -316,6 +322,19 @@ async function init(stepsDone) {
       if (w >= 2.5 && d >= 2.5) { local('box' + t, w * 0.22, y, -d * 0.22, 0.8, 0.6, 1); local('slab' + t, w * 0.22, y + 0.6, -d * 0.22, 0.9, 0.06, 1.1); } // trapphus
     }
     if (win) windows(x, z, w, h, d, ry, win === 'B' ? 'winB' : 'winG', owner);
+    if (!owner && trim && roof) {
+      for (const s of [-1, 1]) { // rännor längs takfötterna, stuprör vid de främre hörnen
+        local('trim_gutter', s * ((w + 0.42) / 2 + 0.03), h, 0, 1, 1, d + 0.3);
+        local('trim_pipe', s * (w / 2 + 0.06), 0, -d / 2 + 0.15, 1, h, 1);
+        if (hip) { const [px, pz] = at(0, s * ((d + 0.38) / 2 + 0.03)); put('trim_gutter', px, h, pz, 1, 1, w + 0.35, ry + Math.PI / 2); } // tältak: rännor runt om
+        else local('trim_barge', 0, h, s * ((d + 0.3) / 2 + 0.015), w + 0.35, roof, 1); // sadeltak: vindskivor på gavlarna
+      }
+      if (w >= 2 && h < 3) local('trim_cap', w * 0.2, h + roof + 0.3, d * 0.22, 1, 1, 1); // huv på villans skorsten
+    }
+    if (!owner && porch && win) { // farstukvisten vid dörren (samma kolumn som windows() lägger dörren i)
+      const cols = Math.max(1, Math.floor((w - 0.4) / 1.35)), [px, pz] = at(-((cols >> 1) - (cols - 1) / 2) * (w / cols), -d / 2);
+      put('trim_porch', px, 0, pz, 1, 1, 1, ry + Math.PI);
+    }
     if (win === 'B') { // batteridrivet hus: fönstren lyser upp marken runt huset och väggens nedre del
       litSpots.push(new Vector3(x, h * 0.6, z));
       pool(x, 0.27, z, w, d, ry, 4.2, 0.85, 0, owner);
@@ -805,7 +824,7 @@ async function init(stepsDone) {
   { const at = spot(15, 2.2, 4.6); if (at) {
     const [x, z] = at, ry = Math.atan2(x, z);
     church = { x, z, ry, n0: mark() };
-    building(x, z, 3.2, 3.6, 6, { ry, roof: 2 });
+    building(x, z, 3.2, 3.6, 6, { ry, roof: 2, trim: false, porch: false });
     const tx = x + Math.sin(ry) * 3.6, tz = z + Math.cos(ry) * 3.6;
     put('boxT', tx, 0, tz, 1.7, 6.5, 1.7, ry); put('roofT', tx, 6.5, tz, 1.8, 3.4, 1.8, ry); shade(tx, 0.05, tz, 1.7, 1.7, ry, 1.6);
     footprints.push([tx, tz, 1.4], [x - Math.sin(ry) * 3.6, z - Math.cos(ry) * 3.6, 1.4]); // tornet och absiden
@@ -822,7 +841,7 @@ async function init(stepsDone) {
     building(x, z, w, h, d, { ry, hip, wing: L, roof: big ? (rnd() < 0.5 ? 0 : 1.4) : (w + 0.35) * 0.36 }); // ~35° taklutning
     if (L) { // flygeln står vinkelrätt mot huset, i ena bakre hörnet
       const lx = w / 2 + 0.85, lz = -d / 2 + 0.85;
-      building(x + lx * Math.cos(ry) + lz * Math.sin(ry), z - lx * Math.sin(ry) + lz * Math.cos(ry), 1.7, h * 0.9, 2.1, { ry: ry + Math.PI / 2, roof: 2.05 * 0.36 });
+      building(x + lx * Math.cos(ry) + lz * Math.sin(ry), z - lx * Math.sin(ry) + lz * Math.cos(ry), 1.7, h * 0.9, 2.1, { ry: ry + Math.PI / 2, roof: 2.05 * 0.36, porch: false }); // flygelns dörrsida står mot huset
     }
   }
 
@@ -1169,7 +1188,7 @@ async function init(stepsDone) {
   });
 
   // ---------- Riktiga modeller (om MODELS har några) ----------
-  if (BATTERY || TOWER || HUB || MAST || CHURCH || BRIDGE || ROUNDABOUT || ids.some(id => MODELS[id])) {
+  if (BATTERY || TOWER || HUB || MAST || CHURCH || BRIDGE || ROUNDABOUT || TRIM || ids.some(id => MODELS[id])) {
     const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
       import('three/addons/loaders/GLTFLoader.js'), import('three/addons/libs/meshopt_decoder.module.js')]);
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -1232,6 +1251,19 @@ async function init(stepsDone) {
       world.add(model);
     } catch (e) {
       console.warn('Samhället: rondellen kunde inte laddas.', e);
+    }
+    if (TRIM) try { // stadshusens snickerier: varje del i stadshus.glb ritas i lägena building() lade ut (P.trim_*)
+      const model = (await loader.loadAsync(TRIM)).scene; model.updateMatrixWorld(true);
+      model.traverse(o => {
+        if (!o.isMesh) return;
+        dress(o); if (o.material === M.roofInk) o.material = M.roof; // rännor och huvar i stadens takgrå
+        const items = P['trim_' + `${o.parent?.name} ${o.name}`.match(/(gutter|pipe|barge|cap|porch)/)[1]].items;
+        const im = new THREE.InstancedMesh(o.geometry.clone().applyMatrix4(o.matrixWorld), o.material, items.length);
+        items.forEach((it, i) => im.setMatrixAt(i, it.m));
+        im.castShadow = o.castShadow; im.receiveShadow = true; world.add(im);
+      });
+    } catch (e) {
+      console.warn('Samhället: stadshusens detaljer kunde inte laddas.', e);
     }
     if (BRIDGE && bridges.length) try { // bron: allt runt brobanan, som ligger kvar i koden. Sträcks längs bron till brobanans längd.
       const model = (await loader.loadAsync(BRIDGE)).scene, { p, half, ry, rails } = bridges[0];
