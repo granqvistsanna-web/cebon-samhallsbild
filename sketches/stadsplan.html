@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Samhället · tre stadsplaner (skiss)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700;800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0F3E51; --paper: #F5EAE5; --muted: #3F6474; --line: #E4D4CD; --accent: #FD9215; --tq: #9ED2D3;
+    --card: #FBF6F2; --fg: var(--ink); --fg2: rgba(15,62,81,.84); --glass: rgba(255,255,255,.7); --glass-line: rgba(15,62,81,.12);
+    --ok: #3F8F7A; --warn: #C0661A;
+    --display: "Barlow Semi Condensed", "Arial Narrow", sans-serif;
+    --body: Poppins, ui-sans-serif, system-ui, sans-serif;
+  }
+  [data-theme=dark] {
+    --paper: #071d27; --card: #0b2631; --line: #17394a; --fg: #F5EAE5; --fg2: rgba(245,234,229,.8);
+    --glass: rgba(11,38,49,.78); --glass-line: rgba(245,234,229,.12); --ok: #7cc7b2; --warn: #FD9215;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--paper); color: var(--fg); font: 14px/1.5 var(--body); transition: background .4s; }
+  header.top { padding: 28px 40px 8px; display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
+  h1 { font: 800 30px/1 var(--display); letter-spacing: .01em; text-transform: uppercase; margin: 0; }
+  header.top p { margin: 0; color: var(--fg2); font-size: 13px; }
+  main { padding: 12px 40px 120px; }
+
+  .dir { display: none; }
+  .dir.on { display: block; }
+  .dir-head { display: flex; align-items: baseline; gap: 14px; margin: 10px 0 14px; }
+  .dir-head .n { font: 800 44px/1 var(--display); color: var(--muted); }
+  [data-theme=dark] .dir-head .n { color: var(--accent); }
+  .dir-head h2 { font: 800 26px/1 var(--display); text-transform: uppercase; margin: 0; letter-spacing: .01em; }
+  .dir-head .tag { color: var(--fg2); font-size: 13px; }
+
+  .views { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 16px; }
+  figure { margin: 0; background: var(--card); border-radius: 16px; overflow: hidden; position: relative; border: 1px solid var(--line); }
+  figure svg { display: block; width: 100%; height: auto; }
+  figcaption { position: absolute; left: 14px; top: 10px; font: 600 10px/1 var(--body); letter-spacing: .14em; text-transform: uppercase; color: var(--fg2);
+    background: var(--glass); backdrop-filter: blur(8px); padding: 6px 9px; border-radius: 999px; }
+
+  .meta { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
+  .notes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .notes div { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; }
+  .notes h3, .checks h3 { font: 700 15px/1 var(--display); text-transform: uppercase; letter-spacing: .06em; margin: 0 0 8px; }
+  .notes p { margin: 0; color: var(--fg2); }
+  .checks { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; }
+  .checks table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .checks td { padding: 3px 0; border-top: 1px solid var(--line); }
+  .checks td:last-child { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .ok { color: var(--ok); } .warn { color: var(--warn); }
+  .band { font: 800 22px/1 var(--display); }
+
+  /* Jämför: tre kolumner, samma skala */
+  body.compare main { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  body.compare .dir { display: block; }
+  body.compare .views, body.compare .meta, body.compare .notes { grid-template-columns: 1fr; }
+  body.compare .dir-head .n { font-size: 32px; } body.compare .dir-head h2 { font-size: 20px; }
+  body.compare .dir-head { flex-wrap: wrap; } body.compare .dir-head .tag { flex-basis: 100%; }
+  body.compare .notes p { font-size: 12.5px; }
+
+  nav.bar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 4px; padding: 5px;
+    background: var(--glass); backdrop-filter: blur(14px) saturate(160%); border: 1px solid var(--glass-line); border-radius: 999px;
+    box-shadow: 0 18px 40px -18px rgba(15,62,81,.45); z-index: 5; }
+  nav.bar button { font: 500 12px/1 var(--body); color: var(--fg); background: none; border: 0; border-radius: 999px; padding: 10px 14px; cursor: pointer; white-space: nowrap; }
+  nav.bar button kbd { font: 600 10px/1 var(--body); opacity: .55; margin-right: 6px; }
+  nav.bar button[aria-pressed=true] { background: var(--ink); color: #fff; }
+  [data-theme=dark] nav.bar button[aria-pressed=true] { background: var(--accent); color: #071d27; }
+  nav.bar .sep { width: 1px; background: var(--glass-line); margin: 6px 4px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Samhället · tre stadsplaner</h1>
+  <p>Skiss. Kameravy till vänster (samma vinkel som översikten idag, 24°), ritning ovanifrån till höger. Streckad cirkel = ringvägen idag.</p>
+</header>
+<main id="main"></main>
+<nav class="bar" aria-label="Växla skiss">
+  <button data-k="1"><kbd>1</kbd>Ån genom stan</button>
+  <button data-k="2"><kbd>2</kbd>Stationssamhället</button>
+  <button data-k="3"><kbd>3</kbd>Staden i sluttningen</button>
+  <span class="sep"></span>
+  <button data-k="0"><kbd>0</kbd>Jämför</button>
+  <button data-k="d"><kbd>d</kbd>Strömavbrott</button>
+</nav>
+<script>
+// ---------- Hjälpare ----------
+const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, t) => { const A = hex(a), B = hex(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * Math.min(1, Math.max(0, t))).toString(16).padStart(2, '0')).join(''); };
+const segDist = (px, pz, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz; let t = l ? ((px - ax) * dx + (pz - az) * dz) / l : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(px - ax - t * dx, pz - az - t * dz); };
+const lineDist = (pts, x, z) => { let m = 1e9; for (let i = 1; i < pts.length; i++) m = Math.min(m, segDist(x, z, ...pts[i - 1], ...pts[i])); return m; };
+const inPoly = (pts, x, y) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) != (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+const f1 = n => Math.round(n * 10) / 10;
+// Catmull-Rom, så att ån och vägarna blir mjuka
+function smooth(p, n = 6) {
+  if (p.length < 3) return p;
+  const out = [];
+  for (let i = 0; i < p.length - 1; i++) {
+    const a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], d = p[Math.min(p.length - 1, i + 2)];
+    for (let k = 0; k < n; k++) { const t = k / n, t2 = t * t, t3 = t2 * t;
+      out.push([0, 1].map(j => .5 * (2 * b[j] + (-a[j] + c[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t2 + (-a[j] + 3 * b[j] - 3 * c[j] + d[j]) * t3))); }
+  }
+  out.push(p[p.length - 1]); return out;
+}
+function ribbon(p, w) { // bandets kontur i marken: vänster kant fram, höger kant tillbaka
+  const L = [], R = [];
+  p.forEach((q, i) => { const a = p[Math.max(0, i - 1)], b = p[Math.min(p.length - 1, i + 1)]; let dx = b[0] - a[0], dz = b[1] - a[1]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+    L.push([q[0] - dz * w / 2, q[1] + dx * w / 2]); R.push([q[0] + dz * w / 2, q[1] - dx * w / 2]); });
+  return L.concat(R.reverse());
+}
+const circle = (x, z, r, n = 56) => Array.from({ length: n }, (_, i) => [x + Math.cos(i / n * 2 * Math.PI) * r, z + Math.sin(i / n * 2 * Math.PI) * r]);
+const rect = (x, z, w, d, rot = 0) => [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].map(([a, b]) => [x + a * Math.cos(rot) - b * Math.sin(rot), z + a * Math.sin(rot) + b * Math.cos(rot)]);
+function hull(pts) { pts = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [], up = []; for (const p of pts) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (const p of pts.slice().reverse()) { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); } return lo.slice(0, -1).concat(up.slice(0, -1)); }
+
+// Kullar bakom staden, gemensamma för alla tre: de ger bilden ett bortre lager
+const backHills = (x, z) => 18 * sstep(-48, -110, z) * (0.6 + 0.4 * Math.sin(x * 0.045 + 1.2)) + 6 * sstep(70, 130, Math.abs(x));
+
+// ---------- Cebons färger, dag och strömavbrott ----------
+const ORANGE = '#FD9215';
+const PAL = {
+  day: { bg: '#F5EAE5', g1: '#FCF8F5', g0: '#E3D3C9', cool: '#C4C9DE', road: '#D3CCC8', kerb: '#FFFCF9', main: '#C6BFBB', water: '#4F8597', waterHi: '#78A6B4', bank: '#E8DAD0',
+    field: '#F1E6DD', furrow: '#E2D2C8', wall: '#FDFAF7', town: '#F1E8E2', roofP: '#3E6576', roofT: '#9DB2BA', spruce: '#7DB3B6', spruceD: '#5A9195', birch: '#BFE2DF', trunk: '#FFFFFF',
+    pad: '#FFFDFB', padSide: '#E6D8CF', ring: '#FFFFFF', ringLine: '#E8B57A', winP: '#9ED2D3', winT: '#B9D3D6', stone: '#D9CDC5', shadow: 'rgba(63,72,120,.16)', rail: '#3F6474', ballast: '#CFC5BF',
+    label: '#FFFFFF', labelFg: '#0F3E51', planBg: '#F8F0EC', planInk: '#0F3E51', hubBody: '#0F3E51', hubBand: '#F5EAE5', unit: ORANGE, ghost: 'rgba(15,62,81,.35)' },
+  night: { bg: '#071d27', g1: '#17404f', g0: '#081f29', cool: '#03121a', road: '#1d3a46', kerb: '#2a4b57', main: '#24434f', water: '#0a2a37', waterHi: '#164150', bank: '#0e2a35',
+    field: '#123543', furrow: '#0d2c38', wall: '#21414d', town: '#183440', roofP: '#0b2531', roofT: '#122e39', spruce: '#1d4655', spruceD: '#133542', birch: '#2a5867', trunk: '#6f8d96',
+    pad: '#1f3f4b', padSide: '#102c37', ring: ORANGE, ringLine: ORANGE, winP: ORANGE, winT: '#0c2631', stone: '#1e3c48', shadow: 'rgba(0,0,0,.28)', rail: '#5d7f8c', ballast: '#1a3743',
+    label: '#0F3E51', labelFg: '#F5EAE5', planBg: '#0a2430', planInk: '#F5EAE5', hubBody: '#0b2531', hubBand: ORANGE, unit: ORANGE, ghost: 'rgba(245,234,229,.3)' },
+};
+const SUN = (() => { const v = [-0.85, 0.46, 0.38], l = Math.hypot(...v); return v.map(a => a / l); })();
+const NAMES = { bostader: 'Bostäder', skola: 'Skola', sjukhus: 'Sjukhus', foretag: 'Företag', militarbas: 'Militärbas' };
+
+// ---------- Platsernas byggnader (lokala koordinater, pad r 9 = skala 1) ----------
+const KIT = {
+  sjukhus: [{ x: 0, z: -1.5, w: 11, d: 6, h: 11, roof: 'flat' }, { x: -2.5, z: 4, w: 7, d: 4, h: 5, roof: 'flat' }, { x: 4.5, z: 3.5, w: 4, d: 4, h: 3, roof: 'flat' }],
+  skola: [{ x: -1, z: -3, w: 12, d: 4.4, h: 4.4, roof: 'gable', rh: 3 }, { x: 4, z: 2, w: 4.4, d: 6, h: 4.4, roof: 'gable', rh: 3 }],
+  bostader: [{ x: 0, z: -3, w: 12.5, d: 3.6, h: 7.5, roof: 'gable', rh: 2.4 }, { x: 0, z: 3.2, w: 12.5, d: 3.6, h: 7.5, roof: 'gable', rh: 2.4 }],
+  foretag: [{ x: -3, z: -2, w: 5, d: 5, h: 15, roof: 'flat' }, { x: 3, z: 2.5, w: 8, d: 5, h: 4, roof: 'gable', rh: 1.4 }],
+  militarbas: [{ x: 0, z: -1.5, w: 10, d: 6, h: 1.2, roof: 'gable', rh: 3.4 }, { x: -4, z: 4, w: 3, d: 3, h: 2.6, roof: 'flat' }],
+};
+const PLACE_EXTRA = { skola: { flag: [-5.5, 4], pitch: [-2, 3.8, 6, 3.6] }, militarbas: { flag: [5, 4], mast: [4, -5, 11] }, sjukhus: { helipad: true } };
+const QUARTER = {
+  villa: { w: 3.2, d: 4.2, h: 2.6, rh: 2.6, roof: 'gable', gx: 7, gz: 7.5 },
+  lamell: { w: 11, d: 3.4, h: 6.5, rh: 2, roof: 'gable', gx: 13, gz: 8 },
+  radhus: { w: 9, d: 3, h: 3, rh: 2, roof: 'gable', gx: 11, gz: 7 },
+  stad: { w: 6, d: 5, h: 7, rh: 1.8, roof: 'gable', gx: 7.5, gz: 7 },
+  barn: { w: 7, d: 4.5, h: 3, rh: 3, roof: 'gable', gx: 8, gz: 8 },
+};
+
+// ---------- De tre planerna. x = öster, z = söder (mot kameran). Enheter som i main.js ----------
+const DIRS = [
+  {
+    key: '1', name: 'Ån genom stan', tag: 'Ån är ryggraden. Den kommer in bakifrån till vänster, går under bron mitt i stan och ut framför till höger. Platserna ligger på båda stränderna.',
+    good: 'Ån blir den linje ögat följer, som floden hos believin, och delar stan i en västra och en östra sida man kan peka på. Platserna ligger i ett brett, grunt band: inget står bakom mittbatteriet.',
+    cost: 'Ån och bron måste ritas om genom stan, och Militärbasen på andra stranden får en egen skogsväg. Basen hamnar längst ut till vänster och blir minst i bild.',
+    cam: { az: 6, el: 24 },
+    ground: (x, z) => backHills(x, z) + 3 * Math.exp(-((x - 5) ** 2 + (z + 27) ** 2) / 160),
+    rivers: [{ line: smooth([[-130, -78], [-84, -52], [-54, -36], [-31, -22], [-18, -9], [-13, 4], [-9, 18], [1, 33], [22, 47], [52, 60], [100, 78]], 8), w: 6.5 }],
+    lakes: [], islands: [],
+    roads: [
+      { line: smooth([[-66, -6], [-40, 1], [-13, 3], [6, 0], [30, 1], [54, 3], [120, 8]], 6), w: 4.2, main: true },
+      { line: [[5.5, 0], [5, -22]], w: 2.6 }, { line: [[30, 1], [30, -7]], w: 2.6 }, { line: [[20, 1], [20, 10.5]], w: 2.6 },
+      { line: [[-28, 2], [-28, 6]], w: 2.6 }, { line: smooth([[-46, -1], [-49, -5], [-50, -9]], 4), w: 2.4 }, { line: [[56, 3], [56, -2.5]], w: 2.6 },
+      { line: smooth([[54, 3], [62, 28], [76, 70]], 6), w: 3 },
+    ],
+    rails: [], bridges: [{ x: -12.5, z: 3, w: 11, d: 5.2, rot: 0.05 }],
+    torg: { x: 6, z: 0, r: 7 },
+    places: { sjukhus: { x: 30, z: -19, r: 12 }, bostader: { x: 20, z: 21, r: 9.5, rot: 0.08 }, skola: { x: -28, z: 15, r: 9, rot: -0.12 }, militarbas: { x: -50, z: -18, r: 8, rot: 0.35 }, foretag: { x: 56, z: -12, r: 9.5 } },
+    quarters: [
+      { type: 'villa', x: -4, z: -13, cols: 2, rows: 2 }, { type: 'villa', x: 15, z: -12, cols: 1, rows: 2 },
+      { type: 'stad', x: 17, z: -5.2, cols: 2, rows: 1 }, { type: 'stad', x: -1, z: 8.5, cols: 2, rows: 1 },
+      { type: 'villa', x: -24, z: -7, cols: 2, rows: 1 }, { type: 'lamell', x: 41, z: 14, cols: 1, rows: 2 },
+      { type: 'villa', x: 47, z: -31, cols: 2, rows: 1 }, { type: 'barn', x: -22, z: 42, cols: 1, rows: 1, rot: 0.2 }, { type: 'barn', x: 38, z: 46, cols: 1, rows: 1, rot: -0.3 },
+    ],
+    landmarks: [{ type: 'church', x: 5, z: -27, rot: 0 }, { type: 'watertower', x: 64, z: -32 }],
+    fields: [{ x: -30, z: 42, w: 28, d: 14, rot: 0.2 }, { x: -6, z: 55, w: 22, d: 12, rot: 0.45 }, { x: 74, z: 30, w: 24, d: 16, rot: -0.3 }],
+    forest: (x, z) => z < -36 ? 0.95 : x < -40 && z < 6 ? 0.8 : z < -26 && Math.abs(x - 5) > 14 ? 0.5 : 0.05,
+    seed: 11,
+  },
+  {
+    key: '2', name: 'Stationssamhället', tag: 'Järnvägen ligger längs bakkanten. Storgatan går från stationen rakt ner till ån, och torget med batteriet ligger där tvärgatan korsar den.',
+    good: 'Mest igenkännbart svensk: station, Storgatan, rutnät, kyrka vid torget. Banan ger bilden en tydlig bakkant och Storgatan en diagonal som leder in. Företag och Militärbas får egna stickspår.',
+    cost: 'Storgatan går in i bilden, så bandet blir djupare och platserna längst bak blir mindre. Järnväg, station och tåg måste byggas. Svårare att hålla isär platserna när man vrider.',
+    cam: { az: 32, el: 24 },
+    ground: (x, z) => backHills(x, z) * 1.1,
+    rivers: [{ line: smooth([[-130, 46], [-70, 39], [-30, 42], [0, 37], [30, 40], [70, 35], [130, 42]], 8), w: 6 }],
+    lakes: [], islands: [],
+    roads: [
+      { line: [[0, -21], [0, 70]], w: 4.4, main: true },
+      { line: [[-19, -4], [26, -4]], w: 3 },
+      { line: [[-12, -18], [-12, 14]], w: 2.4 }, { line: [[12, -18], [12, 4]], w: 2.4 }, { line: [[-12, 14], [-4, 14]], w: 2.4 },
+      { line: [[12, 4], [19.5, 7]], w: 2.4 }, { line: [[-46, -18], [-36, -10], [-19, -4]], w: 2.6 }, { line: [[0, -21], [26, -18]], w: 2.6 },
+      { line: [[0, 22], [0.5, 22]], w: 2.4 },
+    ],
+    rails: [smooth([[-130, -31], [-60, -31], [0, -30], [60, -28], [130, -24]], 6), [[20, -29.5], [32, -25]], [[-38, -31], [-50, -26]]],
+    bridges: [{ x: 0, z: 38, w: 5.4, d: 11, rot: 0 }],
+    torg: { x: 0, z: -4, r: 7 },
+    places: { sjukhus: { x: -30, z: 6, r: 11 }, skola: { x: 28, z: 11, r: 8.5 }, bostader: { x: 9, z: 25, r: 9, rot: 0.1 }, foretag: { x: 38, z: -16, r: 10 }, militarbas: { x: -58, z: -20, r: 9, rot: 0.2 } },
+    quarters: [
+      { type: 'stad', x: -6, z: -15, cols: 1, rows: 1 }, { type: 'stad', x: 6, z: -15, cols: 1, rows: 1 },
+      { type: 'stad', x: -6.5, z: 7, cols: 1, rows: 2 }, { type: 'stad', x: 6.5, z: 7, cols: 1, rows: 2 },
+      { type: 'villa', x: -18, z: -12, cols: 1, rows: 1 }, { type: 'villa', x: 18, z: -6, cols: 1, rows: 1 },
+      { type: 'villa', x: -12, z: 25, cols: 2, rows: 2 }, { type: 'lamell', x: -30, z: -16, cols: 1, rows: 1 },
+      { type: 'radhus', x: 27, z: 27, cols: 1, rows: 1 }, { type: 'barn', x: 60, z: 6, cols: 1, rows: 1, rot: 0.4 },
+    ],
+    landmarks: [{ type: 'church', x: 18, z: -9.5, rot: 0, small: true }, { type: 'station', x: 0, z: -24.5, rot: 0 }, { type: 'watertower', x: 24, z: -44 }],
+    fields: [{ x: 50, z: 14, w: 22, d: 14, rot: 0.3 }, { x: -44, z: 22, w: 22, d: 12, rot: -0.2 }, { x: 30, z: 54, w: 30, d: 12, rot: 0.1 }],
+    forest: (x, z) => z < -36 ? 0.95 : (x < -46 && z < 12) || (x > 52 && z < -6) ? 0.65 : 0.05,
+    seed: 23,
+  },
+  {
+    key: '3', name: 'Staden i sluttningen', tag: 'Stan klättrar upp från sjön. Sjukhuset ligger på krönet, kyrkan på åsen bredvid. Militärbasen ligger på en holme och sågverket (Företag) på kajen.',
+    good: 'Höjden gör lagren: varje rad står högre än den framför, så allt syns. Sjukhuset och kyrkan på krönet ger en siluett mot himlen, och vattnet ger en lugn förgrund. Storgatan slingrar sig uppför som en ledlinje.',
+    cost: 'Kräver riktig terräng: terrasser, vägar i lutning, plattor som socklar. Kameraflygningarna måste följa höjden. Mest arbete av de tre, och sjön kräver egna stränder och bryggor.',
+    cam: { az: -6, el: 24 },
+    ground: (x, z) => {
+      const slope = 11 * sstep(25, -36, z), crest = 4.5 * Math.exp(-((x - 14) ** 2 + (z + 33) ** 2) / 220), ridge = 3.5 * Math.exp(-((x + 22) ** 2 + (z + 35) ** 2) / 200);
+      const isle = 1.2 * Math.exp(-((x + 40) ** 2 + (z - 47) ** 2) / 90);
+      return slope + crest + ridge + backHills(x, z) * 0.8 + isle;
+    },
+    rivers: [],
+    lakes: [[[-140, 31], [-62, 31], [-46, 28], [-30, 30], [-14, 32], [6, 30], [30, 31], [60, 30], [90, 27], [140, 30], [140, 130], [-140, 130]]],
+    islands: [circle(-40, 47, 12.5, 36).map(([x, z], i) => [x + Math.sin(i * 0.5) * 1.4, z + Math.cos(i * 0.7) * 0.9]), [[33, 29], [59, 29], [60, 44], [56, 47], [36, 47], [32, 43]]],
+    roads: [
+      { line: smooth([[-80, 26], [-38, 25.5], [0, 25], [30, 26.5], [62, 25], [130, 22]], 6), w: 3.2 },
+      { line: smooth([[30, 26], [16, 17], [-2, 9], [-6, -3], [-2, -13], [8, -19], [13, -20]], 6), w: 4.2, main: true },
+      { line: smooth([[-6, -3], [-15, -6], [-23, -9]], 4), w: 2.6 }, { line: smooth([[-2, 9], [10, 6], [22, 3]], 4), w: 2.6 },
+      { line: [[-37, 26], [-37, 30]], w: 2.6 }, { line: [[46, 25.5], [46, 28]], w: 2.6 }, { line: smooth([[-6, -3], [-14, -18], [-20, -28]], 4), w: 2.2 },
+    ],
+    rails: [], bridges: [{ x: -38, z: 32.5, w: 3.8, d: 6.5, rot: 0.15 }],
+    torg: { x: -5, z: -3, r: 7 },
+    places: { sjukhus: { x: 14, z: -32, r: 13 }, skola: { x: -32, z: -12, r: 9, rot: 0.15 }, bostader: { x: 32, z: 2, r: 10, rot: -0.1 }, foretag: { x: 46, z: 37.5, r: 8.5 }, militarbas: { x: -40, z: 47, r: 8, rot: 0.3 } },
+    quarters: [
+      { type: 'villa', x: -20, z: 8, cols: 3, rows: 1 }, { type: 'villa', x: -17, z: 17, cols: 2, rows: 1 }, { type: 'villa', x: 15, z: -7, cols: 2, rows: 1 },
+      { type: 'stad', x: 5, z: 19.5, cols: 1, rows: 1 }, { type: 'stad', x: -9, z: 19.5, cols: 1, rows: 1 },
+      { type: 'lamell', x: 54, z: -4, cols: 1, rows: 2 }, { type: 'radhus', x: 32, z: -16, cols: 1, rows: 1 }, { type: 'villa', x: 64, z: 14, cols: 2, rows: 1 },
+    ],
+    landmarks: [{ type: 'church', x: -22, z: -36, rot: 0 }, { type: 'watertower', x: 44, z: -34 }],
+    fields: [{ x: -58, z: 8, w: 20, d: 14, rot: 0.15 }, { x: 74, z: -2, w: 20, d: 12, rot: -0.2 }],
+    forest: (x, z) => z < -44 ? 0.95 : x < -48 && z < 22 ? 0.55 : x > 62 && z < 8 ? 0.5 : z < -40 && Math.abs(x - 14) > 18 ? 0.6 : 0.05,
+    seed: 37,
+  },
+];
+
+// ---------- Bygg världen (en gång per plan) ----------
+function makeWorld(D) {
+  const R = rng(D.seed), blocks = [], extras = [];
+  const gAt = D.ground;
+  const pads = Object.entries(D.places).map(([id, p]) => {
+    const s = p.r / 9, hs = Math.sqrt(s), rot = p.rot || 0;
+    let gmin = 1e9, gmax = -1e9; circle(p.x, p.z, p.r, 24).forEach(([x, z]) => { const g = gAt(x, z); gmin = Math.min(gmin, g); gmax = Math.max(gmax, g); });
+    const top = gmax + 0.9;
+    KIT[id].forEach(b => { const [x, z] = rect(p.x, p.z, 0, 0, 0)[0]; const ox = b.x * s, oz = b.z * s;
+      blocks.push({ x: p.x + ox * Math.cos(rot) - oz * Math.sin(rot), z: p.z + ox * Math.sin(rot) + oz * Math.cos(rot), w: b.w * s, d: b.d * s, h: b.h * hs, rh: (b.rh || 0) * hs, roof: b.roof, rot, kind: 'place', place: id, g0: top, win: true }); });
+    const ux = p.x + p.r * 0.66, uz = p.z + p.r * 0.5;
+    blocks.push({ x: ux, z: uz, w: 1.8, d: 1.3, h: 1.6, roof: 'flat', rot, kind: 'unit', place: id, g0: top });
+    const ex = PLACE_EXTRA[id] || {};
+    const loc = ([a, b]) => [p.x + a * s * Math.cos(rot) - b * s * Math.sin(rot), p.z + a * s * Math.sin(rot) + b * s * Math.cos(rot)];
+    if (ex.flag) { const [x, z] = loc(ex.flag); extras.push({ type: 'flag', x, z, y: top }); }
+    if (ex.mast) { const [x, z] = loc(ex.mast); extras.push({ type: 'mast', x, z, y: top, h: ex.mast[2] }); }
+    if (ex.pitch) { const [x, z] = loc(ex.pitch); extras.push({ type: 'pitch', x, z, y: top, w: ex.pitch[2] * s, d: ex.pitch[3] * s, rot }); }
+    return { id, ...p, bottom: gmin - 0.6, top };
+  });
+  const T = D.torg; T.top = gAt(T.x, T.z) + 0.5; T.bottom = T.top - 1.2;
+  D.quarters.forEach(q => { const Q = QUARTER[q.type], rot = q.rot || 0;
+    for (let i = 0; i < q.cols; i++) for (let j = 0; j < q.rows; j++) {
+      const lx = (i - (q.cols - 1) / 2) * Q.gx, lz = (j - (q.rows - 1) / 2) * Q.gz;
+      const x = q.x + lx * Math.cos(rot) - lz * Math.sin(rot) + (R() - .5) * .8, z = q.z + lx * Math.sin(rot) + lz * Math.cos(rot) + (R() - .5) * .6;
+      const k = 0.85 + R() * 0.3;
+      blocks.push({ x, z, w: Q.w * (q.type === 'villa' ? k : 1), d: Q.d, h: Q.h * (q.type === 'stad' ? 0.8 + R() * 0.4 : 1), rh: Q.rh, roof: Q.roof, rot: rot + (q.type === 'villa' && R() < .4 ? Math.PI / 2 : 0), kind: q.type === 'barn' ? 'barn' : 'town', g0: gAt(x, z), win: q.type !== 'barn' });
+    } });
+  D.landmarks.forEach(l => { const g = gAt(l.x, l.z);
+    if (l.type === 'church') { const s = l.small ? 0.8 : 1;
+      blocks.push({ x: l.x + 2 * s, z: l.z, w: 10 * s, d: 5 * s, h: 5 * s, rh: 4.2 * s, roof: 'gable', rot: l.rot, kind: 'land', g0: g, win: false });
+      blocks.push({ x: l.x - 4.5 * s, z: l.z, w: 3.2 * s, d: 3.2 * s, h: 10 * s, rh: 8 * s, roof: 'spire', rot: l.rot, kind: 'land', g0: g, win: false }); }
+    if (l.type === 'station') { blocks.push({ x: l.x, z: l.z, w: 12, d: 4.6, h: 4, rh: 2.6, roof: 'gable', rot: l.rot, kind: 'land', g0: g, win: true }); extras.push({ type: 'platform', x: l.x, z: l.z - 3.6, y: g, w: 26, d: 2 }); }
+    if (l.type === 'watertower') extras.push({ type: 'watertower', x: l.x, z: l.z, y: g });
+  });
+  // Var marken är upptagen: vatten, vägar, plattor, hus
+  const busy = (x, z, m = 0) => {
+    if (D.rivers.some(r => lineDist(r.line, x, z) < r.w / 2 + 2 + m)) return true;
+    if (D.lakes.some(l => inPoly(l, x, z)) && !D.islands.some(i => inPoly(i, x, z))) return true;
+    if (D.roads.some(r => lineDist(r.line, x, z) < r.w / 2 + 1.6 + m)) return true;
+    if (D.rails.some(r => lineDist(r, x, z) < 2.6 + m)) return true;
+    if (pads.some(p => Math.hypot(x - p.x, z - p.z) < p.r + 2 + m)) return true;
+    if (Math.hypot(x - T.x, z - T.z) < T.r + 2 + m) return true;
+    if (blocks.some(b => Math.hypot(x - b.x, z - b.z) < Math.max(b.w, b.d) / 2 + 1.8 + m)) return true;
+    if (D.fields.some(f => inPoly(rect(f.x, f.z, f.w, f.d, f.rot), x, z))) return true;
+    if (extras.some(e => e.type === 'watertower' && Math.hypot(x - e.x, z - e.z) < 6)) return true;
+    return false;
+  };
+  const trees = [];
+  for (let i = 0; i < 2600 && trees.length < 520; i++) {
+    const x = (R() - .5) * 200, z = -95 + R() * 160;
+    if (R() > D.forest(x, z) || busy(x, z)) continue;
+    if (trees.some(t => Math.hypot(t.x - x, t.z - z) < 2.6)) continue;
+    const nearWater = D.rivers.some(r => lineDist(r.line, x, z) < 12) || D.lakes.some(l => lineDist(l.concat([l[0]]), x, z) < 10);
+    trees.push({ x, z, g: gAt(x, z), birch: R() < (nearWater ? 0.55 : D.forest(x, z) > .5 ? 0.12 : 0.4), h: 4.2 + R() * 3.2 });
+  }
+  const stones = [];
+  for (let i = 0; i < 400 && stones.length < 16; i++) { const x = (R() - .5) * 140, z = -30 + R() * 90; if (!busy(x, z, 1) && D.forest(x, z) < .2) stones.push({ x, z, g: gAt(x, z), s: 0.7 + R() * 0.9 }); }
+  return { pads, torg: T, blocks, extras, trees, stones };
+}
+
+// ---------- Kameravy: ortografisk, samma vinkel som översikten ----------
+function renderOblique(D, W, P) {
+  const az = D.cam.az * Math.PI / 180, el = D.cam.el * Math.PI / 180;
+  const c = [Math.sin(az), Math.cos(az)], Rv = [c[1], -c[0]], se = Math.sin(el), ce = Math.cos(el);
+  const V = [c[0] * ce, se, c[1] * ce];
+  const pr = (x, y, z) => [x * Rv[0] + z * Rv[1], (x * c[0] + z * c[1]) * se - y * ce];
+  const dep = (x, z) => x * c[0] + z * c[1];
+  const g = D.ground;
+  const ps = pts => pts.map(p => p.map(f1).join(',')).join(' ');
+  const out = [], meta = [];
+  const poly = (pts, fill, extra = '') => `<polygon points="${ps(pts)}" fill="${fill}" ${extra}/>`;
+  const shade = (base, n) => { const k = Math.max(0, n[0] * SUN[0] + n[1] * SUN[1] + n[2] * SUN[2]); return mix(mix(base, P.cool, 0.55), base, 0.35 + 0.65 * k); };
+
+  // Utsnitt: staden plus lite luft, så att kullarna fyller överkanten
+  // Samma utsnitt (170 × 84) i alla tre, centrerat på plattorna, så att jämförelsen är i samma skala
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  W.pads.concat([W.torg]).forEach(p => { const [a, b] = pr(p.x, p.top, p.z); x0 = Math.min(x0, a - p.r); x1 = Math.max(x1, a + p.r); y0 = Math.min(y0, b - 14); y1 = Math.max(y1, b + p.r * se); });
+  const vw = 170, vh = 84, vb = [(x0 + x1) / 2 - vw / 2, (y0 + y1) / 2 - vh / 2 - 6, vw, vh];
+
+  // Mark: ett rutnät som skuggas efter lutning och löses upp mot kanten
+  const N = 3.6, quads = [];
+  for (let x = -120; x < 120; x += N) for (let z = -120; z < 90; z += N) {
+    const h00 = g(x, z), h10 = g(x + N, z), h01 = g(x, z + N), h11 = g(x + N, z + N);
+    const nx = (h00 - h10 + h01 - h11) / (2 * N), nz = (h00 - h01 + h10 - h11) / (2 * N), l = Math.hypot(nx, 1, nz), n = [nx / l, 1 / l, nz / l];
+    const k = Math.max(0, n[0] * SUN[0] + n[1] * SUN[1] + n[2] * SUN[2]);
+    const dist = Math.hypot(x + N / 2, (z + N / 2) * 1.2);
+    let col = mix(P.g0, P.g1, Math.min(1, 0.25 + k * 1.05));
+    col = mix(col, P.bg, sstep(70, 125, dist) * 0.85);
+    const pts = [[x, h00, z], [x + N, h10, z], [x + N, h11, z + N], [x, h01, z + N]].map(q => pr(...q));
+    quads.push({ d: dep(x + N / 2, z + N / 2), s: poly(pts, col, `stroke="${col}" stroke-width=".35"`) });
+  }
+  quads.sort((a, b) => a.d - b.d).forEach(q => out.push(q.s));
+
+  const ground = (pts, lift = 0.05) => pts.map(([x, z]) => pr(x, g(x, z) + lift, z));
+  // Åkrar
+  D.fields.forEach(f => { const r = rect(f.x, f.z, f.w, f.d, f.rot); out.push(poly(ground(r), P.field, `stroke="${P.furrow}" stroke-width=".25"`));
+    for (let i = 1; i < 9; i++) { const t = i / 9 - .5; const a = rect(f.x, f.z, f.w, 0, f.rot)[0], b = rect(f.x, f.z, f.w, 0, f.rot)[1];
+      const off = [-Math.sin(f.rot) * f.d * t, Math.cos(f.rot) * f.d * t]; const [p1, p2] = ground([[a[0] + off[0], a[1] + off[1]], [b[0] + off[0], b[1] + off[1]]], .08);
+      out.push(`<line x1="${f1(p1[0])}" y1="${f1(p1[1])}" x2="${f1(p2[0])}" y2="${f1(p2[1])}" stroke="${P.furrow}" stroke-width=".3"/>`); } });
+  // Vatten
+  D.lakes.forEach(l => { out.push(poly(l.map(([x, z]) => pr(x, -0.05, z)), P.water)); });
+  D.islands.forEach(i => { out.push(poly(i.map(([x, z]) => pr(x, 0.05, z)), P.bank)); out.push(poly(i.map(([x, z]) => pr(x, 0.35, z)), P.g1)); });
+  D.rivers.forEach(r => { out.push(poly(ground(ribbon(r.line, r.w + 2.4), .02), P.bank)); out.push(poly(ground(ribbon(r.line, r.w), .04), P.water));
+    out.push(`<polyline points="${ps(ground(r.line, .06))}" fill="none" stroke="${P.waterHi}" stroke-width=".35" stroke-dasharray="3 5" opacity=".7"/>`); });
+  // Vägar och järnväg
+  D.roads.forEach(r => out.push(poly(ground(ribbon(r.line, r.w + 0.9), .07), P.kerb)));
+  D.roads.forEach(r => out.push(poly(ground(ribbon(r.line, r.w), .09), r.main ? P.main : P.road)));
+  D.rails.forEach(line => { const l = smooth(line, 3); out.push(poly(ground(ribbon(l, 2.4), .08), P.ballast));
+    [-0.55, 0.55].forEach(o => { const side = ribbon(l, Math.abs(o) * 2).slice(o < 0 ? 0 : l.length, o < 0 ? l.length : undefined); out.push(`<polyline points="${ps(ground(side, .12))}" fill="none" stroke="${P.rail}" stroke-width=".28"/>`); }); });
+  D.bridges.forEach(b => { const r = rect(b.x, b.z, b.w, b.d, b.rot), y = g(b.x, b.z) + 0.6; out.push(poly(r.map(([x, z]) => pr(x, y, z)), P.kerb, `stroke="${P.padSide}" stroke-width=".4"`)); });
+  W.extras.filter(e => e.type === 'platform').forEach(e => out.push(poly(rect(e.x, e.z, e.w, e.d).map(([x, z]) => pr(x, e.y + 0.5, z)), P.kerb, `stroke="${P.padSide}" stroke-width=".3"`)));
+
+  // Plattor och torget: låga cylindrar, ritade bakifrån och fram
+  const cyl = (x, z, r, yb, yt, side, top) => { const [sx, syb] = pr(x, yb, z), [, syt] = pr(x, yt, z), ry = r * se;
+    return `<path d="M${f1(sx - r)},${f1(syt)} L${f1(sx - r)},${f1(syb)} A${f1(r)} ${f1(ry)} 0 0 0 ${f1(sx + r)},${f1(syb)} L${f1(sx + r)},${f1(syt)} Z" fill="${side}"/><ellipse cx="${f1(sx)}" cy="${f1(syt)}" rx="${f1(r)}" ry="${f1(ry)}" fill="${top}"/>`; };
+  const flat = [...W.pads.map(p => ({ ...p, isPad: true })), { ...W.torg, isPad: false }].sort((a, b) => dep(a.x, a.z) - dep(b.x, b.z));
+  flat.forEach(p => {
+    out.push(cyl(p.x, p.z, p.r, p.bottom, p.top, P.padSide, p.isPad ? P.pad : mix(P.pad, P.road, .35)));
+    const [sx, sy] = pr(p.x, p.top + 0.02, p.z);
+    out.push(`<ellipse cx="${f1(sx)}" cy="${f1(sy)}" rx="${f1(p.r - 0.7)}" ry="${f1((p.r - 0.7) * se)}" fill="none" stroke="${p.isPad ? P.ringLine : P.padSide}" stroke-width="${p.isPad ? .5 : .3}"/>`);
+    if (!p.isPad) for (let a = 0; a < 12; a++) { const [lx, ly] = pr(p.x + Math.cos(a / 12 * 6.283) * (p.r - 1.4), p.top + 1.2, p.z + Math.sin(a / 12 * 6.283) * (p.r - 1.4)); out.push(`<circle cx="${f1(lx)}" cy="${f1(ly)}" r=".32" fill="${P === PAL.night ? ORANGE : P.padSide}"/>`); }
+  });
+  W.extras.filter(e => e.type === 'pitch').forEach(e => out.push(poly(rect(e.x, e.z, e.w, e.d, e.rot).map(([x, z]) => pr(x, e.y + 0.03, z)), mix(P.pad, P.tq || '#9ED2D3', .25), `stroke="${P === PAL.night ? '#3c6070' : '#FFFFFF'}" stroke-width=".3"`)));
+
+  // Skuggor på marken
+  const blockShadow = b => { const pts = []; const corners = rect(b.x, b.z, b.w, b.d, b.rot); const top = b.h + (b.rh || 0);
+    corners.forEach(([x, z]) => { pts.push([x, z]); pts.push([x - SUN[0] * top / SUN[1], z - SUN[2] * top / SUN[1]]); });
+    return poly(hull(pts).map(([x, z]) => pr(x, b.g0 + 0.03, z)), P.shadow); };
+  W.blocks.forEach(b => out.push(blockShadow(b)));
+  W.trees.forEach(t => { const [sx, sy] = pr(t.x - SUN[0] * t.h * .7, t.g, t.z - SUN[2] * t.h * .7); out.push(`<ellipse cx="${f1(sx)}" cy="${f1(sy)}" rx="${f1(t.h * .3)}" ry="${f1(t.h * .13)}" fill="${P.shadow}" opacity=".7"/>`); });
+
+  // Föremål, bakifrån och fram
+  const objs = [];
+  const faceObj = (b) => {
+    const cs = rect(b.x, b.z, b.w, b.d, b.rot), y0 = b.g0, y1 = b.g0 + b.h, faces = [];
+    const along = b.w >= b.d; // nocken längs den långa sidan
+    const ridge = along ? [rect(b.x, b.z, b.w, 0, b.rot)[0], rect(b.x, b.z, b.w, 0, b.rot)[1]] : [rect(b.x, b.z, 0, b.d, b.rot)[1], rect(b.x, b.z, 0, b.d, b.rot)[2]];
+    const yR = y1 + (b.rh || 0);
+    for (let i = 0; i < 4; i++) { const a = cs[i], q = cs[(i + 1) % 4];
+      const pts = [[a[0], y0, a[1]], [q[0], y0, q[1]], [q[0], y1, q[1]], [a[0], y1, a[1]]];
+      const endWall = b.roof === 'gable' && ((along && (i === 1 || i === 3)) || (!along && (i === 0 || i === 2)));
+      if (endWall) { const r = ridge.reduce((m, p) => Math.hypot(p[0] - (a[0] + q[0]) / 2, p[1] - (a[1] + q[1]) / 2) < Math.hypot(m[0] - (a[0] + q[0]) / 2, m[1] - (a[1] + q[1]) / 2) ? p : m); pts.splice(3, 0, [r[0], yR, r[1]]); }
+      faces.push({ pts, col: b.kind === 'unit' ? P.unit : b.kind === 'place' ? P.wall : P.town, wall: true, base: [a, q] }); }
+    const roofCol = b.kind === 'place' ? P.roofP : b.kind === 'unit' ? mix(P.unit, '#ffffff', .2) : b.kind === 'barn' ? P.roofP : P.roofT;
+    if (b.roof === 'flat') faces.push({ pts: cs.map(([x, z]) => [x, y1, z]), col: roofCol });
+    else if (b.roof === 'spire') { const ap = [b.x, yR, b.z]; for (let i = 0; i < 4; i++) { const a = cs[i], q = cs[(i + 1) % 4]; faces.push({ pts: [[a[0], y1, a[1]], [q[0], y1, q[1]], ap], col: roofCol }); } }
+    else { const [r0, r1] = ridge; const sides = along ? [[cs[0], cs[1]], [cs[2], cs[3]]] : [[cs[1], cs[2]], [cs[3], cs[0]]];
+      sides.forEach(([a, q]) => { const ra = Math.hypot(a[0] - r0[0], a[1] - r0[1]) < Math.hypot(a[0] - r1[0], a[1] - r1[1]) ? r0 : r1, rq = ra === r0 ? r1 : r0;
+        faces.push({ pts: [[a[0], y1, a[1]], [q[0], y1, q[1]], [rq[0], yR, rq[1]], [ra[0], yR, ra[1]]], col: roofCol }); }); }
+    const C = [b.x, (y0 + yR) / 2, b.z]; let svg = '', polys = [];
+    faces.forEach(f => { // normal ut från huset, bort med de som vänder sig från kameran
+      const p = f.pts, u = p[1].map((v, i) => v - p[0][i]), v = p[p.length - 1].map((w, i) => w - p[0][i]);
+      let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const l = Math.hypot(...n) || 1; n = n.map(a => a / l);
+      const fc = [0, 1, 2].map(i => p.reduce((s, q) => s + q[i], 0) / p.length);
+      if ((fc[0] - C[0]) * n[0] + (fc[1] - C[1]) * n[1] + (fc[2] - C[2]) * n[2] < 0) n = n.map(a => -a);
+      if (n[0] * V[0] + n[1] * V[1] + n[2] * V[2] <= 0.001) return;
+      const scr = p.map(q => pr(...q)); polys.push(scr);
+      svg += poly(scr, shade(f.col, n), `stroke="${shade(f.col, n)}" stroke-width=".12" stroke-linejoin="round"`);
+      if (f.wall && b.win && b.kind !== 'unit') { const [a, q] = f.base, len = Math.hypot(q[0] - a[0], q[1] - a[1]), cols = Math.floor(len / 2.3), rows = Math.floor((b.h - 0.5) / 2.2);
+        const wc = b.kind === 'place' ? P.winP : P.winT;
+        for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) { const t0 = (i + 0.3) / cols, t1 = (i + 0.7) / cols, ya = y0 + 0.8 + j * 2.2, yb = ya + 1.1;
+          const P4 = [[t0, ya], [t1, ya], [t1, yb], [t0, yb]].map(([t, y]) => pr(a[0] + (q[0] - a[0]) * t + n[0] * .03, y, a[1] + (q[1] - a[1]) * t + n[2] * .03));
+          svg += poly(P4, wc, P === PAL.night && b.kind === 'place' ? 'filter="url(#glow)"' : ''); } }
+    });
+    if (b.kind === 'place' && b.place === 'sjukhus' && b.h > 8) { const [hx, hy] = pr(b.x, y1 + 0.02, b.z); svg += `<ellipse cx="${f1(hx)}" cy="${f1(hy)}" rx="2" ry="${f1(2 * se)}" fill="none" stroke="${P === PAL.night ? ORANGE : '#FFFFFF'}" stroke-width=".35"/>`; }
+    return { d: dep(b.x, b.z), svg, polys, place: b.kind === 'place' ? b.place : null, kind: b.kind };
+  };
+  W.blocks.forEach(b => objs.push(faceObj(b)));
+  // Mittbatteriet
+  { const T = W.torg, r = 2.7, yb = T.top, yt = T.top + 10.5, [sx, syb] = pr(T.x, yb, T.z), [, syt] = pr(T.x, yt, T.z), ry = r * se;
+    let s = `<path d="M${f1(sx - r)},${f1(syt)} L${f1(sx - r)},${f1(syb)} A${r} ${f1(ry)} 0 0 0 ${f1(sx + r)},${f1(syb)} L${f1(sx + r)},${f1(syt)} Z" fill="url(#hubG)"/>`;
+    [0.32, 0.5, 0.68].forEach(t => { const y = syb + (syt - syb) * t; s += `<path d="M${f1(sx - r)},${f1(y)} A${r} ${f1(ry)} 0 0 0 ${f1(sx + r)},${f1(y)}" fill="none" stroke="${P.hubBand}" stroke-width=".9" ${P === PAL.night ? 'filter="url(#glow)"' : ''}/>`; });
+    s += `<ellipse cx="${f1(sx)}" cy="${f1(syt)}" rx="${r}" ry="${f1(ry)}" fill="${mix(P.hubBody, '#ffffff', .25)}"/><ellipse cx="${f1(sx)}" cy="${f1(syt - .8)}" rx="1" ry="${f1(se)}" fill="${P.hubBody}"/>`;
+    const bx = sx - 0.3, by = syb + (syt - syb) * 0.84; s += `<path d="M${f1(bx + .5)},${f1(by - 1.1)} L${f1(bx - .6)},${f1(by + .2)} L${f1(bx + .1)},${f1(by + .2)} L${f1(bx - .3)},${f1(by + 1.2)} L${f1(bx + .9)},${f1(by - .3)} L${f1(bx + .2)},${f1(by - .3)} Z" fill="${ORANGE}"/>`;
+    objs.push({ d: dep(T.x, T.z), svg: s, polys: [[[sx - r, syb], [sx + r, syb], [sx + r, syt], [sx - r, syt]]], kind: 'hub' }); }
+  // Övrigt: vattentorn, flaggor, master
+  W.extras.forEach(e => { let s = '';
+    if (e.type === 'watertower') { const [sx, sy] = pr(e.x, e.y, e.z), [, st] = pr(e.x, e.y + 9, e.z), [, tt] = pr(e.x, e.y + 12.5, e.z), r = 3.6, ry = r * se;
+      s = `<rect x="${f1(sx - .9)}" y="${f1(st)}" width="1.8" height="${f1(sy - st)}" fill="${shade(P.town, [-.7, 0, .7])}"/>` +
+        `<path d="M${f1(sx - r)},${f1(tt)} L${f1(sx - r)},${f1(st)} A${r} ${f1(ry)} 0 0 0 ${f1(sx + r)},${f1(st)} L${f1(sx + r)},${f1(tt)} Z" fill="${shade(P.town, [-.5, .2, .8])}"/><ellipse cx="${f1(sx)}" cy="${f1(tt)}" rx="${r}" ry="${f1(ry)}" fill="${P.roofT}"/>`;
+      objs.push({ d: dep(e.x, e.z), svg: s, polys: [[[sx - r, sy], [sx + r, sy], [sx + r, tt], [sx - r, tt]]], kind: 'land' }); }
+    if (e.type === 'flag' || e.type === 'mast') { const h = e.h || 7, [sx, sy] = pr(e.x, e.y, e.z), [, st] = pr(e.x, e.y + h, e.z);
+      s = `<line x1="${f1(sx)}" y1="${f1(sy)}" x2="${f1(sx)}" y2="${f1(st)}" stroke="${P === PAL.night ? '#8aa7b0' : '#8E9CA3'}" stroke-width=".22"/>`;
+      if (e.type === 'flag') s += `<path d="M${f1(sx)},${f1(st)} L${f1(sx + 3)},${f1(st + .45)} L${f1(sx)},${f1(st + .9)} Z" fill="${P === PAL.night ? '#3c6c7a' : '#9ED2D3'}"/>`;
+      else s += `<circle cx="${f1(sx)}" cy="${f1(st)}" r=".45" fill="${ORANGE}" ${P === PAL.night ? 'filter="url(#glow)"' : 'opacity=".8"'}/>`;
+      objs.push({ d: dep(e.x, e.z), svg: s, polys: [], kind: 'x' }); } });
+  W.stones.forEach(t => { const [sx, sy] = pr(t.x, t.g + t.s * .35, t.z); objs.push({ d: dep(t.x, t.z), svg: `<ellipse cx="${f1(sx)}" cy="${f1(sy)}" rx="${f1(t.s)}" ry="${f1(t.s * .62)}" fill="${shade(P.stone, [-.6, .6, .5])}"/><ellipse cx="${f1(sx - t.s * .3)}" cy="${f1(sy - t.s * .2)}" rx="${f1(t.s * .45)}" ry="${f1(t.s * .25)}" fill="${mix(P.stone, '#ffffff', .35)}"/>`, polys: [] }); });
+  W.trees.forEach(t => { const [bx, by] = pr(t.x, t.g, t.z); let s;
+    if (t.birch) { const [, cy] = pr(t.x, t.g + t.h * .72, t.z); const rr = t.h * .26;
+      s = `<line x1="${f1(bx)}" y1="${f1(by)}" x2="${f1(bx)}" y2="${f1(cy)}" stroke="${P.trunk}" stroke-width=".38"/>` +
+        `<ellipse cx="${f1(bx)}" cy="${f1(cy)}" rx="${f1(rr)}" ry="${f1(rr * 1.25)}" fill="${mix(P.birch, P.cool, .25)}"/><ellipse cx="${f1(bx - rr * .3)}" cy="${f1(cy - rr * .3)}" rx="${f1(rr * .62)}" ry="${f1(rr * .8)}" fill="${P.birch}"/>`; }
+    else { const [, ty] = pr(t.x, t.g + t.h, t.z), [, my] = pr(t.x, t.g + t.h * .45, t.z), [, ly] = pr(t.x, t.g + t.h * .12, t.z), w = t.h * .27;
+      s = `<path d="M${f1(bx)},${f1(ty)} L${f1(bx - w * .8)},${f1(my)} L${f1(bx - w * .45)},${f1(my)} L${f1(bx - w)},${f1(ly)} L${f1(bx)},${f1(ly)} Z" fill="${P.spruce}"/>` +
+        `<path d="M${f1(bx)},${f1(ty)} L${f1(bx + w * .8)},${f1(my)} L${f1(bx + w * .45)},${f1(my)} L${f1(bx + w)},${f1(ly)} L${f1(bx)},${f1(ly)} Z" fill="${P.spruceD}"/>`; }
+    objs.push({ d: dep(t.x, t.z), svg: s, polys: [], kind: 'tree' }); });
+  objs.sort((a, b) => a.d - b.d).forEach(o => out.push(o.svg));
+
+  // Etiketter
+  const labels = W.pads.map(p => { const top = Math.max(...W.blocks.filter(b => b.place === p.id).map(b => b.g0 + b.h + (b.rh || 0)));
+    const [sx, sy] = pr(p.x, top + 3.2, p.z), t = NAMES[p.id], w = t.length * 1.12 + 3;
+    return `<g><rect x="${f1(sx - w / 2)}" y="${f1(sy - 1.9)}" width="${f1(w)}" height="3.4" rx="1.7" fill="${P.label}" opacity=".94"/><text x="${f1(sx)}" y="${f1(sy + .45)}" text-anchor="middle" font-family="Poppins" font-weight="600" font-size="1.65" fill="${P.labelFg}">${t}</text></g>`; });
+
+  // ---------- Kontroll: hur mycket av varje plats skyms av något framför? ----------
+  const placeObjs = objs.filter(o => o.place);
+  const occluders = objs.filter(o => o.kind !== 'tree' && o.polys.length);
+  const checks = Object.keys(D.places).map(id => { const mine = placeObjs.filter(o => o.place === id); let inside = 0, hid = 0;
+    const all = mine.flatMap(o => o.polys.flat()); const xs = all.map(p => p[0]), ys = all.map(p => p[1]);
+    const [ax, bx2, ay, by2] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    for (let i = 0; i < 24; i++) for (let j = 0; j < 24; j++) { const x = ax + (bx2 - ax) * (i + .5) / 24, y = ay + (by2 - ay) * (j + .5) / 24;
+      const own = mine.find(o => o.polys.some(pl => inPoly(pl, x, y))); if (!own) continue; inside++;
+      if (occluders.some(o => o.d > own.d + 0.5 && o.place !== id && o.polys.some(pl => inPoly(pl, x, y)))) hid++; }
+    return { id, hidden: inside ? hid / inside : 0 }; });
+  // Bandet: hur brett är det mot hur högt, i bild
+  const bb = W.pads.map(p => { const [sx, sy] = pr(p.x, p.top, p.z); return [sx - p.r, sx + p.r, sy - p.r * se - 12, sy + p.r * se]; });
+  const band = (Math.max(...bb.map(b => b[1])) - Math.min(...bb.map(b => b[0]))) / (Math.max(...bb.map(b => b[3])) - Math.min(...bb.map(b => b[2])));
+  const sizes = W.pads.map(p => p.r);
+
+  const svg = `<svg viewBox="${vb.map(f1).join(' ')}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Kameravy: ${D.name}">
+    <defs><linearGradient id="hubG" x1="0" x2="1"><stop offset="0" stop-color="${mix(P.hubBody, '#7d9fae', .35)}"/><stop offset=".55" stop-color="${P.hubBody}"/><stop offset="1" stop-color="${mix(P.hubBody, '#000000', .3)}"/></linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${P === PAL.night ? '#04131a' : '#d5e6e6'}"/><stop offset=".55" stop-color="${P.bg}"/></linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation=".35" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    <rect x="${f1(vb[0])}" y="${f1(vb[1])}" width="${vb[2]}" height="${vb[3]}" fill="url(#sky)"/>${out.join('')}${labels.join('')}</svg>`;
+  return { svg, checks, band, sizes };
+}
+
+// ---------- Ritning ovanifrån ----------
+function renderPlan(D, W, P, dark) {
+  const o = [], ps = pts => pts.map(p => p.map(f1).join(',')).join(' ');
+  const az = D.cam.az * Math.PI / 180, c = [Math.sin(az), Math.cos(az)];
+  o.push(`<rect x="-80" y="-66" width="160" height="132" fill="${P.planBg}"/>`);
+  // Höjdkurvor (grov marching squares)
+  const lv = [2, 4, 6, 8, 10, 12, 14], st = 2.5;
+  for (let x = -80; x < 80; x += st) for (let z = -66; z < 66; z += st) {
+    const v = [D.ground(x, z), D.ground(x + st, z), D.ground(x + st, z + st), D.ground(x, z + st)], P4 = [[x, z], [x + st, z], [x + st, z + st], [x, z + st]];
+    lv.forEach(L => { const pts = []; for (let i = 0; i < 4; i++) { const a = v[i], b = v[(i + 1) % 4]; if ((a < L) !== (b < L)) { const t = (L - a) / (b - a); pts.push([P4[i][0] + (P4[(i + 1) % 4][0] - P4[i][0]) * t, P4[i][1] + (P4[(i + 1) % 4][1] - P4[i][1]) * t]); } }
+      if (pts.length >= 2) o.push(`<line x1="${f1(pts[0][0])}" y1="${f1(pts[0][1])}" x2="${f1(pts[1][0])}" y2="${f1(pts[1][1])}" stroke="${P.planInk}" stroke-opacity=".12" stroke-width=".25"/>`); });
+  }
+  D.fields.forEach(f => o.push(`<polygon points="${ps(rect(f.x, f.z, f.w, f.d, f.rot))}" fill="${P.field}" stroke="${P.furrow}" stroke-width=".4"/>`));
+  D.lakes.forEach(l => o.push(`<polygon points="${ps(l)}" fill="${P.water}"/>`));
+  D.islands.forEach(i => o.push(`<polygon points="${ps(i)}" fill="${P.planBg}" stroke="${P.bank}" stroke-width=".8"/>`));
+  D.rivers.forEach(r => o.push(`<polygon points="${ps(ribbon(r.line, r.w))}" fill="${P.water}"/>`));
+  W.trees.forEach(t => o.push(`<circle cx="${f1(t.x)}" cy="${f1(t.z)}" r="${t.birch ? 1 : 1.25}" fill="${t.birch ? P.birch : P.spruce}"/>`));
+  D.roads.forEach(r => o.push(`<polyline points="${ps(r.line)}" fill="none" stroke="${r.main ? P.main : P.road}" stroke-width="${r.w}" stroke-linecap="round" stroke-linejoin="round"/>`));
+  D.rails.forEach(l => { o.push(`<polyline points="${ps(smooth(l, 3))}" fill="none" stroke="${P.rail}" stroke-width="1.3"/>`); o.push(`<polyline points="${ps(smooth(l, 3))}" fill="none" stroke="${P.planBg}" stroke-width=".7" stroke-dasharray="1.6 1.6"/>`); });
+  D.bridges.forEach(b => o.push(`<polygon points="${ps(rect(b.x, b.z, b.w, b.d, b.rot))}" fill="${P.kerb}" stroke="${P.planInk}" stroke-opacity=".35" stroke-width=".3"/>`));
+  // Ringvägen idag, som jämförelse
+  o.push(`<circle cx="0" cy="0" r="32" fill="none" stroke="${P.ghost}" stroke-width=".5" stroke-dasharray="1.5 1.5"/>`);
+  W.pads.forEach(p => { o.push(`<circle cx="${p.x}" cy="${p.z}" r="${p.r}" fill="${P.pad}" stroke="${P.padSide}" stroke-width=".6"/><circle cx="${p.x}" cy="${p.z}" r="${p.r - .8}" fill="none" stroke="${P.ringLine}" stroke-width=".5"/>`); });
+  { const T = W.torg; o.push(`<circle cx="${T.x}" cy="${T.z}" r="${T.r}" fill="${mix(P.pad, P.road, .35)}"/><circle cx="${T.x}" cy="${T.z}" r="2.7" fill="${P.hubBody}" stroke="${ORANGE}" stroke-width=".6"/>`); }
+  W.blocks.forEach(b => o.push(`<polygon points="${ps(rect(b.x, b.z, b.w, b.d, b.rot))}" fill="${b.kind === 'unit' ? ORANGE : b.kind === 'place' || b.kind === 'barn' ? P.roofP : b.kind === 'land' ? mix(P.roofP, P.roofT, .4) : P.roofT}"/>`));
+  W.extras.forEach(e => { if (e.type === 'watertower') o.push(`<circle cx="${e.x}" cy="${e.z}" r="3.6" fill="${P.roofT}" stroke="${P.planInk}" stroke-opacity=".3" stroke-width=".3"/>`); });
+  // Etiketter
+  W.pads.forEach(p => o.push(`<text x="${p.x}" y="${f1(p.z + p.r + 3.4)}" text-anchor="middle" font-family="Poppins" font-weight="600" font-size="2.6" fill="${P.planInk}">${NAMES[p.id]}</text>`));
+  const tag = (x, z, t) => o.push(`<text x="${x}" y="${z}" text-anchor="middle" font-family="Poppins" font-size="2" fill="${P.planInk}" opacity=".6">${t}</text>`);
+  D.landmarks.forEach(l => tag(l.x, l.z + (l.type === 'watertower' ? 6.5 : 5.5), { church: 'kyrka', station: 'station', watertower: 'vattentorn' }[l.type]));
+  tag(W.torg.x, W.torg.z - W.torg.r - 1.2, 'torget');
+  // Kameran: var den står och vad den ser
+  const cp = [c[0] * 62, c[1] * 62], ang = Math.atan2(-c[1], -c[0]);
+  const wedge = [-0.5, 0.5].map(a => [cp[0] + Math.cos(ang + a) * 34, cp[1] + Math.sin(ang + a) * 34]);
+  o.push(`<polygon points="${ps([cp, ...wedge])}" fill="${ORANGE}" fill-opacity=".1" stroke="${ORANGE}" stroke-width=".4" stroke-dasharray="1 1"/>`);
+  o.push(`<g transform="translate(${f1(cp[0])},${f1(cp[1])}) rotate(${f1(ang * 180 / Math.PI)})"><rect x="-2.2" y="-1.6" width="3.4" height="3.2" rx=".6" fill="${P.planInk}"/><polygon points="1.2,-1 2.6,-1.8 2.6,1.8 1.2,1" fill="${P.planInk}"/></g>`);
+  o.push(`<text x="${f1(cp[0])}" y="${f1(cp[1] + 5)}" text-anchor="middle" font-family="Poppins" font-weight="600" font-size="2.2" fill="${P.planInk}">kamera</text>`);
+  // Norrpil och skala
+  o.push(`<g transform="translate(72,-58)" fill="${P.planInk}"><polygon points="0,-3.5 1.6,2 0,1 -1.6,2"/><text y="6" text-anchor="middle" font-family="Poppins" font-size="2.2">N</text></g>`);
+  o.push(`<g transform="translate(-74,60)" stroke="${P.planInk}" stroke-width=".4"><line x1="0" y1="0" x2="20" y2="0"/><line x1="0" y1="-1" x2="0" y2="1"/><line x1="20" y1="-1" x2="20" y2="1"/><text x="10" y="-1.6" stroke="none" fill="${P.planInk}" text-anchor="middle" font-family="Poppins" font-size="2">20 enheter</text></g>`);
+  return `<svg viewBox="-80 -66 160 132" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ritning: ${D.name}">${o.join('')}</svg>`;
+}
+
+// ---------- Sidan ----------
+const main = document.getElementById('main');
+const worlds = DIRS.map(makeWorld);
+let theme = 'day', current = '1';
+function render() {
+  const P = PAL[theme === 'dark' ? 'night' : 'day'];
+  main.innerHTML = DIRS.map((D, i) => {
+    const W = worlds[i], ob = renderOblique(D, W, P), plan = renderPlan(D, W, P);
+    const rows = ob.checks.map(c => `<tr><td>${NAMES[c.id]}</td><td class="${c.hidden > 0.08 ? 'warn' : 'ok'}">${c.hidden < 0.01 ? 'fri sikt' : Math.round(c.hidden * 100) + ' % skymt'}</td></tr>`).join('');
+    return `<section class="dir" data-k="${D.key}">
+      <div class="dir-head"><span class="n">${D.key}</span><h2>${D.name}</h2><span class="tag">${D.tag}</span></div>
+      <div class="views"><figure><figcaption>Från kameran</figcaption>${ob.svg}</figure><figure><figcaption>Ovanifrån</figcaption>${plan}</figure></div>
+      <div class="meta"><div class="notes"><div><h3>Bra på</h3><p>${D.good}</p></div><div><h3>Kostar</h3><p>${D.cost}</p></div></div>
+      <div class="checks"><h3>Kontroll</h3><table><tr><td>Bandet i bild, bredd : höjd</td><td class="band">${ob.band.toFixed(1)} : 1</td></tr>
+      <tr><td>Plattornas storlek (radie)</td><td>${Math.min(...ob.sizes)}–${Math.max(...ob.sizes)}</td></tr>${rows}</table></div></div>
+    </section>`;
+  }).join('');
+  sync();
+}
+function sync() {
+  document.body.classList.toggle('compare', current === '0');
+  document.querySelectorAll('.dir').forEach(s => s.classList.toggle('on', s.dataset.k === current));
+  document.querySelectorAll('nav.bar button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === 'd' ? String(theme === 'dark') : String(b.dataset.k === current)));
+}
+function press(k) {
+  if (k === 'd') { theme = theme === 'dark' ? 'day' : 'dark'; document.documentElement.dataset.theme = theme; render(); return; }
+  if (['0', '1', '2', '3'].includes(k)) { current = k; sync(); }
+}
+document.querySelectorAll('nav.bar button').forEach(b => b.addEventListener('click', () => press(b.dataset.k)));
+addEventListener('keydown', e => { if (!e.metaKey && !e.ctrlKey && !e.altKey) press(e.key.toLowerCase()); });
+const q = new URLSearchParams(location.search); if (q.get('v')) current = q.get('v'); if (q.get('d')) { theme = 'dark'; document.documentElement.dataset.theme = 'dark'; }
+render();
+</script>
+</body>
+</html>
