@@ -27,6 +27,15 @@ export const STEPS = [
     'En vecka utan el. Utan lagrad el har ingen haft ljus, samband eller information på flera dygn.'],
 ];
 
+// Introt vid första besöket: raderna tonar fram en i taget medan kameran sjunker mot staden.
+// Den sista står kvar, stor, när ljusen tänds.
+export const INTRO = [
+  'Ett vanligt samhälle en vinterkväll.',
+  'Bostäder, en skola, ett sjukhus, företag och en militärbas.',
+  'Allt hänger på att elen fungerar.',
+  'Håll igång när elen går',
+];
+
 export const PLACES = [
   {
     id: 'bostader',

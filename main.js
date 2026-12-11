@@ -1,6 +1,6 @@
 // Samhället – Cebon. Scen, kontroller, routing och gränssnitt.
 // Innehållet (texterna) ligger i content.js. Här ligger bara 3D och beteende.
-import { SITE, PLACES, IMAGE, STEPS, PRODUCTS } from './content.js';
+import { SITE, PLACES, IMAGE, STEPS, PRODUCTS, INTRO } from './content.js';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -10,7 +10,7 @@ const href = p => SITE + p.link;
 
 // GitHub Pages låter webbläsaren spara filerna i 10 minuter. Möter en gammal cachad index.html en ny main.js saknas element:
 // hämta färska kopior en gång och ladda om. Lägg till id här när main.js börjar använda ett nytt element i index.html.
-if (['card-back', 'card-keeps-title', 'batt-hint'].some(id => !$(id))) {
+if (['card-back', 'card-keeps-title', 'batt-hint', 'intro-lines'].some(id => !$(id))) {
   if (!sessionStorage.getItem('samhallet-fresh')) {
     sessionStorage.setItem('samhallet-fresh', '1');
     await Promise.all([location.pathname, './index.html', './main.js', './content.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => {})));
@@ -78,7 +78,9 @@ const cells = [...$('charge').children];
 const progress = k => cells.forEach((c, i) => c.classList.toggle('on', i < Math.round(k * CELLS)));
 const stuckTimer = setTimeout(() => ($('stuck').hidden = false), 12000);
 
-let skipIntro = reduceMotion || /^#\/(omrade\/|om$)/.test(location.hash) || sessionStorage.getItem('samhallet-intro') === '1';
+// Introt visas bara vid första besöket. ?intro visar det ändå, för att titta på det igen.
+let skipIntro = !params.has('intro') && (reduceMotion || /^#\/(omrade\/|om$)/.test(location.hash) || localStorage.getItem('samhallet-intro') === '1');
+$('intro-lines').innerHTML = INTRO.map(t => `<p>${esc(t)}</p>`).join('');
 let onSkip = () => {};
 $('skip').onclick = () => { skipIntro = true; onSkip(); };
 $('skip').hidden = skipIntro; // inget att hoppa över vid djuplänk, reducerad rörelse eller andra besöket
@@ -1552,6 +1554,7 @@ async function init(stepsDone) {
   // växeln i panelen slår på dem, och då slår de till i orange med en våg. Tid och steg står kvar, så man jämför samma ögonblick.
   let blackout = false, dropped = true, seqT0 = 0, announced = true, flashT = -1e9, batt = false, ready = false, wasOn = false;
   let nightK = 0, battK = 0, flash = 0;
+  let introDark = false, litAt = -Infinity; // introt: natt med släckta ljus tills litAt, sedan flimrar de igång
   const status = $('status');
   let statusTimer = 0;
   function say(text, ms) {
@@ -1638,7 +1641,7 @@ async function init(stepsDone) {
   function updateMood(now, dt) {
     applyRoom(dt);
     const t = (now - seqT0) / 1000, k = reduceMotion ? 1 : 1 - Math.exp(-dt * 2.6);
-    nightK += ((blackout ? 1 : 0) - nightK) * k;
+    nightK += ((blackout || introDark ? 1 : 0) - nightK) * k;
     battGroup.visible = hub.visible = !blackout || batt; // utan batterier finns inga batterier i bilden
     let live = 1; // elnätet: 1 = på, flimrar 2,2–2,6 s, sedan 0
     if (blackout) {
@@ -1646,6 +1649,8 @@ async function init(stepsDone) {
       live = fail === 0 ? 1 : (Math.sin(t * 53) + Math.sin(t * 31) > 0.3 ? 1 : 0.15) * (1 - fail);
       if (fail === 1 && !dropped) { dropped = true; sound.thunk(); }
     }
+    const lit = MathUtils.clamp((now - litAt) / 600, 0, 1);
+    if (lit < 1) live *= lit * (Math.sin(now * 0.053) + Math.sin(now * 0.031) > 0.3 ? 1 : 0.3);
     ready = blackout && t >= 3 * T;
     if (ready && !announced) { announced = true; heldSince = now; narrate(STEPS[step][batt ? 2 : 3]); }
     const battOn = ready && batt;
@@ -1964,7 +1969,7 @@ async function init(stepsDone) {
       const k = Math.min(1, (now - fly.t0) / fly.ms), e = k < 0.5 ? 4 * k * k * k : 1 - (2 - 2 * k) ** 3 / 2;
       const { a, b } = fly;
       controls.target.lerpVectors(fly.from, fly.to, e);
-      sph.set(lerp(a.radius, b.radius, e), Math.max(0.35, lerp(a.phi, b.phi, e) - Math.sin(Math.PI * e) * 0.12), lerp(a.theta, b.theta, e));
+      sph.set(lerp(a.radius, b.radius, e), Math.max(Math.min(0.35, a.phi), lerp(a.phi, b.phi, e) - Math.sin(Math.PI * e) * 0.12), lerp(a.theta, b.theta, e));
       camera.position.copy(controls.target).add(tmp.setFromSpherical(sph));
       if (k === 1) { const done = fly.done; fly = null; done?.(); }
     }
@@ -2035,16 +2040,30 @@ async function init(stepsDone) {
     onSkip = () => {};
     loaderEl.classList.add('done');
     document.body.classList.remove('intro');
-    sessionStorage.setItem('samhallet-intro', '1');
+    localStorage.setItem('samhallet-intro', '1');
     showHint();
     route();
   };
   if (skipIntro) return finish();
+  // Mörk start, högt över staden i natten med släckta ljus. Raderna tonar fram en i taget medan kameran sjunker,
+  // ljusen flimrar igång när den landar på översikten, och sedan blir det dag och gränssnittet kommer fram.
+  introDark = true; nightK = 1; litAt = Infinity;
+  controls.minPolarAngle = 0; controls.maxDistance = Infinity; // annars klipper kontrollerna starten uppifrån
+  camera.position.setFromSphericalCoords(ovDist * 2.4, 0.08, Math.PI / 4 - 1.4).add(overview.target);
   loaderEl.classList.add('ready');
-  camera.position.setFromSphericalCoords(ovDist * 1.45, 0.36, Math.PI / 4 - 0.9);
-  let timer = setTimeout(() => {
-    loaderEl.classList.add('done');
-    flyTo(overview.pos, overview.target, 2800, finish);
-  }, 1500);
-  onSkip = () => { clearTimeout(timer); fly = null; camera.position.copy(overview.pos); controls.target.copy(overview.target); finish(); };
+  const lines = [...$('intro-lines').children], timers = [], lastLine = lines.length - 1;
+  const after = (s, fn) => timers.push(setTimeout(fn, s * 1000));
+  const show = (i, on) => lines[i].classList.toggle('show', on);
+  const end = () => {
+    timers.forEach(clearTimeout);
+    introDark = false; litAt = -Infinity;
+    controls.minPolarAngle = 0.35; controls.maxDistance = ovDist * 1.5;
+    finish();
+  };
+  flyTo(overview.pos, overview.target, 8000);
+  for (let i = 0; i < lastLine; i++) { after(0.6 + i * 2.2, () => show(i, true)); after(2.4 + i * 2.2, () => show(i, false)); }
+  after(6.8, () => (litAt = performance.now()));
+  after(7.1, () => show(lastLine, true));
+  after(9.6, end);
+  onSkip = () => { fly = null; camera.position.copy(overview.pos); controls.target.copy(overview.target); nightK = 0; end(); };
 }
