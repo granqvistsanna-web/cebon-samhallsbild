@@ -1259,6 +1259,18 @@ async function init(stepsDone) {
   });
   const hoverRing = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.4, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: ORANGE, toneMapped: false }));
   hoverRing.visible = false; scene.add(hoverRing);
+  const ringAt = m => { hoverRing.visible = !!m; if (m) { hoverRing.position.set(m.position.x, m.position.y + 0.3, m.position.z); hoverRing.scale.setScalar(m.userData.s); } };
+  // Mittbatteriet får en etikett som platserna, sist i tabbordningen, så att det nås med tangentbordet.
+  const hubProd = productAt('torget'), hubHit = prodHits.find(m => m.userData.product === hubProd);
+  const hubPin = hubProd && (() => {
+    const li = document.createElement('li'), b = document.createElement('button');
+    b.type = 'button'; b.className = 'pin glass'; b.textContent = hubProd.title;
+    b.onclick = () => openProduct(hubProd);
+    b.onpointerenter = () => ringAt(hubHit);
+    b.onpointerleave = b.onblur = () => ringAt(null);
+    b.onfocus = () => { if (b.matches(':focus-visible')) ringAt(hubHit); };
+    li.append(b); $('pins').append(li); return b;
+  })();
 
   // Klick och hover i 3D: genomskinliga cylindrar per plats, så att luckor mellan husen också räknas.
   const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), hits = zones.map(z => z.hit);
@@ -1283,8 +1295,7 @@ async function init(stepsDone) {
     if (e.buttons) { hovered = -1; return; }
     const now = performance.now(); if (now - lastPick < 60) return; lastPick = now;
     const { zone, prod } = pick(e);
-    hovered = zone; hoverRing.visible = !!prod;
-    if (prod) { hoverRing.position.set(prod.position.x, prod.position.y + 0.3, prod.position.z); hoverRing.scale.setScalar(prod.userData.s); }
+    hovered = zone; ringAt(prod);
     cv.style.cursor = hovered >= 0 || prod ? 'pointer' : '';
   });
   cv.addEventListener('pointerleave', () => { hovered = -1; hoverRing.visible = false; $('hint').classList.remove('show'); });
@@ -1761,6 +1772,11 @@ async function init(stepsDone) {
       const px = MathUtils.clamp((tmp.x * 0.5 + 0.5) * innerWidth, half, innerWidth - half);
       pins[i].style.transform = `translate(${px.toFixed(1)}px, ${((-tmp.y * 0.5 + 0.5) * innerHeight).toFixed(1)}px) translate(-50%, -100%)`;
     });
+    if (hubPin) { // över mittbatteriet; borta när batterierna är gömda
+      tmp.set(0, 11, 0).project(camera);
+      hubPin.classList.toggle('off', !battGroup.visible || tmp.z > 1 || Math.abs(tmp.x) > 1.1 || Math.abs(tmp.y) > 1.1);
+      hubPin.style.transform = `translate(${((tmp.x * 0.5 + 0.5) * innerWidth).toFixed(1)}px, ${((-tmp.y * 0.5 + 0.5) * innerHeight).toFixed(1)}px) translate(-50%, -100%)`;
+    }
     renderer.render(scene, camera);
     // Orkar inte datorn 25 bilder i sekunden under en dryg sekund stängs oskärpan av för gott: den är den enda delen som kan undvaras.
     if (!noDof) { slow += ((dt > 0.04 ? 1 : 0) - slow) * 0.02; if (slow > 0.7) noDof = true; else blur(); }
