@@ -328,7 +328,14 @@ async function init(stepsDone) {
   };
   // Ån är stadens ryggrad: in bakifrån till vänster, under bron mitt i stan och ut framför till höger. Skola och Militärbas på västra stranden.
   const river = curve([[-300, -180], [-200, -120], [-130, -78], [-84, -52], [-54, -36], [-31, -22], [-18, -9], [-13, 4], [-9, 18], [1, 33], [22, 47], [52, 60], [100, 78], [160, 100], [260, 140]].map(([x, z]) => PLAN(x, z)), 220);
-  function ground(x, z) {
+  // Vägarna ut ur stan ligger här, före marken, eftersom marken planar ut sig under dem.
+  const road = (pts, n) => curve(pts.map(([x, z]) => PLAN(x, z)), n);
+  // Storgatan i två halvor från rondellens kant (11,67 i planen = 8,4 här), väster över ån och öster mot Företag. Raka närmast rondellen.
+  const west = road([[-5.67, 0], [-9, 0.4], [-13, 1], [-24, 1.5], [-40, 2], [-66, 6], [-100, 4], [-160, -6], [-240, -16]], 160);
+  const east = road([[17.67, 0], [21, 0.1], [30, 1], [54, 3], [90, 6], [130, 8], [190, 12], [270, 16]], 160);
+  const lane = road([[54, 3], [64, 22], [96, 40], [150, 52], [210, 60], [290, 66]], 90);
+  // Kullarna utan vägar.
+  function hill(x, z) {
     const r = Math.hypot(x, z);
     if (r <= TOWN) return 0;
     const roll = 0.5 + 0.25 * (Math.sin(x * 0.021 + 1.3) * Math.cos(z * 0.017 - 0.4) + Math.sin(x * 0.043 - z * 0.037 + 2)); // 0–1: långa åsar
@@ -336,7 +343,20 @@ async function init(stepsDone) {
     const valley = MathUtils.smoothstep(polyDist(river, x, z), 8, 46); // marken ligger kvar på noll längs ån
     return valley * (MathUtils.smoothstep(r, TOWN, TOWN + 70) * (3 + 26 * roll) + MathUtils.smoothstep(r, TOWN, TOWN + 14) * 2.2 * knoll);
   }
-  const land = new THREE.PlaneGeometry(1500, 1500, 200, 200).rotateX(-Math.PI / 2); // räcker förbi diset på alla skärmar
+  // Marken: kullarna, men plan tvärs över vägarna ute i backarna, som en vägbank. Inom 6 från vägens mitt ligger marken på vägens höjd,
+  // sedan går den mjukt över i kullen till 13 ut. Så sticker marken aldrig upp genom vägbanan, och fordon, träd och vägen följer samma yta.
+  function ground(x, z) {
+    if (Math.hypot(x, z) <= TOWN) return 0;
+    let best = Infinity, bx = 0, bz = 0;
+    for (const pts of [west, east, lane]) for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], dx = pts[i].x - a.x, dz = pts[i].z - a.z;
+      const t = MathUtils.clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz), 0, 1), px = a.x + dx * t, pz = a.z + dz * t, d = (x - px) ** 2 + (z - pz) ** 2;
+      if (d < best) { best = d; bx = px; bz = pz; }
+    }
+    const h = hill(x, z);
+    return best > 169 ? h : MathUtils.lerp(hill(bx, bz), h, MathUtils.smoothstep(Math.sqrt(best), 6, 13));
+  }
+  const land = new THREE.PlaneGeometry(1500, 1500, 300, 300).rotateX(-Math.PI / 2); // räcker förbi diset på alla skärmar; rutor på 5, så vägbanken blir smal
   for (let i = 0, lp = land.attributes.position; i < lp.count; i++) lp.setY(i, ground(lp.getX(i), lp.getZ(i)));
   land.computeVertexNormals();
   // Markens färg: papper i några mjuka toner. Ängar lite varmare eller grönare, toppar ljusare, sluttningar och svackor en aning mörkare, fuktigt nära ån.
@@ -466,11 +486,6 @@ async function init(stepsDone) {
   // ---------- Vägnät (plan 1): Storgatan genom rondellen och över bron, korta gator upp till varje plats, landsvägen ut åt höger ----------
   const rondell = new THREE.Mesh(new THREE.RingGeometry(5.5, 8.4, 64).rotateX(-Math.PI / 2), M.road);
   rondell.position.y = RY + 0.008; rondell.receiveShadow = true; world.add(rondell); // över Storgatans ände, som går in under ringen
-  const road = (pts, n) => curve(pts.map(([x, z]) => PLAN(x, z)), n);
-  // Storgatan i två halvor från rondellens kant (11,67 i planen = 8,4 här), väster över ån och öster mot Företag. Raka närmast rondellen.
-  const west = road([[-5.67, 0], [-9, 0.4], [-13, 1], [-24, 1.5], [-40, 2], [-66, 6], [-100, 4], [-160, -6], [-240, -16]], 160);
-  const east = road([[17.67, 0], [21, 0.1], [30, 1], [54, 3], [90, 6], [130, 8], [190, 12], [270, 16]], 160);
-  const lane = road([[54, 3], [64, 22], [96, 40], [150, 52], [210, 60], [290, 66]], 90);
   // Gatorna upp till plattorna. Militärbasen och Företag ligger bakom Storgatan, Skola och Bostäder framför.
   const sideAt = { sjukhus: [[30, 1], [30, -5.6]], bostader: [[22, 0.6], [22, 9.4]], skola: [[-30, 1.75], [-30, 4.4]], militarbas: [[-54, 4.15], [-54, -0.4]], foretag: [[60, 3.5], [60, -0.4]] };
   const sides = Object.fromEntries(Object.entries(sideAt).map(([id, pts]) => [id, road(pts, 12)])); // många punkter, så kantstenens lucka bara blir där gatan ansluter
