@@ -8,6 +8,17 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const href = p => SITE + p.link;
 
+// GitHub Pages låter webbläsaren spara filerna i 10 minuter. Möter en gammal cachad index.html en ny main.js saknas element:
+// hämta färska kopior en gång och ladda om. Lägg till id här när main.js börjar använda ett nytt element i index.html.
+if (['card-back', 'card-keeps-title', 'batt-hint'].some(id => !$(id))) {
+  if (!sessionStorage.getItem('samhallet-fresh')) {
+    sessionStorage.setItem('samhallet-fresh', '1');
+    await Promise.all([location.pathname, './index.html', './main.js', './content.js'].map(u => fetch(u, { cache: 'reload' }).catch(() => {})));
+    location.reload();
+    await new Promise(() => {}); // stannar här tills sidan laddas om
+  }
+} else sessionStorage.removeItem('samhallet-fresh');
+
 // Var varje plats står i 3D och hur högt etiketten sitter. Nyckel = id i content.js.
 // Stadsplan 1 ur sketches/stadsplan.html, "Ån genom stan": planens x åt höger och z mot kameran, torget i (6, 0).
 // PLAN vrider den mot översiktskameran (45°), lägger torget i origo och skalar till 0,72.
@@ -592,9 +603,9 @@ async function init(stepsDone) {
     bowl.position.set(0, 0.15, 0.1); bowl.rotation.x = -50 * Math.PI / 180; bowl.castShadow = bowl.receiveShadow = true; g.add(bowl);
     anims.push({ owner, obj: g, fn: t => (g.rotation.y = Math.sin(t * 0.35) * 0.8) });
   }
-  function beacon(x, y, z, owner) { // varningsljus som blinkar i toppen av en mast
+  function beacon(x, y, z, owner, phase = 0) { // varningsljus som blinkar i toppen av en mast
     const m = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), M.accent); m.position.set(x, y, z); world.add(m);
-    anims.push({ owner, obj: m, fn: t => (m.visible = t % 1.6 < 0.2) });
+    anims.push({ owner, obj: m, fn: t => (m.visible = (t + phase) % 1.6 < 0.2) });
   }
   function barrier(x, y, z, owner) { // bommen vid grinden: armen (mot -x) lyfts då och då och sänks igen
     const g = new THREE.Group(); g.position.set(x, y, z); world.add(g);
@@ -686,6 +697,7 @@ async function init(stepsDone) {
       b.radar(-6, 7.25, 2.5);
       b.flag(-3.4, Y + 3.98, 6.35, 0.55); // på modellens flaggstång vid entrén
       b.beacon(1.85, Y + 5.08, 3.45); // på antennen på ledningscentralens tak
+      b.beacon(-5.25, Y + 1.48, 3.95, 0.8); // på radarkupolens topp, i otakt med antennen
       b.sweepDish(-1, Y + 3.0, 4.95); // på modellens parabolfot på taket
       b.barrier(6.08, Y + 0.77, 3.65); // på modellens bomstolpe
       b.put('box', -5.5, Y, 4.1, 1.7, 0.5, 1.7); b.put('dome', -5.5, Y + 0.5, 4.1, 1.15, 1.3, 1.15); // radarkupol
@@ -715,7 +727,7 @@ async function init(stepsDone) {
       lit: (x, y, z) => litSpots.push(new Vector3(ox + x, y, oz + z)),
       flag: (x, y, z, s) => flag(ox + x, y, oz + z, id, s),
       radar: (x, y, z) => radar(ox + x, y, oz + z, id),
-      beacon: (x, y, z) => beacon(ox + x, y, oz + z, id),
+      beacon: (x, y, z, phase) => beacon(ox + x, y, oz + z, id, phase),
       sweepDish: (x, y, z) => sweepDish(ox + x, y, oz + z, id),
       barrier: (x, y, z) => barrier(ox + x, y, oz + z, id),
     });
