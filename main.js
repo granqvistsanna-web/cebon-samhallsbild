@@ -919,7 +919,7 @@ async function init(stepsDone) {
     [TRIP.lane, 'car', SAGE[0], lane[30].x, lane[30].z, [L.x, L.z, 6]],
     [TRIP.thru, 'car', SAGE[2], west[50].x, west[50].z, [W.x, W.z, 5]],
     [TRIP.thru, 'car', M.clay.color, 0, 6.65, [SKm.x, SKm.z, 3]], // i rondellen; stannar vid Skola
-    [TRIP.lane, 'car', SAGE[1], east[12].x, east[12].z, [BO.x, BO.z, 3]], // stannar vid Bostäder
+    [TRIP.lane, 'car', SAGE[1], east[24].x, east[24].z, [BO.x, BO.z, 3]], // stannar vid Bostäder
   ].map(([path, kind, color, x, z, ...stops], i) => {
     const ends = path.getCurveLengths(), at = (x, z) => { const j = nearest(path.curves.map(c => c.v1), x, z); return j ? ends[j - 1] : 0; };
     const c = { i, path, len: path.getLength(), parts: KIND[kind], color, half: KIND[kind][2][2] / 2, stops: stops.map(([x, z, wait]) => [at(x, z), wait]),
@@ -963,8 +963,8 @@ async function init(stepsDone) {
       else if (c.goal - c.s < 0.05) { c.hold = c.wait; aim(c, c.s + 0.1); want = 0; }
       else want = Math.min(want, Math.sqrt(6 * (c.goal - c.s)));
       // Ingen kör igenom någon annan: håll avstånd till den som kör framför, och vänta utanför en korsning som är upptagen.
-      if (c.vis > 0.99) for (const o of fleet) {
-        if (o === c || o.vis < 0.99 || c.h.dot(o.h) < 0.5) continue;
+      for (const o of fleet) { // också ute i diset, men inte den som står och väntar längst ut
+        if (o === c || (o.hold > 0 && o.vis < 0.5) || c.h.dot(o.h) < 0.5) continue;
         c.probe.forEach((q, k) => { if (Math.min(flat(q, o.a), flat(q, o.b)) < 1.05) want = Math.min(want, k ? o.v + 1 : o.v); });
       }
       for (const j of junctions) {
@@ -988,7 +988,7 @@ async function init(stepsDone) {
       c.v += MathUtils.clamp(want - c.v, -6 * dt, 3 * dt); c.s += c.v * dt;
       // Läge och riktning ur fram- och bakaxel på banan, så rundas hörnen av sig själva.
       const at = (t, v) => c.path.getPoint(mod(c.s + t, c.len) / c.len, v);
-      at(-0.7, c.b); at(0.7, c.a); at(1.6, c.probe[0]); at(3, c.probe[1]);
+      at(-0.7, c.b); at(0.7, c.a); at(c.half + 1.8, c.probe[0]); at(c.half + 3.2, c.probe[1]); // känselpunkterna en bit framför nosen: i kö blir det luft mellan fordonen
       c.h.subVectors(c.a, c.b).normalize(); c.probe[1].d.subVectors(c.probe[1], c.probe[0]).normalize(); c.probe[0].d.subVectors(c.probe[0], c.a).normalize();
       c.bend = c.probe[1].d.dot(c.h) < 0.95;
       side(c.b, c.h); side(c.a, c.h); side(c.probe[0], c.probe[0].d); side(c.probe[1], c.probe[1].d);
