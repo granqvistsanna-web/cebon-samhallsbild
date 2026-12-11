@@ -87,10 +87,13 @@
     font-weight: 500; }
   .bar button:hover, .bar a:hover { background: rgba(127,127,127,.12); }
   .bar svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
-  #blackout { background: var(--ink); color: #fff; font-weight: 600; padding: 0 16px; }
-  #blackout:hover { background: #1b5068; }
-  #blackout[aria-pressed=true] { background: var(--accent); color: var(--ink); }
-  #blackout[aria-pressed=true]:hover { background: #ffa83f; }
+  /* Huvudknappen: Cebons orange med en blixt, så den syns först i raden. Under avbrottet blir den mörk och säger Avsluta. */
+  #blackout { white-space: nowrap; background: var(--accent); color: var(--ink); font-weight: 700; padding: 0 18px 0 14px; gap: 6px; box-shadow: 0 2px 10px rgba(255,140,26,.35); }
+  #blackout:hover { background: #ffa83f; }
+  #blackout svg { fill: currentColor; stroke: none; }
+  #blackout.on { background: var(--ink); color: #fff; box-shadow: none; }
+  #blackout.on:hover { background: #1b5068; }
+  #blackout .short { display: none; }
   #sound[aria-pressed=true], #day[aria-pressed=true] { color: var(--fg); background: rgba(127,127,127,.14); }
   #sound .on, #sound[aria-pressed=true] .off { display: none; }
   #sound[aria-pressed=true] .on { display: block; }
@@ -331,7 +334,8 @@
     #blackout { padding: 0 12px 0 10px; }
     .pin { font-size: 11px; min-height: 30px; padding: 0 10px; }
   }
-  @media (max-width: 400px) { .bar .vrid-text, #sound .txt, #day .txt, #replay .txt { display: none; }
+  @media (max-width: 400px) { #blackout .full, #blackout svg { display: none; } #blackout .short { display: inline; }
+    .bar .vrid-text, #sound .txt, #day .txt, #replay .txt { display: none; }
     .bar input[type=range] { width: 48px; } #day, #sound, #replay, #overview { padding: 0 8px; } .bar .sep { display: none; } } /* plats för Intro på smala telefoner */
   @media (max-width: 350px) { .bar label { display: none; } } /* de smalaste telefonerna: vrid genom att dra i staden i stället */
   @media (prefers-reduced-motion: reduce) {
@@ -371,7 +375,7 @@
   <label><span class="vrid-text">Vrid</span> <input id="turn" type="range" min="-180" max="180" step="1" value="45" aria-label="Vrid samhället"></label>
   <span class="sep" aria-hidden="true"></span>
   <button id="overview" type="button">Översikt</button>
-  <button id="blackout" type="button" aria-pressed="false">Strömavbrott</button>
+  <button id="blackout" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9 1.5 3.5 9H8l-1 5.5L12.5 7H8z"/></svg><span class="full">Starta strömavbrott</span><span class="short">Strömavbrott</span></button>
   <button id="day" type="button" aria-pressed="false" aria-label="Dag">
     <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"/></svg>
     <span class="txt" aria-hidden="true">Dag</span>
@@ -388,7 +392,7 @@
 </div>
 <section class="clock glass" id="clock" aria-label="Strömavbrottet">
   <div class="clock-mode" id="mode" role="group" aria-label="Batterier">
-    <button type="button" aria-pressed="true">Utan batterier</button><button type="button" aria-pressed="false">Med batterier</button>
+    <button type="button" aria-pressed="false">Utan batterier</button><button type="button" aria-pressed="true">Med batterier</button>
   </div>
   <p class="clock-kicker">Sedan elen gick</p>
   <p class="clock-big"><span id="elapsed">0 min</span><span id="time">kl. 17.00</span></p>

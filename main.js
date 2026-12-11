@@ -1581,7 +1581,7 @@ async function init(stepsDone) {
   // ---------- Strömavbrott ----------
   // Skymning med varma fönster och gatlampor → nätet flimrar och faller ("thunk") → mörker. Avbrottet börjar utan batterier;
   // växeln i panelen slår på dem, och då slår de till i orange med en våg. Tid och steg står kvar, så man jämför samma ögonblick.
-  let blackout = false, dropped = true, seqT0 = 0, announced = true, flashT = -1e9, batt = false, ready = false, wasOn = false;
+  let blackout = false, dropped = true, seqT0 = 0, announced = true, flashT = -1e9, batt = true, ready = false, wasOn = false;
   // Natt är standard (avbrottet börjar en vinterkväll); Dag i fältet är ett val som sparas i webbläsaren.
   let day = localStorage.getItem('samhallet-dag') === '1';
   let nightK = day ? 0 : 1, battK = 0, flash = 0;
@@ -1637,8 +1637,10 @@ async function init(stepsDone) {
   let shownT = '';
   $('blackout').onclick = e => {
     blackout = !blackout; seqT0 = performance.now(); announced = false; hideHint();
-    if (blackout) { hrs = 0; auto = !reduceMotion; setBatt(false); setStep(0); $('clock-say').textContent = ''; }
-    e.currentTarget.setAttribute('aria-pressed', blackout);
+    if (blackout) { hrs = 0; auto = !reduceMotion; setBatt(true); setStep(0); $('clock-say').textContent = ''; } // med batterier först; Utan batterier jämför
+    const b = $('blackout'); b.classList.toggle('on', blackout); // knappen byter text i stället för att vara en av/på-knapp
+    b.querySelector('.full').textContent = blackout ? 'Avsluta strömavbrott' : 'Starta strömavbrott';
+    b.querySelector('.short').textContent = blackout ? 'Avsluta' : 'Strömavbrott';
     document.body.classList.toggle('outage', blackout); renderMoment();
     requestAnimationFrame(() => { measureRoom(); shownRoom = -1; }); // panelen har fått sin plats
     if (!blackout) say('Strömmen är tillbaka.', 3500);
