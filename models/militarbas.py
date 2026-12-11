@@ -172,12 +172,7 @@ def truck(x, y, fuel=False):
 
 truck(-2.6, -1.85, fuel=True)
 truck(1.8, -1.85)
-# Terrängbil framför högra hangarens port, nosen mot plattan
-JX, JY = 6.08, 1.65
-put('jeep_camo', box(0.5, 0.95, 0.26, JX, JY, 0.14) + ' | add(' + box(0.48, 0.5, 0.2, JX, JY + 0.18, 0.4) + ')')
-put('jeep', box(0.46, 0.03, 0.2, JX, JY - 0.07, 0.4) + ' | cut(' + box(0.38, 0.1, 0.13, JX, JY - 0.07, 0.43) + ')')  # vindrutans ram
-put('jeep', f'cyl(0.12, 0.08, segs=14, axis=y, at=({JX}, {JY + 0.5:g}, 0.32))')  # reservhjul bak
-wheels('jeep_wheels', [(JX, JY - 0.3, 0.12), (JX, JY + 0.3, 0.12)], r=0.12, w=0.56, axis='x')
+# Terrängbilen framför högra hangarens port kör en runda på plattan: ritas i main.js
 
 # ---------- Lådor, bränsletankar och träd ----------
 crates = [(-6.15, 1.35, 0, 0.42), (-6.15, 1.8, 0, 0.42), (-6.15, 1.57, 0.42, 0.4), (-6.0, 3.1, 0, 0.36), (1.4, 4.3, 0, 0.42), (1.85, 4.3, 0, 0.36)]

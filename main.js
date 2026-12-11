@@ -603,6 +603,32 @@ async function init(stepsDone) {
     bowl.position.set(0, 0.15, 0.1); bowl.rotation.x = -50 * Math.PI / 180; bowl.castShadow = bowl.receiveShadow = true; g.add(bowl);
     anims.push({ owner, obj: g, fn: t => (g.rotation.y = Math.sin(t * 0.35) * 0.8) });
   }
+  function jeep(ox, oz, owner) { // terrängbilen: backar ut från platsen vid hangarporten, kör västerut på plattan, vänder och parkerar igen
+    if (!M.camo) (M.camo = M.clay.clone()).color.set('#b9c9c0'); // samma grågröna som modellens *_camo
+    const g = new THREE.Group(); world.add(g);
+    const part = (geo, mat, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = m.receiveShadow = true; g.add(m); };
+    part(G.box, M.camo, 0, 0.14, 0, 0.5, 0.26, 0.95); part(G.box, M.camo, 0, 0.4, -0.18, 0.48, 0.2, 0.5); // kaross och flak, nosen mot +z
+    part(G.box, M.clay, 0, 0.4, 0.07, 0.46, 0.2, 0.03); // vindrutans ram
+    const wheel = new THREE.CylinderGeometry(0.12, 0.12, 0.56, 14).rotateZ(Math.PI / 2);
+    for (const z of [-0.3, 0.3]) part(wheel, M.clay, 0, 0.12, z);
+    part(new THREE.CylinderGeometry(0.12, 0.12, 0.08, 14).rotateX(Math.PI / 2), M.clay, 0, 0.32, -0.5); // reservhjul bak
+    const path = pts => new THREE.CatmullRomCurve3(pts.map(([x, z]) => new Vector3(ox + x, Y, oz + z)), false, 'centripetal');
+    const out = path([[6.08, -1.65], [6.08, -0.75], [6.3, -0.05], [6.9, 0.2]]); // backar ut ur fickan, nosen svänger mot väster
+    const loop = path([[6.9, 0.2], [5.6, 0.5], [2, 0.55], [-2.4, 0.55], [-3.15, 0.4], [-3.3, 0.15], [-3.1, -0.15], [-2.4, -0.25], [2, -0.25], [4.9, -0.25], [5.75, -0.55], [6.08, -1.05], [6.08, -1.65]]);
+    const dir = new Vector3(), at = (curve, u, back) => {
+      const y = g.position.y; g.position.copy(curve.getPointAt(u)).setY(y); curve.getTangentAt(u, dir); if (back) dir.negate(); // y: plattans höjd läggs på efteråt
+      g.rotation.y = Math.atan2(dir.x, dir.z);
+    };
+    const PARK = 6, OUT = 4, STOP = 0.8, LOOP = loop.getLength() / 0.8; // 0,8 enheter i sekunden på plattan
+    at(out, 0, true);
+    anims.push({ owner, obj: g, fn: t => {
+      let p = t % (PARK + OUT + STOP + LOOP);
+      if (p < PARK) return at(out, 0, true);
+      if ((p -= PARK) < OUT) return at(out, smooth(p / OUT), true);
+      if ((p -= OUT) < STOP) return at(out, 1, true);
+      at(loop, smooth((p - STOP) / LOOP), false);
+    } });
+  }
   function beacon(x, y, z, owner, phase = 0) { // varningsljus som blinkar i toppen av en mast
     const m = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), M.accent); m.position.set(x, y, z); world.add(m);
     anims.push({ owner, obj: m, fn: t => (m.visible = (t + phase) % 1.6 < 0.2) });
@@ -699,6 +725,7 @@ async function init(stepsDone) {
       b.beacon(1.85, Y + 5.08, 3.45); // på antennen på ledningscentralens tak
       b.beacon(-5.25, Y + 1.48, 3.95, 0.8); // på radarkupolens topp, i otakt med antennen
       b.sweepDish(-1, Y + 3.0, 4.95); // på modellens parabolfot på taket
+      b.jeep();
       b.barrier(6.08, Y + 0.77, 3.65); // på modellens bomstolpe
       b.put('box', -5.5, Y, 4.1, 1.7, 0.5, 1.7); b.put('dome', -5.5, Y + 0.5, 4.1, 1.15, 1.3, 1.15); // radarkupol
       for (let a = 0; a < Math.PI * 2; a += Math.PI / 22) b.put('post', Math.cos(a) * 8.3, 0, Math.sin(a) * 8.3, 0.1, 0.9, 0.1);
@@ -729,6 +756,7 @@ async function init(stepsDone) {
       radar: (x, y, z) => radar(ox + x, y, oz + z, id),
       beacon: (x, y, z, phase) => beacon(ox + x, y, oz + z, id, phase),
       sweepDish: (x, y, z) => sweepDish(ox + x, y, oz + z, id),
+      jeep: () => jeep(ox, oz, id),
       barrier: (x, y, z) => barrier(ox + x, y, oz + z, id),
     });
     raise(n0, LIFT);
