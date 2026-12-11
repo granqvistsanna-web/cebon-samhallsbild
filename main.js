@@ -1550,7 +1550,9 @@ async function init(stepsDone) {
   // Skymning med varma fönster och gatlampor → nätet flimrar och faller ("thunk") → mörker. Avbrottet börjar utan batterier;
   // växeln i panelen slår på dem, och då slår de till i orange med en våg. Tid och steg står kvar, så man jämför samma ögonblick.
   let blackout = false, dropped = true, seqT0 = 0, announced = true, flashT = -1e9, batt = false, ready = false, wasOn = false;
-  let nightK = 0, battK = 0, flash = 0;
+  // Natt är standard (avbrottet börjar en vinterkväll); Dag i fältet är ett val som sparas i webbläsaren.
+  let day = localStorage.getItem('samhallet-dag') === '1';
+  let nightK = day ? 0 : 1, battK = 0, flash = 0;
   let introDark = false, litAt = -Infinity, dawnAt = Infinity; // introt: natt med släckta ljus tills litAt, sedan flimrar de igång; gryning från dawnAt
   const status = $('status');
   let statusTimer = 0;
@@ -1640,7 +1642,7 @@ async function init(stepsDone) {
     const t = (now - seqT0) / 1000, k = reduceMotion ? 1 : 1 - Math.exp(-dt * 2.6);
     const dawn = (now - dawnAt) / 4000; // introts gryning: en jämn övergång till dag på 4 s i stället för den snabba vanliga
     if (dawn >= 0 && dawn < 1 && !blackout) nightK = Math.min(nightK, 1 - smooth(dawn));
-    else nightK += ((blackout || introDark ? 1 : 0) - nightK) * k;
+    else nightK += ((blackout || introDark || !day ? 1 : 0) - nightK) * k;
     battGroup.visible = hub.visible = !blackout || batt; // utan batterier finns inga batterier i bilden
     let live = 1; // elnätet: 1 = på, flimrar 2,2–2,6 s, sedan 0
     if (blackout) {
@@ -1783,6 +1785,8 @@ async function init(stepsDone) {
     };
   })();
   $('sound').onclick = e => e.currentTarget.setAttribute('aria-pressed', sound.toggle());
+  $('day').setAttribute('aria-pressed', day);
+  $('day').onclick = e => { day = !day; e.currentTarget.setAttribute('aria-pressed', day); localStorage.setItem('samhallet-dag', day ? '1' : '0'); };
 
   // ---------- Ögonblick: varje plats visar sitt eget avbrott när kortet är öppet ----------
   // Sjukhus: nedräkning tills aggregatet startar, sedan rök. Militärbas: batteri eller aggregat. Skola: grannar går hit med ficklampor.
@@ -2063,7 +2067,7 @@ async function init(stepsDone) {
   for (let i = 0; i < lastLine; i++) { after(0.6 + i * 2.2, () => show(i, true)); after(2.4 + i * 2.2, () => show(i, false)); }
   after(6.8, () => (litAt = performance.now()));
   after(7.1, () => show(lastLine, true));
-  after(8.6, () => { introDark = false; dawnAt = performance.now(); }); // gryningen börjar när kameran har landat
+  after(8.6, () => { introDark = false; if (day) dawnAt = performance.now(); }); // valt dag: gryningen börjar när kameran har landat
   after(10.4, end); // gränssnittet tonar fram mitt i gryningen
-  onSkip = () => { fly = null; camera.position.copy(overview.pos); controls.target.copy(overview.target); nightK = 0; dawnAt = Infinity; end(); };
+  onSkip = () => { fly = null; camera.position.copy(overview.pos); controls.target.copy(overview.target); if (day) nightK = 0; dawnAt = Infinity; end(); };
 }

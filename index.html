@@ -91,7 +91,7 @@
   #blackout:hover { background: #1b5068; }
   #blackout[aria-pressed=true] { background: var(--accent); color: var(--ink); }
   #blackout[aria-pressed=true]:hover { background: #ffa83f; }
-  #sound[aria-pressed=true] { color: var(--fg); background: rgba(127,127,127,.14); }
+  #sound[aria-pressed=true], #day[aria-pressed=true] { color: var(--fg); background: rgba(127,127,127,.14); }
   #sound .on, #sound[aria-pressed=true] .off { display: none; }
   #sound[aria-pressed=true] .on { display: block; }
   @media (pointer: coarse) { .bar button, .bar input[type=range] { min-height: 44px; height: 44px; } .pin { min-height: 40px; } .clock-steps button, .clock-mode button { min-height: 44px; } }
@@ -331,7 +331,7 @@
     #blackout { padding: 0 12px 0 10px; }
     .pin { font-size: 11px; min-height: 30px; padding: 0 10px; }
   }
-  @media (max-width: 400px) { .bar .vrid-text, #sound .txt { display: none; } }
+  @media (max-width: 400px) { .bar .vrid-text, #sound .txt, #day .txt { display: none; } }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition-duration: .01s !important; animation: none !important; }
   }
@@ -370,6 +370,10 @@
   <span class="sep" aria-hidden="true"></span>
   <button id="overview" type="button">Översikt</button>
   <button id="blackout" type="button" aria-pressed="false">Strömavbrott</button>
+  <button id="day" type="button" aria-pressed="false" aria-label="Dag">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"/></svg>
+    <span class="txt" aria-hidden="true">Dag</span>
+  </button>
   <button id="sound" type="button" aria-pressed="false" aria-label="Ljud">
     <svg class="off" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h2.5L8 3v10L4.5 10H2z"/><path d="M11 6l3 4M14 6l-3 4"/></svg>
     <svg class="on" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h2.5L8 3v10L4.5 10H2z"/><path d="M10.5 5.5a3.5 3.5 0 010 5M12.5 3.5a6.3 6.3 0 010 9"/></svg>
