@@ -1287,7 +1287,7 @@ async function init(stepsDone) {
   hoverRing.visible = false; scene.add(hoverRing);
   // Varje batteri får en orange ring som vidgas och tonar ut, så att man ser att det går att klicka på.
   // I översikten är träffytorna större (inte mittbatteriets, det är stort nog), och en lapp säger "Klicka på ett batteri" tills man har öppnat en produkt.
-  const pulse = new THREE.InstancedMesh(hoverRing.geometry, new THREE.MeshBasicMaterial({ color: ORANGE, transparent: true, depthWrite: false, toneMapped: false }), prodHits.length);
+  const pulse = new THREE.InstancedMesh(new THREE.RingGeometry(0.85, 1.4, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: ORANGE, transparent: true, depthWrite: false, toneMapped: false }), prodHits.length);
   pulse.frustumCulled = false; scene.add(pulse);
   let seenProduct = false;
   function pulseRings(now) {
@@ -1296,9 +1296,9 @@ async function init(stepsDone) {
     pulse.material.opacity = reduceMotion ? 0.5 : (1 - ph) * 0.85;
     const k = current < 0 ? 1.8 : 1;
     prodHits.forEach((m, i) => {
-      if (m.userData.product !== hubProd) m.scale.set(k, 1, k);
+      const kk = m.userData.product === hubProd ? 1 : k; m.scale.set(kk, 1, kk);
       dummy.position.set(m.position.x, m.position.y + 0.3, m.position.z); dummy.rotation.set(0, 0, 0);
-      dummy.scale.setScalar(m.userData.s * (1 + 0.6 * ph)); dummy.updateMatrix(); pulse.setMatrixAt(i, dummy.matrix);
+      dummy.scale.setScalar(m.userData.s * kk * (1 + 0.6 * ph)); dummy.updateMatrix(); pulse.setMatrixAt(i, dummy.matrix);
     });
     pulse.instanceMatrix.needsUpdate = true;
     $('batt-hint').classList.toggle('show', !seenProduct && current < 0 && !aboutOpen && battGroup.visible && !document.body.classList.contains('intro') && !(hintOn && !fine));
