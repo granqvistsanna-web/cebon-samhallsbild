@@ -38,6 +38,7 @@ const PLACEHOLDERS = new URLSearchParams(location.search).has('platshallare');
 const MODELS = PLACEHOLDERS ? {} : { sjukhus: './models/sjukhus.glb', foretag: './models/foretag.glb', skola: './models/skola.glb', bostader: './models/bostader.glb', militarbas: './models/militarbas.glb' };
 const BATTERY = PLACEHOLDERS ? null : './models/batteri.glb'; // batterienheten, samma modell vid alla platser (batteri.py)
 const TOWER = PLACEHOLDERS ? null : './models/vattentorn.glb'; // vattentornet (vattentorn.py)
+const MAST = PLACEHOLDERS ? null : './models/mobilmast.glb'; // mobilmasten (mobilmast.py)
 const HUB = PLACEHOLDERS ? null : './models/torgbatteri.glb'; // mittbatteriet på torget (torgbatteri.py)
 
 // ---------- Textversion: för sökmotorer, skärmläsare och som reservläge ----------
@@ -785,8 +786,10 @@ async function init(stepsDone) {
   // Stadens egen infrastruktur på elnätet, med varsin röd hinderlampa. until = timmar efter avbrottet innan reserven tar slut.
   const spot = (r0, a0, rad) => { for (let a = a0; a < a0 + 7; a += 0.1) for (const r of [r0, r0 + 4, r0 - 4]) if (free(Math.cos(a) * r, Math.sin(a) * r, rad)) return [Math.cos(a) * r, Math.sin(a) * r]; };
   const beacons = [];
+  let mast;
   { // mobilmasten: batterireserv i några timmar
     const [x, z] = spot(26, 2.4, 1.2);
+    mast = { x, z, post: P.post.items.length, fins: P.boxT.items.length }; // stolpen och de tre antennerna, som modellen ersätter
     put('post', x, 0, z, 0.3, 12, 0.3);
     for (const a of [0, 2.1, 4.2]) put('boxT', x + Math.sin(a) * 0.3, 10, z + Math.cos(a) * 0.3, 0.45, 1.3, 0.12, a);
     footprints.push([x, z, 1.2]); beacons.push({ p: new Vector3(x, 12.3, z), until: 3 });
@@ -1156,7 +1159,7 @@ async function init(stepsDone) {
   });
 
   // ---------- Riktiga modeller (om MODELS har några) ----------
-  if (BATTERY || TOWER || HUB || ids.some(id => MODELS[id])) {
+  if (BATTERY || TOWER || HUB || MAST || ids.some(id => MODELS[id])) {
     const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
       import('three/addons/loaders/GLTFLoader.js'), import('three/addons/libs/meshopt_decoder.module.js')]);
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -1193,6 +1196,21 @@ async function init(stepsDone) {
       console.warn('Samhället: batterimodellen kunde inte laddas, lådorna står kvar.', e);
     }
     // Vattentornet: modellen ställs där platshållaren stod (skala 1, foten i origo), dörren mot översiktskameran.
+    if (MAST) try { // mobilmasten: stål i stadens takgrå, teknikskåpet i stadens lera
+      const model = (await loader.loadAsync(MAST)).scene;
+      model.traverse(o => {
+        if (!o.isMesh) return;
+        dress(o); const cab = /_cabinet\b/.test(`${o.name} ${o.parent?.name}`);
+        if (o.material === M.clay) o.material = cab ? M.town : M.roof;
+      });
+      model.position.set(mast.x, 0, mast.z); model.rotation.y = Math.PI / 4; world.add(model);
+      const none = new THREE.Matrix4().makeScale(0, 0, 0);
+      P.post.mesh.setMatrixAt(mast.post, none); P.post.mesh.instanceMatrix.needsUpdate = true;
+      for (let i = mast.fins; i < mast.fins + 3; i++) P.boxT.mesh.setMatrixAt(i, none);
+      P.boxT.mesh.instanceMatrix.needsUpdate = true;
+    } catch (e) {
+      console.warn('Samhället: mobilmasten kunde inte laddas, platshållaren står kvar.', e);
+    }
     if (TOWER) try {
       const model = (await loader.loadAsync(TOWER)).scene;
       model.traverse(o => { if (!o.isMesh) return; dress(o); if (o.material === M.clay) o.material = M.town; if (/_roof\b/.test(`${o.name} ${o.parent?.name}`)) o.material = M.roof; }); // stadens lera och tak, som husen runt
