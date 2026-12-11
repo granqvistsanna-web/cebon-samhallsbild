@@ -129,15 +129,21 @@
   .clock-steps button[aria-pressed=true] { color: var(--fg); font-weight: 600; }
   .clock-steps button[aria-pressed=true]::before { transform: none; background: var(--accent); opacity: 1; }
   /* Växeln utan/med batterier och de tre behoven från hubben: ljus, samband, information. */
-  .clock-mode { grid-area: mode; display: grid; grid-template-columns: 1fr 1fr; gap: 2px; margin: 0 0 14px; padding: 2px; border-radius: 999px; background: rgba(245,234,229,.08); }
-  .clock-mode button { min-height: 32px; padding: 0 4px; white-space: nowrap; letter-spacing: -.01em; border: 0; border-radius: 999px; background: none; color: var(--fg-soft); font: 600 12px/1 var(--body); transition: background .3s, color .3s; }
+  .clock-mode { grid-area: mode; display: grid; grid-template-columns: 1fr 1fr; margin: -6px 0 14px; border-bottom: 1px solid var(--glass-line); }
+  .clock-mode button { position: relative; min-height: 34px; padding: 0; white-space: nowrap; border: 0; background: none; color: var(--fg-soft); font: 500 12px/1 var(--body); text-align: left; transition: color .3s; }
+  .clock-mode button + button { padding-left: 12px; }
+  .clock-mode button::after { content: ""; position: absolute; left: 0; right: 12px; bottom: -1px; height: 2px; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform .4s var(--ease); }
+  .clock-mode button + button::after { left: 12px; right: 0; }
   .clock-mode button:hover { color: var(--fg); }
-  .clock-mode button[aria-pressed=true] { background: var(--paper); color: var(--ink); }
-  .clock-mode button[aria-pressed=true]:last-child { background: var(--accent); }
-  .clock-lamps { grid-area: lamps; display: flex; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
-  .clock-lamps li { flex: 1; padding: 6px 0; border-radius: 6px; text-align: center; font: 500 11px/1.2 var(--body); color: var(--fg-soft); background: rgba(245,234,229,.06);
-    text-decoration: line-through; text-decoration-color: rgba(245,234,229,.35); transition: background .4s, color .4s; }
-  .clock-lamps li.on { background: rgba(255,152,40,.18); color: var(--fg); text-decoration: none; }
+  .clock-mode button[aria-pressed=true] { color: var(--fg); font-weight: 600; }
+  .clock-mode button[aria-pressed=true]::after { transform: none; }
+  .clock-mode button[aria-pressed=true]:first-child::after { background: var(--fg-soft); }
+  .clock-lamps { grid-area: lamps; display: flex; justify-content: space-between; gap: 4px; margin: 10px 0 0; padding: 0; list-style: none; }
+  .clock-lamps li { display: flex; align-items: center; gap: 5px; font: 500 11.5px/1.2 var(--body); color: var(--fg-soft); opacity: .6;
+    text-decoration: line-through; text-decoration-color: rgba(245,234,229,.4); transition: color .4s, opacity .4s; }
+  .clock-lamps li::before { content: ""; flex: none; width: 8px; height: 2px; border-radius: 1px; background: currentColor; transition: background .4s; }
+  .clock-lamps li.on { color: var(--fg); opacity: 1; text-decoration: none; }
+  .clock-lamps li.on::before { background: var(--accent); }
   .clock-say { grid-area: say; margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--glass-line); font-size: 13px; line-height: 1.45; min-height: calc(3 * 1.45em + 12px); text-wrap: pretty; }
   .clock-say.fresh { animation: rise .5s var(--ease) both; }
   @media (max-height: 640px) and (min-width: 761px) { .clock-steps button { min-height: 28px; } .clock-steps::before, .clock-steps::after { top: 14px; } .clock-steps::before { bottom: 14px; } .clock-steps::after { height: calc((100% - 28px) * var(--p)); } }
@@ -191,46 +197,50 @@
   .card .close svg { width: 16px; height: 16px; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; }
   .card .close:hover { background: var(--line); }
   .kicker { margin: 6px 0 0; font: 600 11px/1.2 var(--body); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
-  .card h2 { margin: 10px 50px 0 0; font: 800 44px/.95 var(--display); text-transform: uppercase; letter-spacing: .005em; }
+  .card h2 { margin: 8px 50px 0 0; font: 800 44px/.95 var(--display); text-transform: uppercase; letter-spacing: .005em; }
   .lead { margin: 12px 0 0; font-size: 18px; line-height: 1.4; font-weight: 500; color: var(--muted); }
   .card-more { margin-top: 18px; flex: 1 0 auto; display: flex; flex-direction: column; }
   .card.fresh .card-more { animation: rise .5s .3s var(--ease) both; }
   @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
   /* Platsens ögonblick under avbrottet: en mörk ruta överst i kortet, samma glas som avbrottspanelen. Utan avbrott: en ljus knuff att starta ett. */
-  .moment { margin: 0 0 18px; padding: 16px 18px; border-radius: 10px; background: var(--ink); color: var(--paper); }
+  .moment { margin: 4px calc(-1 * var(--px)) 22px; padding: 20px var(--px) 20px; background: var(--ink); color: var(--paper); }
   .moment.idle { background: var(--paper); color: var(--ink); }
-  .card-more .moment-kicker { margin: 0; font: 600 10.5px/1.2 var(--body); letter-spacing: .16em; text-transform: uppercase; color: var(--band-muted); }
-  .card-more .moment.idle .moment-kicker { color: var(--muted); }
-  .moment-title { margin: 6px 0 0; font: 800 24px/1 var(--display); text-transform: uppercase; letter-spacing: .005em; }
+  .moment-title { margin: 0; font: 800 24px/1 var(--display); text-transform: uppercase; letter-spacing: .005em; }
   .card-more .moment-text { margin: 8px 0 0; color: inherit; font-variant-numeric: tabular-nums; min-height: 3lh; }
   .moment.idle .moment-text { min-height: 0; }
   .moment-bar { height: 3px; margin-top: 12px; border-radius: 2px; background: rgba(245,234,229,.16); overflow: hidden; }
   .moment-bar i { display: block; height: 100%; width: calc(var(--k, 0) * 100%); background: var(--accent); }
-  .moment-ctrl:not(:empty) { display: flex; gap: 4px; margin-top: 12px; }
-  .moment-ctrl button { min-height: 40px; border: 0; border-radius: 999px; padding: 0 16px; font-weight: 600; font-size: 13px; color: var(--paper); background: rgba(245,234,229,.1); }
-  .moment-ctrl button:hover { background: rgba(245,234,229,.18); }
-  .moment-ctrl button[aria-pressed=true] { background: var(--paper); color: var(--ink); }
-  .moment.idle .moment-ctrl button { background: var(--ink); color: #fff; }
+  .moment-ctrl:not(:empty) { display: flex; gap: 18px; margin-top: 10px; }
+  .moment-ctrl button { position: relative; min-height: 40px; border: 0; padding: 0; background: none; font-weight: 500; font-size: 13px; color: var(--band-muted); transition: color .3s; }
+  .moment-ctrl button::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform .4s var(--ease); }
+  .moment-ctrl button:hover { color: var(--paper); }
+  .moment-ctrl button[aria-pressed=true] { color: var(--paper); font-weight: 600; }
+  .moment-ctrl button[aria-pressed=true]::after { transform: none; }
+  .moment-ctrl button[aria-pressed=true]:first-child::after { background: var(--band-muted); }
+  .moment.idle .moment-ctrl { margin-top: 14px; }
+  .moment.idle .moment-ctrl button { padding: 0 18px; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 600; }
   .moment.idle .moment-ctrl button:hover { background: #1b5068; }
   .card-more img { display: block; width: 100%; aspect-ratio: 16/10; object-fit: cover; border-radius: 8px; margin-bottom: 16px; }
   .card-more p { margin: 0 0 12px; color: var(--ink); text-wrap: pretty; }
   .card h2, .lead, .about .big { text-wrap: balance; }
-  .keeps { margin: 18px 0 0; padding: 16px 18px; border-radius: 10px; background: var(--paper); }
-  .keeps h3 { margin: 0 0 8px; font: 600 11px/1.2 var(--body); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
-  .keeps ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+  .keeps { margin: 14px 0 0; padding-top: 16px; border-top: 1px solid var(--line); }
+  .keeps h3 { margin: 0 0 10px; font: 600 14px/1.3 var(--body); color: var(--ink); }
+  .keeps ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
   .keeps li { display: flex; gap: 10px; align-items: center; font-weight: 500; }
   .keeps li::before { content: ""; flex: none; width: 10px; height: 2px; border-radius: 1px; background: var(--accent); } /* streck, inga prickar */
   .cta { display: inline-flex; align-items: center; gap: 10px; margin-top: 20px; min-height: 46px; padding: 0 20px; border-radius: 999px;
     background: var(--red); color: #fff; font-weight: 600; font-size: 14px; text-decoration: none; transition: background .2s; }
-  .cta::after { content: "→"; }
+  .cta::after, .card-nav .arr { content: ""; flex: none; width: 15px; height: 15px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 8h11M9 3.5 13.5 8 9 12.5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 8h11M9 3.5 13.5 8 9 12.5'/%3E%3C/svg%3E") center / contain no-repeat; }
+  .card-nav .arr.back { scale: -1 1; }
   .cta:hover { background: #9a0000; }
   /* Sticky längst ner i kortet: når ut till kortets kanter så att texten inte syns bakom. */
   .card-nav { position: sticky; bottom: calc(-1 * var(--pb)); z-index: 1; display: flex; align-items: center; gap: 8px; margin: auto calc(-1 * var(--px)) calc(-1 * var(--pb)); /* auto överst: längst ner även när innehållet är kort */ padding: 16px var(--px) var(--pb); background: #fff; border-top: 1px solid var(--line); }
   :is(.card, .card-more) > :has(+ .card-nav) { margin-bottom: 24px; } /* luft ovanför raden, som margin-top gav förut */
   .card-more > .cta { align-self: flex-start; }
-  .card-nav button { min-height: 44px; border: 0; border-radius: 999px; padding: 0 16px; background: var(--paper); font-weight: 500; font-size: 13px; }
+  .card-nav button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; border: 0; border-radius: 999px; padding: 0 16px; background: var(--paper); font-weight: 500; font-size: 13px; }
   .card-nav button:hover { background: var(--line); }
-  .card-nav span { flex: 1; text-align: center; font-size: 12px; color: var(--muted); }
+  .card-nav > span { flex: 1; display: grid; text-align: center; font-size: 12px; line-height: 1.3; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .card-nav b { font-weight: 600; color: var(--ink); }
 
   /* Laddare och intro */
   .loader { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px; background: var(--paper); color: var(--ink);
@@ -370,13 +380,11 @@
     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg>
   </button>
   <div aria-live="polite">
-    <p class="kicker" id="card-kicker"></p>
     <h2 id="card-title"></h2>
     <p class="lead" id="card-lead"></p>
   </div>
   <div class="card-more">
     <section class="moment" id="moment" aria-labelledby="moment-title" hidden>
-      <p class="moment-kicker">Under strömavbrottet</p>
       <h3 class="moment-title" id="moment-title"></h3>
       <p class="moment-text" id="moment-text"></p>
       <div class="moment-bar" id="moment-bar" hidden><i></i></div>
@@ -386,7 +394,7 @@
     <div class="keeps"><h3>Det här hålls igång</h3><ul id="card-keeps"></ul></div>
     <a class="cta" id="card-cta" href="https://batteriberedskap.cebonsales.workers.dev/" target="_top"></a>
     <div class="card-nav">
-      <button id="prev" type="button">← Föregående</button><span id="card-count"></span><button id="next" type="button">Nästa →</button>
+      <button id="prev" type="button"><i class="arr back" aria-hidden="true"></i>Föregående</button><span><b id="card-kicker"></b><span id="card-count"></span></span><button id="next" type="button">Nästa<i class="arr" aria-hidden="true"></i></button>
     </div>
   </div>
 </aside>
