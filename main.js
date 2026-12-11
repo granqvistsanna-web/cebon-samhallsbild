@@ -147,12 +147,13 @@ async function init(stepsDone) {
   ].map(m => ({ ...m, sky: m.sky.map(c => new Color(c)), sun: new Color(m.sun), hs: new Color(m.hs), hg: new Color(m.hg) }));
 
   // ---------- Material: Cebons färger, en uppgift var. Papper = mark och väggar, bläck = tak och å, ljus turkos = träd och fönster, orange bara för det som har ström ----------
-  // Platsernas hus har ljusast vägg (clay) och mörkast tak (roofInk). Stadens hus ligger ett steg gråare (town, roof).
+  // Platsernas hus har ljusast vägg (clay) och mörkast, mättat tak (roofInk). Stadens hus ligger nära markens papperston med ljusa, gråa tak,
+  // så att staden blir lågkontrast bakgrund och de fem platserna står ut.
   const ORANGE = new Color('#FD9215');
   const std = (c, o) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, ...o });
   const basic = c => new THREE.MeshBasicMaterial({ color: c, toneMapped: false });
   const M = {
-    clay: std(0xfbf7f3), town: std(0xe3deda), roof: std(0xa9b7bb), roofInk: std(0x4f7483), road: std(0xc3c6c5), kerb: std(0xfbf6f1, { side: THREE.DoubleSide }), pad: std(0xfbf6f2), stage: std(0xfffdfb), stageEdge: std(0xd2c1b6), siteBulb: basic(0),
+    clay: std(0xfbf7f3), town: std(0xddd2ca), roof: std(0xc6c7c3), roofInk: std(0x37677a), road: std(0xc3c6c5), kerb: std(0xfbf6f1, { side: THREE.DoubleSide }), pad: std(0xfbf6f2), stage: std(0xfffdfb), stageEdge: std(0x3f6c7c), siteBulb: basic(0),
     ground: std(0xffffff, { vertexColors: true }), bank: std(0xe3d5cb), water: std(0x4f8597, { roughness: 0.3, metalness: 0.05 }),
     tree: std(0xffffff), trunk: std(0x6f5e55), plinth: std(0xa9998f), stone: std(0xffffff, { flatShading: true }), blob: std(0xffffff, { flatShading: true }), cloud: std(0xffffff, { flatShading: true, roughness: 1, transparent: true, depthWrite: false }),
     winG: basic(0), winB: basic(0), winC: basic(0), bulb: basic(0),
