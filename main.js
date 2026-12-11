@@ -862,7 +862,9 @@ async function init(stepsDone) {
     const a = Math.atan2(from[0].z, from[0].x), ring = Array.from({ length: 13 }, (_, i) => { const t = a - 0.5 - i * (Math.PI - 1) / 12; return P2(Math.cos(t) * 6.4, Math.sin(t) * 6.4); });
     return curve([from[3], from[0], ...ring, to[0], to[3]].map(q => [q.x, q.z]), 48).filter(q => Math.hypot(q.x, q.z) < 8.35);
   };
-  const iL = nearest(east, lane[0].x, lane[0].z), toLane = east.slice(0, iL + 1);
+  const iL = nearest(east, lane[0].x, lane[0].z); // där landsvägen tar av
+  // Från rondellen ut på landsvägen, med svängen rundad: en båge från Storgatan in på landsvägen, med korsningen som hörn.
+  const toLane = [...east.slice(0, iL - 2), ...new THREE.QuadraticBezierCurve3(east[iL - 2], lane[0], lane[2]).getPoints(8), ...lane.slice(3)];
   const ENDS = [west.at(-1), east.at(-1), lane.at(-1)], [W, E, L] = ENDS; // vägarnas ändar ute i diset
   function trip(...legs) { // THREE.CurvePath ger läget efter körd sträcka
     const pts = legs.flat().filter((q, i, all) => !i || q.distanceTo(all[i - 1]) > 0.01), path = new THREE.CurvePath();
@@ -872,7 +874,7 @@ async function init(stepsDone) {
   }
   const TRIP = {
     thru: trip(rev(west), arc(west, east), east, rev(east), arc(east, west), west), // Storgatan hela vägen, över bron och tillbaka
-    lane: trip(rev(west), arc(west, east), toLane, lane, rev(lane), rev(toLane), arc(east, west), west), // in över bron, ut på landsvägen och tillbaka
+    lane: trip(rev(west), arc(west, east), toLane, rev(toLane), arc(east, west), west), // in över bron, ut på landsvägen och tillbaka
   };
   // Fordon av några lådor var: [bredd, höjd, längd, underkant, framåt, färg]. Utan färg får lådan fordonets egen. Orange används inte: det är batteriernas färg.
   const AXLE = M.plinth.color, GLASS = C.winDay, INK = M.roofInk.color;
@@ -887,7 +889,7 @@ async function init(stepsDone) {
   const [SJ, SKm, BO, FR, BR] = [sides.sjukhus[0], sides.skola[0], sides.bostader[0], sides.foretag[0], bridges[0].p];
   const fleet = [
     [TRIP.thru, 'amb', INK, SJ.x, SJ.z, [SJ.x, SJ.z, 8]], // står vid gatan upp till Sjukhus
-    [TRIP.lane, 'van', SAGE[1], FR.x, FR.z, [FR.x, FR.z, 6], [L.x, L.z, 8]], // levererar till Företag
+    [TRIP.thru, 'van', SAGE[1], FR.x, FR.z, [FR.x, FR.z, 6], [E.x, E.z, 8]], // levererar till Företag (gatan dit går från Storgatan, inte från landsvägen)
     [TRIP.thru, 'car', M.clay.color, BR.x, BR.z, [W.x, W.z, 4]], // på bron
     [TRIP.thru, 'car', SAGE[3], east[40].x, east[40].z, [E.x, E.z, 9]],
     [TRIP.lane, 'car', SAGE[0], lane[30].x, lane[30].z, [L.x, L.z, 6]],
