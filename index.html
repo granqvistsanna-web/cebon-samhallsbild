@@ -83,9 +83,9 @@
   .bar input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -7px; border-radius: 50%; background: var(--fg); border: 2px solid #fff; }
   .bar input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--fg); border: 2px solid #fff; }
   .bar .sep { width: 1px; height: 18px; background: var(--glass-line); }
-  .bar button { display: flex; align-items: center; gap: 8px; min-height: 36px; border: 0; background: transparent; padding: 0 14px; border-radius: 999px;
+  .bar button, .bar a { display: flex; color: inherit; text-decoration: none; align-items: center; gap: 8px; min-height: 36px; border: 0; background: transparent; padding: 0 14px; border-radius: 999px;
     font-weight: 500; }
-  .bar button:hover { background: rgba(127,127,127,.12); }
+  .bar button:hover, .bar a:hover { background: rgba(127,127,127,.12); }
   .bar svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
   #blackout { background: var(--ink); color: #fff; font-weight: 600; padding: 0 16px; }
   #blackout:hover { background: #1b5068; }
@@ -94,7 +94,7 @@
   #sound[aria-pressed=true], #day[aria-pressed=true] { color: var(--fg); background: rgba(127,127,127,.14); }
   #sound .on, #sound[aria-pressed=true] .off { display: none; }
   #sound[aria-pressed=true] .on { display: block; }
-  @media (pointer: coarse) { .bar button, .bar input[type=range] { min-height: 44px; height: 44px; } .pin { min-height: 40px; } .clock-steps button, .clock-mode button { min-height: 44px; } }
+  @media (pointer: coarse) { .bar button, .bar a, .bar input[type=range] { min-height: 44px; height: 44px; } .pin { min-height: 40px; } .clock-steps button, .clock-mode button { min-height: 44px; } }
 
   /* Avbrottspanelen: ett instrument för tiden sedan elen gick. Höger kant på datorn, i himlen under sidhuvudet på mobilen.
      Berättelsen står i panelen; #status finns kvar för skärmläsare men syns inte under avbrottet. */
@@ -327,12 +327,13 @@
     .status { white-space: normal; width: max-content; max-width: calc(100vw - 32px); text-align: left; line-height: 1.35; border-radius: 18px; }
     .bar label { padding: 0 6px 0 12px; }
     .bar input[type=range] { width: 64px; }
-    .bar button { padding: 0 10px; }
+    .bar button, .bar a { padding: 0 10px; }
     #blackout { padding: 0 12px 0 10px; }
     .pin { font-size: 11px; min-height: 30px; padding: 0 10px; }
   }
   @media (max-width: 400px) { .bar .vrid-text, #sound .txt, #day .txt, #replay .txt { display: none; }
     .bar input[type=range] { width: 48px; } #day, #sound, #replay, #overview { padding: 0 8px; } .bar .sep { display: none; } } /* plats för Intro på smala telefoner */
+  @media (max-width: 350px) { .bar label { display: none; } } /* de smalaste telefonerna: vrid genom att dra i staden i stället */
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition-duration: .01s !important; animation: none !important; }
   }
@@ -380,10 +381,10 @@
     <svg class="on" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h2.5L8 3v10L4.5 10H2z"/><path d="M10.5 5.5a3.5 3.5 0 010 5M12.5 3.5a6.3 6.3 0 010 9"/></svg>
     <span class="txt" aria-hidden="true">Ljud</span>
   </button>
-  <button id="replay" type="button" aria-label="Spela introt igen">
+  <a id="replay" href="?intro" aria-label="Spela introt igen"> <!-- en länk, så den fungerar även med en gammal cachad main.js -->
     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.5-3.6"/><path d="M4.2 1.6v2.9h2.9"/></svg>
     <span class="txt" aria-hidden="true">Intro</span>
-  </button>
+  </a>
 </div>
 <section class="clock glass" id="clock" aria-label="Strömavbrottet">
   <div class="clock-mode" id="mode" role="group" aria-label="Batterier">
