@@ -39,6 +39,7 @@ const MODELS = PLACEHOLDERS ? {} : { sjukhus: './models/sjukhus.glb', foretag: '
 const BATTERY = PLACEHOLDERS ? null : './models/batteri.glb'; // batterienheten, samma modell vid alla platser (batteri.py)
 const TOWER = PLACEHOLDERS ? null : './models/vattentorn.glb'; // vattentornet (vattentorn.py)
 const MAST = PLACEHOLDERS ? null : './models/mobilmast.glb'; // mobilmasten (mobilmast.py)
+const BRIDGE = PLACEHOLDERS ? null : './models/bro.glb'; // bron över ån (bro.py)
 const CHURCH = PLACEHOLDERS ? null : './models/kyrka.glb'; // kyrkan (kyrka.py)
 const HUB = PLACEHOLDERS ? null : './models/torgbatteri.glb'; // mittbatteriet på torget (torgbatteri.py)
 
@@ -524,8 +525,9 @@ async function init(stepsDone) {
     const [e0, e1] = [-span, span].map(t => { const e = c.clone().addScaledVector(dir, t), r = Math.hypot(e.x, e.z); return r < 9.2 ? e.lerp(c, (9.2 - r) / span) : e; });
     const m = e0.clone().lerp(e1, 0.5), half = e0.distanceTo(e1) / 2, bw = RW + KW + 0.1; // brobanan är lika bred som gatan med kantsten
     put('road', m.x, 0.1, m.z, bw * 2, 0.2, half * 2, ry); // brobanan
+    const rails = P.box.items.length; // räckena, som modellen ersätter
     for (const s of [1, -1]) put('box', m.x + Math.cos(ry) * bw * s, 0.3, m.z - Math.sin(ry) * bw * s, 0.16, 0.5, half * 2, ry); // räcken
-    bridges.push({ p: m, half }); break;
+    bridges.push({ p: m, half, ry, rails }); break;
   }
   const onBridge = (x, z) => bridges.some(b => Math.hypot(x - b.p.x, z - b.p.z) < b.half);
   const onPad = (x, z) => ids.some(id => Math.hypot(LAYOUT[id].pos[0] - x, LAYOUT[id].pos[1] - z) < 9.9);
@@ -1164,7 +1166,7 @@ async function init(stepsDone) {
   });
 
   // ---------- Riktiga modeller (om MODELS har några) ----------
-  if (BATTERY || TOWER || HUB || MAST || CHURCH || ids.some(id => MODELS[id])) {
+  if (BATTERY || TOWER || HUB || MAST || CHURCH || BRIDGE || ids.some(id => MODELS[id])) {
     const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
       import('three/addons/loaders/GLTFLoader.js'), import('three/addons/libs/meshopt_decoder.module.js')]);
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -1215,6 +1217,15 @@ async function init(stepsDone) {
       P.boxT.mesh.instanceMatrix.needsUpdate = true;
     } catch (e) {
       console.warn('Samhället: mobilmasten kunde inte laddas, platshållaren står kvar.', e);
+    }
+    if (BRIDGE && bridges.length) try { // bron: allt runt brobanan, som ligger kvar i koden. Sträcks längs bron till brobanans längd.
+      const model = (await loader.loadAsync(BRIDGE)).scene, { p, half, ry, rails } = bridges[0];
+      model.traverse(o => o.isMesh && dress(o));
+      model.position.set(p.x, 0, p.z); model.rotation.y = ry; model.scale.z = half * 2 / 9.92; world.add(model); // 9,92 = L i bro.py
+      const none = new THREE.Matrix4().makeScale(0, 0, 0);
+      P.box.mesh.setMatrixAt(rails, none); P.box.mesh.setMatrixAt(rails + 1, none); P.box.mesh.instanceMatrix.needsUpdate = true;
+    } catch (e) {
+      console.warn('Samhället: bron kunde inte laddas, räckena står kvar.', e);
     }
     if (CHURCH && church) try { // kyrkan: vit lera, stadens tak, fönstren tänds av stearinljus vid avbrott
       const model = (await loader.loadAsync(CHURCH)).scene;
