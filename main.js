@@ -965,24 +965,31 @@ async function init(stepsDone) {
   const junctions = cross.map((j, n) => ({ ...j, owner: null, occ: new Map(), t: n * 6.3, phase: n ? [14, 4] : [9, 5] })); // sekunder grönt: Storgatan, anslutande gata
   const green = (j, main) => { const [a, b] = j.phase, t = j.t % (a + b + 5); return main ? t < a : t >= a + 2.5 && t < a + 2.5 + b; };
   let dark = false; // trafikljusen är släckta: varje korsning blir stopp åt alla håll (sätts i updateMood)
+  // Ute i diset vid vägarnas ändar släpps fordonen tillbaka minst HEAD sekunder isär, så att de inte kommer in i stan i klump.
+  const HEAD = 9, left = ENDS.map(() => -99);
+  let clock = 0;
   function drive(dt) {
     const hp = heads.geometry.attributes.position;
     let n = 0;
+    clock += dt;
     for (const j of junctions) j.t += dt;
     for (const c of fleet) {
       // Fart: fortare på landsvägen, lugnt i kurvor, mjuk inbromsning mot hållplatsen.
       let want = Math.hypot(c.pos.x, c.pos.z) > TOWN ? 9 : 4.5;
       if (c.bend) want = Math.min(want, 2.6);
-      if (c.hold > 0) {
-        c.hold -= dt; want = 0;
-        if (c.hold <= 0 && c.vis < 0.5 && fleet.some(o => o !== c && o.hold <= 0 && o.vis < 0.99)) c.hold = 0.5; // ut ur diset en i taget
-      }
+      if (c.hold > 0) { c.hold -= dt; want = 0; }
       else if (c.goal - c.s < 0.05) { c.hold = c.wait; aim(c, c.s + 0.1); want = 0; }
       else want = Math.min(want, Math.sqrt(6 * (c.goal - c.s)));
+      const e = ENDS.findIndex(q => flat(c.pos, q) < 1.5); // längst ut, osynlig
+      if (e < 0) c.cleared = -1;
+      else if (c.hold <= 0 && c.cleared !== e) { if (clock - left[e] < HEAD) want = 0; else { left[e] = clock; c.cleared = e; } }
       // Ingen kör igenom någon annan: håll avstånd till den som kör framför, och vänta utanför en korsning som är upptagen.
-      for (const o of fleet) { // också ute i diset, men inte den som står och väntar längst ut
-        if (o === c || (o.hold > 0 && o.vis < 0.5) || c.h.dot(o.h) < 0.5) continue;
+      for (const o of fleet) { // också ute i diset, men inte den som står still längst ut
+        if (o === c || (o.vis < 0.5 && o.v < 0.1) || c.h.dot(o.h) < 0.5) continue;
         c.probe.forEach((q, k) => { if (Math.min(flat(q, o.a), flat(q, o.b)) < 1.05) want = Math.min(want, k ? o.v + 1 : o.v); });
+        // Luft till den framför i samma fil: drygt en sekunds lucka i farten, så att kön sprider ut sig när den kommer igång.
+        const dx = o.pos.x - c.pos.x, dz = o.pos.z - c.pos.z, ahead = dx * c.h.x + dz * c.h.z;
+        if (ahead > 0 && Math.abs(dx * c.h.z - dz * c.h.x) < 1 && c.h.dot(o.h) > 0.8) want = Math.min(want, Math.max(0, (ahead - c.half - o.half - 1.2) / 1.1));
       }
       for (const j of junctions) {
         const dist = flat(c.pos, j.p), inside = dist < j.R, main = polyDist(j.main, c.pos.x, c.pos.z) < RW + 0.3;
