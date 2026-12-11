@@ -23,7 +23,7 @@ const LAYOUT = {
 // Riktiga modeller: id → './models/<namn>.glb'. Tom = platshållarna i kod används.
 // En modell ersätter platsens byggnader. Platta, ring och batterienhet ligger kvar. Se README.md.
 // ?platshallare visar platshållarna i stället, för att jämföra.
-const MODELS = new URLSearchParams(location.search).has('platshallare') ? {} : { sjukhus: './models/sjukhus.glb' };
+const MODELS = new URLSearchParams(location.search).has('platshallare') ? {} : { sjukhus: './models/sjukhus.glb', foretag: './models/foretag.glb' };
 
 // ---------- Textversion: för sökmotorer, skärmläsare och som reservläge ----------
 $('places').innerHTML = PLACES.map(p => `
@@ -1074,9 +1074,9 @@ async function init(stepsDone) {
           if (!o.isMesh) return;
           const name = `${o.name} ${o.parent?.name ?? ''}`; // gltfpack -kn lägger namnet på en föräldernod, three döper meshen till mesh_N
           const lit = /_(light|window)\b/i.test(name);
-          // Namnets slut väljer material: *_light/*_window lyser orange, *_roof mörkt tak, *_solar, *_plinth, *_helipad. Resten blir lera.
-          const kind = name.match(/_(roof|solar|plinth|helipad)\b/i)?.[1].toLowerCase();
-          o.material = lit ? M.winB : { roof: M.roofInk, solar: M.solar, plinth: M.plinth, helipad: M.helipad }[kind] ?? M.clay;
+          // Namnets slut väljer material: *_light/*_window lyser orange, *_glass släcks (inget batteri), *_roof mörkt tak, *_solar, *_plinth, *_helipad. Resten blir lera.
+          const kind = name.match(/_(glass|roof|solar|plinth|helipad)\b/i)?.[1].toLowerCase();
+          o.material = lit ? M.winB : { glass: M.winG, roof: M.roofInk, solar: M.solar, plinth: M.plinth, helipad: M.helipad }[kind] ?? M.clay;
           o.castShadow = !lit; o.receiveShadow = true;
         });
         // Passa in på plattan: högst 15 bred och 14 hög, centrerad, står på plattan.

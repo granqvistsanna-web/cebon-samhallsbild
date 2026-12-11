@@ -1,53 +1,11 @@
-"""Sjukhuset som Sculta-skript. Skriver Sculta-Pipe till stdout:
+"""Sjukhuset som Sculta-modell. Bygg om (se också models/CREDITS.md):
 
-    python3 models/sjukhus.py | npx -y sculta-3d eval --strict --scene --out models/sjukhus.glb
+    python3 models/sjukhus.py | npx -y sculta-3d eval --strict --scene --out /tmp/sjukhus.glb
+    npx -y gltfpack -i /tmp/sjukhus.glb -o models/sjukhus.glb -cc -kn
 
-Varför Python: Sculta-Pipe har bara en `for` och inget `if` i listor, och en lista blir ingen del.
-Sculta är Z upp och -y är framsidan mot kameran (blir +z i GLB).
-Boxen går från x -7.5 till 7.5 och y -4.95 till 4.95, så sidan skalar modellen 1:1 och centrerar den.
-Delarnas namn styr materialet i main.js: *_window/*_light lyser vid strömavbrott, *_roof mörkt tak,
-*_solar solpanel, *_plinth sockel, *_helipad helikopterplatta, allt annat lera.
+Boxen går från x -7.5 till 7.5 och y -4.88 till 4.88. Hjälpfunktioner och namnregler: sculta.py.
 """
-parts = {}
-
-
-def put(name, expr):
-    parts.setdefault(name, []).append(expr)
-
-
-def box(sx, sy, sz, x, y, z):  # z = underkant, inte mitt
-    return f'box({sx:g}, {sy:g}, {sz:g}, at=({x:g}, {y:g}, {z + sz / 2:g}))'
-
-
-def pts(ps):
-    return '[' + ', '.join(f'({x:g}, {y:g}, {z:g})' for x, y, z in ps) + ']'
-
-
-FL, WW, WH, SILL, INSET = 1.4, 0.52, 0.78, 0.42, 0.09  # våning, fönster bredd/höjd, bröstning, djup
-
-
-def volume(name, w, d, h, x, y, holes_x, holes_y):
-    """En husvolym med sockel, inskurna fönster, mörkt tak och låg takkant.
-    holes_x: fönster på fram/baksidan [(x, sida, våning)], holes_y: på gavlarna [(y, sida, våning)]."""
-    v = box(w, d, h, x, y, 0)
-    if holes_x:
-        v += f' | cut(box({WW}, {2 * INSET}, {WH}, at={pts([(hx, y + s * d / 2, f * FL + SILL + WH / 2) for hx, s, f in holes_x])}))'
-    if holes_y:
-        v += f' | cut(box({2 * INSET}, {WW}, {WH}, at={pts([(x + s * w / 2, hy, f * FL + SILL + WH / 2) for hy, s, f in holes_y])}))'
-    put(name, v)
-    # Glas längst in i nischen. Lyser orange när batteriet tar över (hela sjukhuset har batteri).
-    if holes_x:
-        put(name + '_window', f'box({WW - 0.04}, 0.04, {WH - 0.04}, at={pts([(hx, y + s * (d / 2 - INSET), f * FL + SILL + WH / 2) for hx, s, f in holes_x])})')
-    if holes_y:
-        put(name + '_window', f'box(0.04, {WW - 0.04}, {WH - 0.04}, at={pts([(x + s * (w / 2 - INSET), hy, f * FL + SILL + WH / 2) for hy, s, f in holes_y])})')
-    put('base_plinth', box(w + 0.06, d + 0.06, 0.22, x, y, 0))
-    put('roofs_roof', box(w - 0.02, d - 0.02, 0.06, x, y, h))
-    put('parapet', box(w + 0.16, d + 0.16, 0.3, x, y, h - 0.04) + f' | cut({box(w - 0.04, d - 0.04, 1, x, y, h)})')
-
-
-def floors(fs, xs, sides=(-1, 1), skip=()):
-    return [(a, s, f) for f in fs for s in sides for a in xs if (a, s, f) not in skip]
-
+from sculta import put, box, pts, floors, volume, emit
 
 # Huvudkropp: tre våningar, tornet korsar mitten. Entrén sitter till vänster på framsidan.
 mx = [-4.5, -3.7, -2.9, -2.1, 2.1, 2.9, 3.7, 4.5]
@@ -110,9 +68,4 @@ put('exhaust', 'cyl(0.09, 0.85, segs=12, at=(-6.9, 1.9, 1.82))')
 put('tank', 'cyl(0.32, 1.0, segs=24, axis=y, at=(-6.8, -0.55, 0.52))')
 put('tank', box(0.6, 0.12, 0.22, -6.8, -0.9, 0) + ' | add(' + box(0.6, 0.12, 0.22, -6.8, -0.2, 0) + ')')
 
-for name, exprs in parts.items():
-    first, rest = exprs[0], exprs[1:]
-    if name == 'main':  # huvudkroppen: entrénischen skärs ur
-        print(f'{name} = {first} | ' + ' | '.join(rest))
-    else:
-        print(f'{name} = {first}' + ''.join(f' | add({e})' for e in rest))
+emit()
