@@ -814,7 +814,7 @@ async function init(stepsDone) {
       p.items.forEach((it, i) => it.owner === id && p.mesh.setMatrixAt(i, zero));
       p.mesh.instanceMatrix.needsUpdate = true;
     }
-    anims.forEach(a => a.owner === id && (a.obj.visible = false));
+    // Rörliga detaljer (flaggan, radarn) står kvar: modellen ritar stången eller masten på samma ställe.
   }
 
   // ---------- Ljusglorior (i stället för bloom): en mjuk prick per lampa ----------
