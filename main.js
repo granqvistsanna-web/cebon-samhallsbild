@@ -38,6 +38,7 @@ const PLACEHOLDERS = new URLSearchParams(location.search).has('platshallare');
 const MODELS = PLACEHOLDERS ? {} : { sjukhus: './models/sjukhus.glb', foretag: './models/foretag.glb', skola: './models/skola.glb', bostader: './models/bostader.glb', militarbas: './models/militarbas.glb' };
 const BATTERY = PLACEHOLDERS ? null : './models/batteri.glb'; // batterienheten, samma modell vid alla platser (batteri.py)
 const TOWER = PLACEHOLDERS ? null : './models/vattentorn.glb'; // vattentornet (vattentorn.py)
+const HUB = PLACEHOLDERS ? null : './models/torgbatteri.glb'; // mittbatteriet på torget (torgbatteri.py)
 
 // ---------- Textversion: för sökmotorer, skärmläsare och som reservläge ----------
 $('places').innerHTML = PLACES.map(p => `
@@ -1155,7 +1156,7 @@ async function init(stepsDone) {
   });
 
   // ---------- Riktiga modeller (om MODELS har några) ----------
-  if (BATTERY || TOWER || ids.some(id => MODELS[id])) {
+  if (BATTERY || TOWER || HUB || ids.some(id => MODELS[id])) {
     const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
       import('three/addons/loaders/GLTFLoader.js'), import('three/addons/libs/meshopt_decoder.module.js')]);
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -1201,6 +1202,24 @@ async function init(stepsDone) {
       P.cylT.mesh.instanceMatrix.needsUpdate = true;
     } catch (e) {
       console.warn('Samhället: vattentornet kunde inte laddas, platshållaren står kvar.', e);
+    }
+    // Mittbatteriet: modellen tar platshållarens plats i gruppen hub (som skalar den), blixten vriden mot översiktskameran.
+    // charge1–3 får platshållarens ringmaterial, så laddningen tänds nerifrån som förut.
+    if (HUB) try {
+      const model = (await loader.loadAsync(HUB)).scene, old = [...hub.children];
+      model.traverse(o => {
+        if (!o.isMesh) return;
+        const name = `${o.name} ${o.parent?.name ?? ''}`, ring = name.match(/charge(\d)/);
+        dress(o);
+        if (ring) o.material = hubRings[ring[1] - 1];
+        else if (/_trunk\b/.test(name)) o.material = M.trunk;
+        else if (/_pad\b/.test(name)) o.material = M.pad;
+        o.castShadow = !ring && o.material !== M.accent && !/_trunk\b/.test(name);
+      });
+      model.rotation.y = Math.PI / 4; hub.add(model);
+      old.forEach(o => (o.visible = false));
+    } catch (e) {
+      console.warn('Samhället: mittbatteriet kunde inte laddas, platshållaren står kvar.', e);
     }
     await Promise.all(ids.filter(id => MODELS[id]).map(async id => {
       try {
