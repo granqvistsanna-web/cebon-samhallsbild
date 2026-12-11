@@ -1320,13 +1320,13 @@ async function init(stepsDone) {
   let seenProduct = false;
   function pulseRings(now) {
     pulse.visible = battGroup.visible;
-    const ph = reduceMotion ? 0.3 : (now / 1800) % 1;
-    pulse.material.opacity = reduceMotion ? 0.5 : (1 - ph) * 0.85;
+    const ph = reduceMotion ? 0.3 : (now / 3000) % 1; // lugn: en ring var tredje sekund
+    pulse.material.opacity = reduceMotion ? 0.35 : (1 - ph) ** 2 * 0.45;
     const k = current < 0 ? 1.8 : 1;
     prodHits.forEach((m, i) => {
       const kk = m.userData.product === hubProd ? 1 : k; m.scale.set(kk, 1, kk);
       dummy.position.set(m.position.x, m.position.y + 0.3, m.position.z); dummy.rotation.set(0, 0, 0);
-      dummy.scale.setScalar(m.userData.s * kk * (1 + 0.6 * ph)); dummy.updateMatrix(); pulse.setMatrixAt(i, dummy.matrix);
+      dummy.scale.setScalar(m.userData.s * kk * (1 + 0.4 * ph)); dummy.updateMatrix(); pulse.setMatrixAt(i, dummy.matrix);
     });
     pulse.instanceMatrix.needsUpdate = true;
     // ?.: en gammal cachad index.html utan lappen får inte fälla hela 3D-vyn
