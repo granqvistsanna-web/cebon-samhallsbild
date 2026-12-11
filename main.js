@@ -355,7 +355,7 @@ async function init(stepsDone) {
   const terrain = new THREE.Mesh(land, M.ground);
   terrain.receiveShadow = true; world.add(terrain);
   // Ett band som följer marken mellan två avstånd från mittlinjen (o0, o1) och två höjder (y0, y1): ån, vägbanan, kantstenen och dess sida.
-  // cut(x, z) lämnar luckor, till exempel i kantstenen där en annan väg ansluter.
+  // cut(x, z, i) lämnar luckor, till exempel i kantstenen där en annan väg ansluter.
   function strip(pts, o0, o1, y0, y1, mat, cut) {
     const pos = [], idx = [], uv = [], hole = [];
     let along = 0;
@@ -363,7 +363,7 @@ async function init(stepsDone) {
       if (i) along += q.distanceTo(pts[i - 1]);
       uv.push(0, along, 1, along); // u tvärs över bandet, v = sträcka längs det
       const a = pts[Math.max(i - 1, 0)], b = pts[Math.min(i + 1, pts.length - 1)], L = Math.hypot(b.x - a.x, b.z - a.z);
-      for (const [o, y] of [[o1(i), y1], [o0(i), y0]]) { const x = q.x - (b.z - a.z) / L * o, z = q.z + (b.x - a.x) / L * o; pos.push(x, ground(x, z) + y, z); hole[i] ||= cut?.(x, z); }
+      for (const [o, y] of [[o1(i), y1], [o0(i), y0]]) { const x = q.x - (b.z - a.z) / L * o, z = q.z + (b.x - a.x) / L * o; pos.push(x, ground(x, z) + y, z); hole[i] ||= cut?.(x, z, i); }
       if (i && !hole[i] && !hole[i - 1]) idx.push(2 * i - 2, 2 * i, 2 * i - 1, 2 * i - 1, 2 * i, 2 * i + 1);
     });
     const geo = new THREE.BufferGeometry().setIndex(idx).setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)).setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
@@ -372,13 +372,14 @@ async function init(stepsDone) {
   }
   const ribbon = (pts, width, mat, lift) => strip(pts, i => -width(i) / 2, i => width(i) / 2, lift, lift, mat);
   // Gångbar väg: mörkare, svalare beläggning med en ljus, lite upphöjd kantsten på var sida. Vägbanan ligger på 0,12, kantstenen på 0,2.
-  const RW = 1.1, KW = 0.3, RY = 0.12, KY = 0.2;
-  function paved(pts, cut) {
-    const k = o => () => o;
-    strip(pts, k(-RW), k(RW), RY, RY, M.road);
+  // Storgatan och landsvägen har två filer (halva bredden RW), gatorna upp till plattorna en (SW).
+  const RW = 1.6, SW = 1.1, KW = 0.3, RY = 0.12, KY = 0.2;
+  const k = o => () => o;
+  function paved(pts, cut, w = RW, y = RY) {
+    strip(pts, k(-w), k(w), y, y, M.road);
     for (const s of [1, -1]) {
-      strip(pts, k(s * RW), k(s * (RW + KW)), KY, KY, M.kerb, cut);
-      strip(pts, k(s * (RW + KW)), k(s * (RW + KW)), -0.1, KY, M.kerb, cut); // kantstenens utsida
+      strip(pts, k(s * w), k(s * (w + KW)), KY, KY, M.kerb, cut);
+      strip(pts, k(s * (w + KW)), k(s * (w + KW)), -0.1, KY, M.kerb, cut); // kantstenens utsida
     }
   }
   // Ån: blöt strandkant under, ljust grunt vatten längs kanterna, mörkare mitt och svaga krusningar som driver nedströms.
@@ -456,13 +457,13 @@ async function init(stepsDone) {
   const ids = PLACES.map(p => p.id).filter(id => LAYOUT[id]);
   function free(x, z, r, maxR = TOWN - 3) {
     const d = Math.hypot(x, z);
-    if (d > maxR - r || d < 8.7 + r || polyDist(river, x, z) < 4.5 + r || roads.some(q => polyDist(q, x, z) < 1.5 + r)) return false;
+    if (d > maxR - r || d < 8.7 + r || polyDist(river, x, z) < 4.5 + r || roads.some(q => polyDist(q, x, z) < (q.length > 12 ? 2 : 1.5) + r)) return false; // breda vägar och korta gator
     for (const id of ids) { const p = LAYOUT[id].pos; if (Math.hypot(p[0] - x, p[1] - z) < 10 + r) return false; }
     return footprints.every(([fx, fz, fr]) => Math.hypot(fx - x, fz - z) > fr + r);
   }
   // ---------- Vägnät (plan 1): Storgatan genom rondellen och över bron, korta gator upp till varje plats, landsvägen ut åt höger ----------
   const rondell = new THREE.Mesh(new THREE.RingGeometry(5.5, 8.4, 64).rotateX(-Math.PI / 2), M.road);
-  rondell.position.y = RY + 0.002; rondell.receiveShadow = true; world.add(rondell);
+  rondell.position.y = RY + 0.008; rondell.receiveShadow = true; world.add(rondell); // över Storgatans ände, som går in under ringen
   const road = (pts, n) => curve(pts.map(([x, z]) => PLAN(x, z)), n);
   // Storgatan i två halvor från rondellens kant (11,67 i planen = 8,4 här), väster över ån och öster mot Företag. Raka närmast rondellen.
   const west = road([[-5.67, 0], [-9, 0.4], [-13, 1], [-24, 1.5], [-40, 2], [-66, 6], [-100, 4], [-160, -6], [-240, -16]], 160);
@@ -472,6 +473,9 @@ async function init(stepsDone) {
   const sideAt = { sjukhus: [[30, 1], [30, -5.6]], bostader: [[22, 0.6], [22, 9.4]], skola: [[-30, 1.75], [-30, 4.4]], militarbas: [[-54, 4.15], [-54, -0.4]], foretag: [[60, 3.5], [60, -0.4]] };
   const sides = Object.fromEntries(Object.entries(sideAt).map(([id, pts]) => [id, road(pts, 12)])); // många punkter, så kantstenens lucka bara blir där gatan ansluter
   const roads = [west, east, lane, ...Object.values(sides)];
+  const nearest = (pts, x, z) => pts.reduce((m, q, i) => (Math.hypot(q.x - x, q.z - z) < Math.hypot(pts[m].x - x, pts[m].z - z) ? i : m), 0);
+  // Korsningarna med trafikljus: landsvägen och gatorna till Sjukhus och Skola mot Storgatan. R = korsningens radie, stopplinjen ligger strax utanför.
+  const cross = [[lane, east, 3.4, RW], [sides.sjukhus, east, 2, SW], [sides.skola, west, 2, SW]].map(([b, main, R, w]) => ({ p: b[0], b, main, R, w }));
   // Bron: där Storgatan skär ån. Brobanan räcker över vattnet och den blöta kanten, längre om vägen går snett över.
   const bridges = [];
   for (let i = 1; i < west.length && !bridges.length; i++) for (let j = 1; j < river.length; j++) {
@@ -479,37 +483,52 @@ async function init(stepsDone) {
     const t = ((a.x - p.x) * ez - (a.z - p.z) * ex) / den, u = ((a.x - p.x) * dz - (a.z - p.z) * dx) / den;
     if (t < 0 || t > 1 || u < 0 || u > 1) continue;
     const L = Math.hypot(dx, dz), sin = Math.abs(den) / (L * Math.hypot(ex, ez)), ry = Math.atan2(dx, dz), c = p.clone().lerp(q, t);
-    const half = (riverW(j) + 2.6) / 2 / sin + 0.8;
-    put('road', c.x, 0.1, c.z, 3, 0.2, half * 2, ry); // brobanan
-    for (const s of [1, -1]) put('box', c.x + Math.cos(ry) * 1.42 * s, 0.3, c.z - Math.sin(ry) * 1.42 * s, 0.16, 0.5, half * 2, ry); // räcken
-    bridges.push({ p: c, half }); break;
+    const span = (riverW(j) + 2.6) / 2 / sin + 0.8, dir = new Vector3(dx / L, 0, dz / L);
+    // Brons ändar; den som hamnar inne i rondellen flyttas ut till ringens kantsten.
+    const [e0, e1] = [-span, span].map(t => { const e = c.clone().addScaledVector(dir, t), r = Math.hypot(e.x, e.z); return r < 9.2 ? e.lerp(c, (9.2 - r) / span) : e; });
+    const m = e0.clone().lerp(e1, 0.5), half = e0.distanceTo(e1) / 2, bw = RW + KW + 0.1; // brobanan är lika bred som gatan med kantsten
+    put('road', m.x, 0.1, m.z, bw * 2, 0.2, half * 2, ry); // brobanan
+    for (const s of [1, -1]) put('box', m.x + Math.cos(ry) * bw * s, 0.3, m.z - Math.sin(ry) * bw * s, 0.16, 0.5, half * 2, ry); // räcken
+    bridges.push({ p: m, half }); break;
   }
-  const gap = RW + KW + 0.05;
   const onBridge = (x, z) => bridges.some(b => Math.hypot(x - b.p.x, z - b.p.z) < b.half);
-  for (const main of [west, east]) paved(main, (x, z) => onBridge(x, z) || [lane, ...Object.values(sides)].some(m => polyDist([m[0], m[1]], x, z) < gap));
-  paved(lane, (x, z) => polyDist(east, x, z) < gap);
-  for (const pts of Object.values(sides)) paved(pts, (x, z) => polyDist(west, x, z) < gap || polyDist(east, x, z) < gap);
-  for (const m of [west, east, lane, ...Object.values(sides)]) for (let i = 1; i < m.length; i++) if (Math.hypot(m[i].x, m[i].z) < TOWN) footprints.push([m[i].x, m[i].z, 1.7]);
+  const onPad = (x, z) => ids.some(id => Math.hypot(LAYOUT[id].pos[0] - x, LAYOUT[id].pos[1] - z) < 9.9);
+  // Anslutande gator (landsvägen och gatorna till plattorna) börjar mitt i Storgatan och ligger en aning lägre, så att Storgatans beläggning täcker skarven.
+  // Storgatans kantsten öppnas bara bredvid den anslutande gatan, inte bakom dess början på andra sidan.
+  const branches = [[lane, RW], ...Object.values(sides).map(m => [m, SW])];
+  const beside = (m, w, x, z) => { const d = polyDist(m, x, z); return d < w + KW + 0.05 && d < Math.hypot(x - m[0].x, z - m[0].z) - 0.01; };
+  const intoRing = m => [m[0].clone().lerp(m[1], -1.2), ...m]; // en bit in under rondellen, så hörnen mot ringen sluter tätt
+  for (const main of [west, east]) paved(intoRing(main), (x, z) => Math.hypot(x, z) < 8.3 || onBridge(x, z) || onPad(x, z) || branches.some(([m, w]) => beside(m, w, x, z)));
+  for (const [m, w] of branches) paved(m, (x, z) => polyDist(west, x, z) < RW + KW + 0.05 || polyDist(east, x, z) < RW + KW + 0.05 || onPad(x, z), w, RY - 0.01);
+  // Streckad mittlinje mellan filerna, inte i korsningarna.
+  for (const [m, y] of [[west, RY], [east, RY], [lane, RY - 0.01]]) strip(m, k(-0.08), k(0.08), y + 0.012, y + 0.012, M.kerb, (x, z, i) => i % 3 === 0 || cross.some(j => Math.hypot(x - j.p.x, z - j.p.z) < j.R + 0.6));
+  for (const m of roads) for (let i = 1; i < m.length; i++) if (Math.hypot(m[i].x, m[i].z) < TOWN) footprints.push([m[i].x, m[i].z, m.length > 12 ? 2.3 : 1.7]);
   // Rondellens kantsten: korta stenar runt ytterkanten, med öppningar där Storgatan går ut.
   const SG = -Math.PI / 4; // Storgatan österut, sett uppifrån
   for (let n = 0, R = 8.4 + KW / 2; n < 64; n++) {
     const a = (n + 0.5) / 64 * Math.PI * 2;
-    if ([SG, SG + Math.PI].some(f => Math.cos(a - f) > 0 && R * Math.abs(Math.sin(a - f)) < RW + KW + 0.45)) continue;
+    if ([SG, SG + Math.PI].some(f => Math.cos(a - f) > 0 && R * Math.abs(Math.sin(a - f)) < RW + KW)) continue;
     put('kerb', Math.cos(a) * R, 0, Math.sin(a) * R, KW, KY, R * Math.PI * 2 / 64 + 0.02, -a);
   }
-  // Lyktor växelvis på var sida av Storgatan genom stan, inte på bron, i en gatumynning eller inne på plattorna.
+  // Lyktor växelvis på var sida av Storgatan genom stan, inte på bron, i en gatumynning, vid trafikljusen eller inne på plattorna.
   for (const main of [west, east]) for (let i = 4, side = 1; i < main.length; i += 4, side = -side) {
-    const q = main[i], d = main[i - 1], L = q.distanceTo(d), x = q.x + (q.z - d.z) / L * 1.75 * side, z = q.z - (q.x - d.x) / L * 1.75 * side;
-    if (Math.hypot(x, z) > TOWN - 6 || polyDist(river, x, z) < 5 || [lane, ...Object.values(sides)].some(m => polyDist(m, x, z) < 2.4) || ids.some(id => Math.hypot(LAYOUT[id].pos[0] - x, LAYOUT[id].pos[1] - z) < 11.2)) continue;
+    const q = main[i], d = main[i - 1], L = q.distanceTo(d), x = q.x + (q.z - d.z) / L * (RW + KW + 0.45) * side, z = q.z - (q.x - d.x) / L * (RW + KW + 0.45) * side;
+    if (Math.hypot(x, z) > TOWN - 6 || polyDist(river, x, z) < 5 || branches.some(([m, w]) => polyDist(m, x, z) < w + KW + 1.2) || cross.some(j => Math.hypot(x - j.p.x, z - j.p.z) < j.R + 3.5) || ids.some(id => Math.hypot(LAYOUT[id].pos[0] - x, LAYOUT[id].pos[1] - z) < 11.2)) continue;
     lamp(x, z);
   }
   for (let a = 0; a < Math.PI * 2; a += Math.PI / 4) lamp(Math.cos(a) * 4.8, Math.sin(a) * 4.8); // torget är rondellens mitt
-  // Trafikljus där landsvägen och gatorna till Sjukhus och Skola möter Storgatan, på andra sidan. Släcks med elnätet.
-  const signals = [lane, sides.sjukhus, sides.skola].map(([j, n]) => {
-    const L = j.distanceTo(n), x = j.x - (n.x - j.x) / L * 2.3 + (n.z - j.z) / L * 1.6, z = j.z - (n.z - j.z) / L * 2.3 - (n.x - j.x) / L * 1.6;
-    put('post', x, 0, z, 0.12, 2, 0.12); put('boxT', x, 1.9, z, 0.3, 0.7, 0.3);
-    footprints.push([x, z, 0.5]);
-    return new Vector3(x, 2.3, z);
+  // Trafikljus i korsningarna, ett för varje håll trafiken kommer ifrån: mörk låda på stolpe, rött överst och grönt under, vända mot trafiken.
+  // Storgatans ljus står före korsningen på sidan bort från gatan som ansluter (där ligger annars plattan). Landsvägen får ett eget. Släcks med elnätet.
+  const signals = cross.flatMap((j, n) => {
+    const i = nearest(j.main, j.p.x, j.p.z), d = new Vector3().subVectors(j.main[i + 1], j.main[i - 1]).setY(0).normalize(), b = new Vector3().subVectors(j.b[1], j.b[0]).setY(0).normalize();
+    const far = new Vector3(-d.z, 0, d.x).multiplyScalar(-Math.sign(b.dot(new Vector3(-d.z, 0, d.x))) * (RW + KW + 0.45));
+    const heads = [d, d.clone().negate()].map(f => ({ j: n, main: true, face: f, at: j.p.clone().addScaledVector(f, -(j.R + 0.6)).add(far) }));
+    if (j.b === lane) heads.push({ j: n, main: false, face: b.clone().negate(), at: j.p.clone().addScaledVector(b, j.R + 0.6).add(new Vector3(-b.z, 0, b.x).multiplyScalar(-(RW + KW + 0.45))) });
+    for (const { at, face } of heads) {
+      put('post', at.x, 0, at.z, 0.12, 1.6, 0.12); put('slab', at.x, 1.45, at.z, 0.34, 0.85, 0.26, Math.atan2(face.x, face.z));
+      footprints.push([at.x, at.z, 0.5]);
+    }
+    return heads;
   });
 
   // ---------- Mittbatteriet: ett stort batteri på torget. Bläckkropp, papperslapp med orange blixt, tre laddningsringar som lyser vid avbrott ----------
@@ -816,10 +835,15 @@ async function init(stepsDone) {
   const gridHalos = halos(lamps, 3, C.warm);
   const battHalos = halos(batteries, 4, ORANGE);
   const beaconHalos = beacons.map(b => halos([b.p], 2.4, new Color('#ff4a3d')));
-  const signalHalos = halos(signals, 1.3, new Color('#ffffff'));
+  const SIG = [new Color('#5fe08a'), new Color('#ff4a3d')], SIG_OFF = new Color('#3a4248'), NONE = new Color(0);
+  // Lamporna i trafikljusen: rött överst och grönt under, på lådans sida mot trafiken. Färgen sätts varje bild efter korsningens fas.
+  const lensAt = signals.flatMap(({ at, face }) => [2.08, 1.67].map(y => new Vector3(at.x - face.x * 0.14, y, at.z - face.z * 0.14)));
+  const lenses = new THREE.InstancedMesh(G.ball, new THREE.MeshBasicMaterial({ toneMapped: false }), lensAt.length);
+  lensAt.forEach((q, i) => { dummy.position.copy(q); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(0.1); dummy.updateMatrix(); lenses.setMatrixAt(i, dummy.matrix); lenses.setColorAt(i, SIG_OFF); });
+  world.add(lenses);
+  const signalHalos = halos(lensAt, 1.3, new Color('#ffffff'));
   signalHalos.material.vertexColors = true;
-  signalHalos.geometry.setAttribute('color', new THREE.Float32BufferAttribute(signals.flatMap(() => [0, 0, 0]), 3));
-  const SIG = [new Color('#5fe08a'), new Color('#ff4a3d')];
+  signalHalos.geometry.setAttribute('color', new THREE.Float32BufferAttribute(lensAt.flatMap(() => [0, 0, 0]), 3));
   const pools = halos(litSpots, 4.6, ORANGE);
   const stageHalos = halos(stageLamps, 1.1, C.warm);
   const hubHalo = halos([new Vector3(0, 4, 0)], 12, ORANGE);
@@ -855,11 +879,10 @@ async function init(stepsDone) {
   // Liv: trafik på vägnätet och fåglar. Allt står still vid reducerad rörelse.
   // En tur är en sluten slinga av vägsträckor. Fordonen håller till höger, saktar in i kurvor och stannar vid hållplatser och bakom varandra.
   const mod = MathUtils.euclideanModulo, P2 = (x, z) => new Vector3(x, 0, z), rev = a => a.slice().reverse();
-  const nearest = (pts, x, z) => pts.reduce((m, q, i) => (Math.hypot(q.x - x, q.z - z) < Math.hypot(pts[m].x - x, pts[m].z - z) ? i : m), 0);
-  // Storgatan genom rondellen: in från ena änden, ett halvt varv moturs sett uppifrån, ut i den andra. Radie 6,4 + en halv fil = mitt i ringen (5,5–8,4).
+  // Storgatan genom rondellen: in från ena änden, ett halvt varv moturs sett uppifrån, ut i den andra. Radie 6,15 + en halv fil = mitt i ringen (5,5–8,4).
   // En mjuk kurva genom gatans egna punkter och ringen, så in- och utfarten svänger jämnt. Punkterna ute på gatan styr bara riktningen och klipps bort.
   const arc = (from, to) => {
-    const a = Math.atan2(from[0].z, from[0].x), ring = Array.from({ length: 13 }, (_, i) => { const t = a - 0.5 - i * (Math.PI - 1) / 12; return P2(Math.cos(t) * 6.4, Math.sin(t) * 6.4); });
+    const a = Math.atan2(from[0].z, from[0].x), ring = Array.from({ length: 13 }, (_, i) => { const t = a - 0.5 - i * (Math.PI - 1) / 12; return P2(Math.cos(t) * 6.15, Math.sin(t) * 6.15); });
     return curve([from[3], from[0], ...ring, to[0], to[3]].map(q => [q.x, q.z]), 48).filter(q => Math.hypot(q.x, q.z) < 8.35);
   };
   const iL = nearest(east, lane[0].x, lane[0].z); // där landsvägen tar av
@@ -886,7 +909,8 @@ async function init(stepsDone) {
   for (const parts of Object.values(KIND)) for (const p of parts) p.m = new THREE.Matrix4().makeTranslation(0, p[3], p[4]).scale(new Vector3(p[0], p[1], p[2]));
   // [tur, sort, färg, start x, z, hållplatser [x, z, sekunder] …]. Starten är också stillbilden vid reducerad rörelse.
   // Når två en korsning i samma ögonblick kör den som står först här, alltså ambulansen.
-  const [SJ, SKm, BO, FR, BR] = [sides.sjukhus[0], sides.skola[0], sides.bostader[0], sides.foretag[0], bridges[0].p];
+  const past = (main, q) => main[nearest(main, q.x, q.z) + 5]; // en bit förbi korsningen, så att den som står stilla inte står mitt i den
+  const [SJ, SKm, BO, FR, BR] = [past(east, sides.sjukhus[0]), past(west, sides.skola[0]), sides.bostader[0], sides.foretag[0], bridges[0].p];
   const fleet = [
     [TRIP.thru, 'amb', INK, SJ.x, SJ.z, [SJ.x, SJ.z, 8]], // står vid gatan upp till Sjukhus
     [TRIP.thru, 'van', SAGE[1], FR.x, FR.z, [FR.x, FR.z, 6], [E.x, E.z, 8]], // levererar till Företag (gatan dit går från Storgatan, inte från landsvägen)
@@ -915,15 +939,19 @@ async function init(stepsDone) {
   const veh = new THREE.Object3D(), m4 = new THREE.Matrix4();
   veh.rotation.order = 'YXZ'; // sväng först, luta sedan i backarna
   const roadY = (x, z) => ground(x, z) + RY + bridges.reduce((y, b) => Math.max(y, (0.3 - RY) * (1 - MathUtils.smoothstep(Math.hypot(x - b.p.x, z - b.p.z), b.half - 0.2, b.half + 0.6))), 0); // brobanans ovansida (0,3), ner från kanten först när fordonet lämnat den
-  const side = (q, d) => { q.x -= d.z * 0.57; q.z += d.x * 0.57; }; // en halv fil åt höger: högertrafik
+  const side = (q, d) => { q.x -= d.z * RW / 2; q.z += d.x * RW / 2; }; // mitt i högra filen: högertrafik
   const flat = (p, q) => Math.hypot(p.x - q.x, p.z - q.z);
-  // Korsningen där landsvägen tar av släpper igenom ett fordon i taget: den som först når fram får korsningen.
+  // Korsningarna styrs av trafikljusen: grönt för Storgatan, rött åt alla håll en stund, grönt för gatan som ansluter, rött igen.
+  // Den som har rött stannar vid stopplinjen om den hinner, och ingen kör in medan någon från andra hållet är kvar i korsningen.
+  // Vid avbrott är ljusen släckta: då släpper varje korsning igenom ett fordon i taget, efter ett stopp (fyrvägsstopp).
   // Överallt annars räcker det att hålla avstånd till den som kör framför. I rondellen delar de två körriktningarna aldrig körbana.
-  const junctions = [{ p: east[iL], owner: null }];
+  const junctions = cross.map((j, n) => ({ ...j, owner: null, occ: new Map(), t: n * 6.3, phase: n ? [14, 4] : [9, 5] })); // sekunder grönt: Storgatan, anslutande gata
+  const green = (j, main) => { const [a, b] = j.phase, t = j.t % (a + b + 5); return main ? t < a : t >= a + 2.5 && t < a + 2.5 + b; };
   let dark = false; // trafikljusen är släckta: varje korsning blir stopp åt alla håll (sätts i updateMood)
   function drive(dt) {
     const hp = heads.geometry.attributes.position;
     let n = 0;
+    for (const j of junctions) j.t += dt;
     for (const c of fleet) {
       // Fart: fortare på landsvägen, lugnt i kurvor, mjuk inbromsning mot hållplatsen.
       let want = Math.hypot(c.pos.x, c.pos.z) > TOWN ? 9 : 4.5;
@@ -940,11 +968,22 @@ async function init(stepsDone) {
         c.probe.forEach((q, k) => { if (Math.min(flat(q, o.a), flat(q, o.b)) < 1.05) want = Math.min(want, k ? o.v + 1 : o.v); });
       }
       for (const j of junctions) {
-        const uses = flat(c.pos, j.p) < 2.2 || c.probe.some(q => flat(q, j.p) < 2.2);
-        if (j.owner === c && !uses) j.owner = null;
-        if (uses && (j.owner ??= c) !== c) want = 0;
-        if (uses && dark && j.owner === c && c.stopAt !== j) { c.stopAt = j; c.hold = Math.max(c.hold, 1.4); }
-        if (!uses && c.stopAt === j) c.stopAt = null;
+        const dist = flat(c.pos, j.p), inside = dist < j.R, main = polyDist(j.main, c.pos.x, c.pos.z) < RW + 0.3;
+        if (dark) {
+          const uses = inside || c.probe.some(q => flat(q, j.p) < j.R);
+          if (j.owner === c && !uses) j.owner = null;
+          if (uses && (j.owner ??= c) !== c) want = 0;
+          if (uses && j.owner === c && c.stopAt !== j) { c.stopAt = j; c.hold = Math.max(c.hold, 1.4); }
+          if (!uses && c.stopAt === j) c.stopAt = null;
+          continue;
+        }
+        j.owner = null; if (c.stopAt === j) c.stopAt = null;
+        if (inside) { if (!j.occ.has(c)) j.occ.set(c, main); continue; }
+        j.occ.delete(c);
+        if (c.vis < 0.99 || c.h.x * (j.p.x - c.pos.x) + c.h.z * (j.p.z - c.pos.z) <= 0) continue; // kör inte mot korsningen
+        const gap = dist - j.R - c.half; // kvar till stopplinjen
+        const go = green(j, main) && ![...j.occ.values()].some(m => m !== main);
+        if (!go && gap > c.v * c.v / 12) want = Math.min(want, Math.sqrt(Math.max(0, 5 * (gap - 0.15)))); // hinner inte stanna: kör över
       }
       c.v += MathUtils.clamp(want - c.v, -6 * dt, 3 * dt); c.s += c.v * dt;
       // Läge och riktning ur fram- och bakaxel på banan, så rundas hörnen av sig själva.
@@ -1372,8 +1411,11 @@ async function init(stepsDone) {
     const blink = reduceMotion ? 1 : 0.2 + 0.8 * Math.sin(now / 2600 * Math.PI) ** 4; // hinderljusen glöder upp och ner, ingen hård blinkning
     beaconHalos.forEach((h, i) => { h.material.opacity = (blackout && hrs >= beacons[i].until ? 0 : blink) * (0.35 + 0.65 * night); h.visible = h.material.opacity > 0.01; });
     const sc = signalHalos.geometry.attributes.color;
-    signals.forEach((_, i) => sc.setXYZ(i, ...SIG[((now / 1000 + i * 2.7) % 9) < 5 ? 0 : 1].toArray()));
-    sc.needsUpdate = true; signalHalos.material.opacity = live * (0.35 + 0.65 * night); signalHalos.visible = signalHalos.material.opacity > 0.01;
+    signals.forEach((h, i) => {
+      const g = green(junctions[h.j], h.main), on = live > 0.5; // fladdrar med elnätet, mörkt vid avbrott
+      [on && !g && SIG[1], on && g && SIG[0]].forEach((col, k) => { sc.setXYZ(2 * i + k, ...(col || NONE).toArray()); lenses.setColorAt(2 * i + k, col || SIG_OFF); });
+    });
+    sc.needsUpdate = lenses.instanceColor.needsUpdate = true; signalHalos.material.opacity = live * (0.35 + 0.65 * night); signalHalos.visible = signalHalos.material.opacity > 0.01;
     gridHalos.material.opacity = gridK * 0.8; gridHalos.visible = gridK > 0.01;
     const breathe = reduceMotion ? 1 : 0.94 + 0.06 * Math.sin(now / 1000 * 0.7); // lugn andning, ca 9 s per andetag
     battHalos.material.opacity = battK * breathe; battHalos.visible = battK > 0.01;
