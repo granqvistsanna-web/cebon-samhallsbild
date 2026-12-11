@@ -1079,14 +1079,14 @@ async function init(stepsDone) {
           o.material = lit ? M.winB : { glass: M.winG, roof: M.roofInk, solar: M.solar, plinth: M.plinth, helipad: M.helipad }[kind] ?? M.clay;
           o.castShadow = !lit; o.receiveShadow = true;
         });
-        // Passa in på plattan: högst 15 bred och 14 hög, centrerad, står på plattan.
+        // Passa in på plattan: högst 15 bred och 14 hög, centrerad, står på plattan (som är lyft LIFT).
         let box = new THREE.Box3().setFromObject(model);
         const size = box.getSize(new Vector3());
         model.scale.multiplyScalar(Math.min(15 / Math.max(size.x, size.z), 14 / size.y));
         box = new THREE.Box3().setFromObject(model);
         const c = box.getCenter(new Vector3());
         const [ox, oz] = LAYOUT[id].pos;
-        model.position.add(new Vector3(ox - c.x, 0.22 - box.min.y, oz - c.z));
+        model.position.add(new Vector3(ox - c.x, LIFT + 0.22 - box.min.y, oz - c.z));
         world.add(model);
         hidePlaceholders(id);
         LAYOUT[id].pinY = Math.max(LAYOUT[id].pinY, box.max.y - box.min.y + 2);
