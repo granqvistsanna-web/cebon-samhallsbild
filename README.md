@@ -27,6 +27,29 @@ Allt innehåll ligger i `content.js`:
 4. Modellen skalas in på platsens platta (högst 15 bred och 14 hög) och ersätter platsens byggnader i kod. Plattan, ringen och batterienheten ligger kvar. Om filen inte går att ladda står platshållaren kvar och ett meddelande syns i konsolen.
 5. Skriv källa och licens i `models/CREDITS.md`.
 
+## Stillbilder till webben
+
+`?render=<motiv>` visar en stillbild utan gränssnitt, med en knapp **Spara PNG**. Motiv:
+
+- en plats (`skola`, `sjukhus`, `bostader`, `foretag`, `militarbas`): isometrisk, alla i samma skala och utsnitt
+- `hero`: hela staden i perspektiv, staden till höger och luft till vänster (3840 × 2160, natt)
+- ett löst föremål ur `models/`: `batteri`, `vattentorn`, `saker/<namn>`
+
+Parametrar:
+
+- `lage=dag|natt|avbrott`
+- `bg=none` genomskinligt (standard), `bg=stad` med staden runt om, `bg=f5eae5` en färg (inte hero)
+- `platta=nej` husen utan sockel, bara med sin skugga
+- `w=2400` bredd i px, `h` höjd (bara hero), `vinkel=35.26` höjd i grader (isometri), `vrid=45` varvet runt
+
+Alla bilder på en gång hamnar i `render/out/` (Chrome behövs):
+
+```bash
+python3 render/export.py
+python3 render/export.py skola
+python3 render/export.py 'render=skola&lage=natt&bg=f5eae5'
+```
+
 ## Köra lokalt
 
 ```bash

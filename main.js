@@ -4,7 +4,9 @@ import { SITE, PLACES, IMAGE, STEPS, PRODUCTS, INTRO } from './content.js';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
-const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// ?render=<plats>: stillbild till webben (isometrisk, utan gränssnitt). Se README.md. Stillbild = allt står still, som vid reducerad rörelse.
+const RENDER = params.get('render');
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches || RENDER !== null;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const href = p => SITE + p.link;
 
@@ -30,6 +32,9 @@ const LAYOUT = {
   foretag: { pos: PLAN(60, -14), pinY: 16 },
   militarbas: { pos: PLAN(-54, -14), pinY: 8 },
 };
+
+// ?render=<modell>: ett löst föremål ur models/, t.ex. batteri, vattentorn eller saker/radio. Allt som inte är en plats eller hero.
+const ITEM = RENDER && RENDER !== 'hero' && !LAYOUT[RENDER] && /^[a-z/-]+$/.test(RENDER) ? RENDER : null;
 
 // Riktiga modeller: id → './models/<namn>.glb'. Tom = platshållarna i kod används.
 // En modell ersätter platsens byggnader. Platta, ring och batterienhet ligger kvar. Se README.md.
@@ -107,7 +112,7 @@ async function init(stepsDone) {
   const smooth = x => MathUtils.smoothstep(x, 0, 1);
 
   // ---------- Renderare, scen, himmel ----------
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: RENDER !== null, preserveDrawingBuffer: RENDER !== null });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setSize(innerWidth, innerHeight);
   renderer.shadowMap.enabled = true;
@@ -1188,6 +1193,7 @@ async function init(stepsDone) {
   });
 
   // ---------- Riktiga modeller (om MODELS har några) ----------
+  let item = null; // föremålet i ?render=<modell>
   if (BATTERY || TOWER || HUB || MAST || CHURCH || BRIDGE || ROUNDABOUT || TRIM || ids.some(id => MODELS[id])) {
     const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
       import('three/addons/loaders/GLTFLoader.js'), import('three/addons/libs/meshopt_decoder.module.js')]);
@@ -1338,6 +1344,14 @@ async function init(stepsDone) {
       }
       progress(++done / total);
     }));
+    if (ITEM) { // långt utanför staden, största måttet 2, står på marken
+      item = (await loader.loadAsync(`./models/${ITEM}.glb`)).scene;
+      item.traverse(o => o.isMesh && dress(o));
+      const size = new THREE.Box3().setFromObject(item).getSize(new Vector3());
+      item.scale.multiplyScalar(2 / Math.max(size.x, size.y, size.z));
+      const box = new THREE.Box3().setFromObject(item), c = box.getCenter(new Vector3());
+      item.position.add(new Vector3(400 - c.x, -box.min.y, 400 - c.z)); scene.add(item);
+    }
   }
   progress(1);
 
@@ -1356,7 +1370,7 @@ async function init(stepsDone) {
     controls.maxDistance = ovDist * 1.5;
     scene.fog.near = ovDist * 1.1; scene.fog.far = ovDist * 3.2; camera.far = ovDist * 6;
     camera.updateProjectionMatrix();
-    renderer.setSize(innerWidth, innerHeight);
+    if (RENDER === null) renderer.setSize(innerWidth, innerHeight); // stillbilden har sin egen storlek
   }
   frame();
 
@@ -1964,7 +1978,7 @@ async function init(stepsDone) {
   // ponytail: avståndet räknas mot markplanet i stället för mot en djupbild, så det som sticker upp får markens oskärpa bakom sig.
   // Marginalen på 12 enheter räcker för husen på platsen; byt till djuptextur om högre modeller kommer.
   const dofSize = new THREE.Vector2();
-  let noDof = params.has('nodof'), slow = 0; // ?nodof stänger av, för jämförelse
+  let noDof = params.has('nodof') || RENDER !== null, slow = 0; // ?nodof stänger av, för jämförelse
   let dofTex = null, dofK = 0;
   const dof = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     depthTest: false, depthWrite: false,
@@ -2054,7 +2068,7 @@ async function init(stepsDone) {
       hubPin.classList.toggle('off', !battGroup.visible || tmp.z > 1 || Math.abs(tmp.x) > 1.1 || Math.abs(tmp.y) > 1.1);
       hubPin.style.transform = `translate(${((tmp.x * 0.5 + 0.5) * innerWidth).toFixed(1)}px, ${((-tmp.y * 0.5 + 0.5) * innerHeight).toFixed(1)}px) translate(-50%, -100%)`;
     }
-    renderer.render(scene, camera);
+    renderer.render(scene, iso ?? camera);
     // Orkar inte datorn 25 bilder i sekunden under en dryg sekund stängs oskärpan av för gott: den är den enda delen som kan undvaras.
     if (!noDof) { slow += ((dt > 0.04 ? 1 : 0) - slow) * 0.02; if (slow > 0.7) noDof = true; else blur(); }
   }
@@ -2065,6 +2079,215 @@ async function init(stepsDone) {
     if (!hidden) last = performance.now();
     sound.suspend(hidden);
   });
+
+  // ---------- Stillbild (?render=<plats>|hero|<modell>) ----------
+  // En plats eller ett föremål isometriskt, eller hela staden som herobild, utan gränssnitt. Parametrarna står i README.md.
+  let iso = null;
+  if (RENDER !== null) {
+    const lage = params.get('lage') ?? (RENDER === 'hero' ? 'natt' : 'dag'), bg = params.get('bg') ?? 'none', hex = /^#?[0-9a-f]{6}$/i.test(bg) ? '#' + bg.replace('#', '') : null;
+    const W = +(params.get('w') ?? (RENDER === 'hero' ? 3840 : 2400)), bare = params.get('platta') === 'nej';
+    day = lage === 'dag'; nightK = day ? 0 : 1;
+    if (lage === 'avbrott') $('blackout').click();
+    pulse.layers.set(1); glows.forEach(g => { g.curtain.layers.set(1); g.ripple.layers.set(1); }); // pulsringar och hovermarkering är gränssnitt
+    renderer.setPixelRatio(1);
+    let name;
+    if (RENDER === 'hero') { // hela staden i natten: samlad till höger, lugn mörk yta till vänster. Stående (h > w): staden nertill, himmel upptill
+      const H = +(params.get('h') ?? Math.round(W * 9 / 16));
+      const tall = H > W, clear = tall ? -9 : -0.1; // vänster om clear (−1…1 i bild) är textytan
+      const minimal = params.get('stil') === 'minimal';
+      const FOV = minimal ? (tall ? 30 : 17) : tall ? 34 : 20, look = new Vector3(0, 4, 0);
+      const AZ = (minimal ? (tall ? -45 : 120) : 108);
+      iso = new THREE.PerspectiveCamera(FOV, W / H, 30, 1500);
+      iso.position.setFromSphericalCoords(tall ? (minimal ? 232 : 256) : 230, minimal ? 1.27 : 1.38, MathUtils.degToRad(AZ)).add(look); iso.lookAt(look);
+      iso.setViewOffset(W, H, -W * (tall ? 0 : (minimal ? 0.195 : 0.18)), -H * (tall ? (minimal ? 0.25 : 0.31) : (minimal ? 0.1 : 0.22)), W, H);
+      iso.updateMatrixWorld();
+      // &stil=minimal: bara platserna, mittbatteriet och plan mark.
+      if (minimal) {
+        const keepAt = (x, z) => Math.hypot(x, z) < 5.6 || zones.some(z0 => Math.hypot(x - z0.pos.x, z - z0.pos.z) < 9.3);
+        const strips = [M.road, M.kerb, M.water, M.bank, mist], wp = new Vector3(), mi = new THREE.Matrix4(), none = new THREE.Matrix4().makeScale(0, 0, 0), ball = new THREE.Sphere();
+        const drop = [P.trunk, P.cone, P.blob, P.stone, P.post, P.bulb].map(p => p.mesh);
+        scene.updateMatrixWorld(true);
+        world.children.filter(g => { let hit = false; g.traverse(o => { hit ||= o.material && o.material === M.grass; }); return hit; }).forEach(g => g.traverse(o => o.layers.set(1))); // rondellens buskar och refuger
+        const tg = terrain.geometry.attributes; // marken blir helt plan och enfärgad
+        for (let i = 0; i < tg.position.count; i++) { tg.position.setY(i, -0.02); tg.normal.setXYZ(i, 0, 1, 0); tg.color.setXYZ(i, 0.8, 0.76, 0.74); }
+        for (const o of [rondell, boxes, lenses, heads, signalHalos, gridHalos, farmHalos, ...beaconHalos]) o.layers.set(1);
+        scene.traverse(o => {
+          if (o.isInstancedMesh) {
+            for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, mi); wp.setFromMatrixPosition(mi); if (!keepAt(wp.x, wp.z) || (drop.includes(o) && Math.hypot(wp.x, wp.z) < 5.6)) o.setMatrixAt(i, none); }
+            o.instanceMatrix.needsUpdate = true;
+          } else if (o.isMesh && o !== terrain && o !== sky) {
+            if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+            ball.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);
+            if (strips.includes(o.material) || !keepAt(ball.center.x, ball.center.z)) o.layers.set(1);
+          }
+        });
+        sky.material.fragmentShader = sky.material.fragmentShader.replace('step(.975, s)', '0.'); // inga stjärnor
+        // Ljuslinjer på marken från mittbatteriet till varje plats: en tunn kärna och ett mjukt sken.
+        for (const z0 of zones) {
+          const L = z0.pos.length() - 4.6 - 9.2, dir = z0.pos.clone().normalize(), mid = dir.clone().multiplyScalar(4.6 + L / 2);
+          for (const [w, a, y] of [[0.2, 1, 0.32], [3.2, 0.3, 0.3]]) {
+            const line = new THREE.Mesh(new THREE.PlaneGeometry(L, w).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+              transparent: true, depthWrite: false,
+              vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+              fragmentShader: `varying vec2 u; void main(){ float e = ${w < 1 ? '1.' : 'pow(1. - abs(u.y * 2. - 1.), 2.)'}; gl_FragColor = vec4(.992, .573, .082, e * ${a.toFixed(2)}); }`,
+            }));
+            line.position.copy(mid).setY(y); line.rotation.y = -Math.atan2(dir.z, dir.x); scene.add(line);
+          }
+        }
+      }
+      // Träd: borta mellan kameran och staden och över textytan. Varje kon och krona följer sin stam.
+      const m4 = new THREE.Matrix4(), zero = new THREE.Matrix4().makeScale(0, 0, 0), at = (p, i) => { p.mesh.getMatrixAt(i, m4); return new Vector3().setFromMatrixPosition(m4); };
+      const eye = iso.position.clone().setY(0).sub(look.clone().setY(0)).normalize();
+      const trunks = P.trunk.items.map((_, i) => at(P.trunk, i)), gone = trunks.map(t => {
+        const n = t.clone().project(iso), near = t.x * eye.x + t.z * eye.z;
+        return near > 40 || n.x < clear;
+      });
+      for (const p of [P.cone, P.blob, P.trunk]) {
+        for (let i = 0; i < p.items.length; i++) {
+          const t = at(p, i); let best = Infinity, k = 0;
+          trunks.forEach((u, j) => { const d = (u.x - t.x) ** 2 + (u.z - t.z) ** 2; if (d < best) { best = d; k = j; } });
+          if (gone[k]) p.mesh.setMatrixAt(i, zero);
+        }
+        p.mesh.instanceMatrix.needsUpdate = true;
+      }
+      // Gårdar och stenblock i textytan göms också (även snickerierna ur stadshus.glb, därför hela scenen).
+      const keep = ['road', 'kerb', 'cloud', 'cone', 'blob', 'trunk'].map(k => P[k].mesh);
+      scene.traverse(o => {
+        if (!o.isInstancedMesh || keep.includes(o)) return;
+        for (let i = 0; i < o.count; i++) {
+          const t = at({ mesh: o }, i);
+          if ((Math.hypot(t.x, t.z) > TOWN || o === P.stone.mesh) && t.project(iso).x < clear) o.setMatrixAt(i, zero);
+        }
+        o.instanceMatrix.needsUpdate = true;
+      });
+      farms.forEach((t, i) => { if (t.clone().project(iso).x < clear) farmHalos.geometry.attributes.position.setY(i, -999); });
+      hub.rotation.y += MathUtils.degToRad(AZ - 46); // blixten på mittbatteriet mot kameran
+      // Ett svagt varmt sken över marken under hela staden.
+      const dome = new THREE.Mesh(new THREE.PlaneGeometry(150, 150).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ visible: !day, map: haloTex, color: '#ff9a45', transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false }));
+      dome.position.y = 0.16; scene.add(dome);
+      // Skenet: en mjuk varm prick framför varje fönster som vetter mot kameran, flyttad mot kameran så att väggen inte skär av den.
+      const panes = [], sites = [], toCam = new Vector3();
+      const pane = (list, c, n) => { toCam.copy(iso.position).sub(c).normalize(); if (c.y > 0.1 && n.dot(toCam) > 0.05) list.push(c.addScaledVector(toCam, 1.4)); };
+      if (lage === 'natt') P.winG.items.forEach((_, i) => { const t = at(P.winG, i); pane(panes, t, new Vector3(0, 0, 1).transformDirection(m4)); });
+      scene.updateMatrixWorld(true);
+      world.traverse(o => { // platsernas modeller: en prick per fönsterruta, som är två trianglar
+        if (!o.isMesh || o.isInstancedMesh || o.layers.mask !== 1 || !(o.material === M.winB || (o.material === M.winG && lage === 'natt'))) return;
+        const g = o.geometry, ix = g.index, pos = g.attributes.position, tri = new THREE.Triangle(), seen = [];
+        for (let i = 0; i < (ix?.count ?? pos.count); i += 3) {
+          [tri.a, tri.b, tri.c].forEach((u, k) => u.fromBufferAttribute(pos, ix ? ix.getX(i + k) : i + k).applyMatrix4(o.matrixWorld));
+          const c = tri.getMidpoint(new Vector3());
+          if (!seen.some(u => u.distanceTo(c) < 0.6)) { seen.push(c.clone()); pane(sites, c, tri.getNormal(new Vector3())); }
+        }
+      });
+      for (const [list, size, k] of [[panes, 2.8, 0.26], [sites, 2.6, 0.15]]) { const h = halos(list, size, new Color('#ff8426')); h.visible = !day; h.material.opacity = k; }
+      scene.traverse(o => { if (o.isPoints) o.material.size *= Math.tan(MathUtils.degToRad(16)) / Math.tan(MathUtils.degToRad(FOV / 2)); });
+      // Skarpare skuggor: skuggkameran krymper till staden.
+      Object.assign(sun.shadow.camera, { left: -62, right: 62, top: 62, bottom: -62 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.mapSize.set(8192, 8192);
+      if (!day) { M.ground.color.setScalar(minimal ? 0.4 : 0.27); M.bank.color.multiplyScalar(0.6); M.water.roughness = 0.55; }
+      // Himlen: kameran ser bara den nedersta biten, så mörkret och stjärnorna börjar redan vid horisonten. Stjärnorna är fler och mindre.
+      sky.material.fragmentShader = sky.material.fragmentShader.replace('smoothstep(.12, .6, y)', tall ? 'smoothstep(-.02, .5, y)' : 'smoothstep(-.012, .085, y)').replaceAll('dir * 120.', 'dir * 420.').replace('(s - .97)', '(s - .955)').replace('step(.975, s) * smoothstep(.02, .25, y)', `step(.96, s) * smoothstep(.0, ${tall ? '.3' : '.05'}, y) * ${tall ? '.9' : '1.5'}`)
+        .replace('#include <colorspace_fragment>', '#include <colorspace_fragment>\n gl_FragColor.rgb += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255.;'); // brus mot ränder i övergången
+      M.ground.dithering = true;
+      // updateMood sätter nattens värden varje bild; heron justerar dem strax innan bilden ritas.
+      if (!day) scene.onBeforeRender = () => {
+        rimK.value = minimal ? 0.1 : 0.26; hemi.intensity = 0.75; mist.uniforms.a.value = 0.2;
+        ['#06171f', '#103a4c', '#103a4c', '#020b12'].forEach((c, i) => sky.material.uniforms['abcd'[i]].value.set(c));
+        scene.fog.color.set('#103a4c'); scene.fog.near = 200; scene.fog.far = 620;
+        M.glow.uniforms.k.value = 0.9; P.glow.mesh.visible = true;
+        for (const [h, o] of [[battHalos, 0.9], [pools, 0.25], [hubHalo, 0.55], [stageHalos, 0.8]]) { h.visible = true; h.material.opacity = o; }
+      };
+      // Kanterna tonar mot startsidans bakgrund (#0F3E51), så att bilden smälter ihop med sidan och vit text går att läsa. &ton=nej: utan.
+      const ton = !day && params.get('ton') !== 'nej';
+      if (ton) {
+        const edge = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+          transparent: true, depthTest: false, depthWrite: false,
+          vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+          fragmentShader: `varying vec2 u; void main(){
+            float k = smoothstep(0., ${minimal ? '.1' : tall ? '.12' : '.17'}, u.y) * ${tall ? 'smoothstep(1., .55, u.y)' : 'smoothstep(.04, .5, u.x) * smoothstep(1., .86, u.y)'};
+            float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5;
+            gl_FragColor = vec4(vec3(15., 62., 81.) / 255., clamp(1. - k + n * .012 * step(.001, k), 0., 1.)); }`,
+        }));
+        edge.frustumCulled = false; edge.renderOrder = 999; scene.add(edge);
+      }
+      renderer.setSize(W, H, false);
+      name = `hero-${minimal ? 'minimal-' : ''}${lage}-${W}x${H}${day || ton ? '' : '-utan-toning'}`;
+    } else {
+      const z = ITEM ? null : zones.find(q => q.id === RENDER) ?? zones[0], c = z ? z.pos : new Vector3(400, 0, 400), R = z ? 10 : 3;
+      renderer.setClearColor(hex ?? 0, hex ? 1 : 0);
+      sky.layers.set(1); // himlen är gjord för perspektiv
+      scene.traverse(o => o.isPoints && o.layers.set(1)); // ponytail: gloriorna är storleksatta för perspektiv och blir jättar i ortografisk vy; skala om dem om nattbilderna behöver dem
+      if (ITEM || bg !== 'stad') { // bara motivet: allt längre än plattan från mitten göms
+        const far = (x, zz) => Math.hypot(x - c.x, zz - c.z) > R, m4 = new THREE.Matrix4(), zero = new THREE.Matrix4().makeScale(0, 0, 0), s = new THREE.Sphere();
+        // Militärbasen är plottrigast: stängsel, fordon och smådelar göms, kvar står hangarerna, ledningscentralen, radarn och träden.
+        const CLUTTER = /\b(fence|gateposts|barrier|booth|sandbags|crates|tanks|trucks|apron_lines|road|path|antenna|dish|vents|flagpole)/;
+        if (z?.id === 'militarbas') anims.forEach(a => { if (a.owner === z.id && a.obj.position.y < 7) a.obj.visible = false; }); // allt rörligt utom radarn
+        scene.updateMatrixWorld(true);
+        if (z?.id === 'militarbas') scene.traverse(o => { // vaktkurens bottenplatta sitter ihop med husens socklar: ta bort just de trianglarna
+          if (!o.isMesh || o.isInstancedMesh || !/base_plinth/.test(`${o.name} ${o.parent?.name}`) || !o.geometry.index) return;
+          const ix = [...o.geometry.index.array], pos = o.geometry.attributes.position, keep = [];
+          for (let i = 0; i < ix.length; i += 3) {
+            tmp.fromBufferAttribute(pos, ix[i]).applyMatrix4(o.matrixWorld);
+            if (Math.hypot(tmp.x - c.x - 6.2, tmp.z - c.z - 2.85) > 0.7) keep.push(ix[i], ix[i + 1], ix[i + 2]);
+          }
+          o.geometry.setIndex(keep);
+        });
+        scene.traverse(o => {
+          if (o.isInstancedMesh) {
+            const ground = o === P.ao.mesh || o === P.glow.mesh; // skugg- och ljuskorten på marken runt sockeln blir ringar mot genomskinligt
+            const stage = bare && [P.stage, P.stageEdge, P.ring].some(p => p.mesh === o);
+            for (let i = 0; i < o.count; i++) {
+              o.getMatrixAt(i, m4); const [x, y, zz] = [12, 13, 14].map(k => m4.elements[k]), rim = Math.abs(Math.hypot(x - c.x, zz - c.z) - 8.75) < 0.05;
+              if (far(x, zz) || (ground && y < LIFT) || stage || o === P.siteBulb.mesh || (o === P.post.mesh && rim)) o.setMatrixAt(i, zero); // lyktringen: renare utan
+            }
+            o.instanceMatrix.needsUpdate = true;
+          } else if (o.isMesh || o.isLine) {
+            if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+            s.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);
+            if (far(s.center.x, s.center.z) || s.radius > 30 || (z?.id === 'militarbas' && CLUTTER.test(`${o.name} ${o.parent?.name}`))) o.layers.set(1);
+          }
+        });
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.14 }));
+        floor.position.set(c.x, z && bare ? LIFT + 0.22 : 0.001, c.z); floor.receiveShadow = true; scene.add(floor); // skuggan som faller utanför plattan
+      }
+      // Solen följer med till motivet, högre än i staden så att skuggan ryms i bilden, och skuggkameran krymper så att skuggorna blir skarpa.
+      const SUN = new Vector3(-30, 68, 14), S = z ? 20 : 4;
+      sun.target.position.copy(c); scene.add(sun.target); sun.position.copy(c).add(SUN);
+      Object.assign(sun.shadow.camera, { left: -S, right: S, top: S, bottom: -S }); sun.shadow.camera.updateProjectionMatrix();
+      if (ITEM) { sun.shadow.normalBias = 0.005; Object.assign(sun.shadow.camera, { near: 70, far: 82 }); sun.shadow.camera.updateProjectionMatrix(); } // bias räknas på djupet: kort djup, annars glipar skuggan vid marken
+      const el = MathUtils.degToRad(+(params.get('vinkel') ?? 35.264)), az = MathUtils.degToRad(+(params.get('vrid') ?? 45));
+      const look = new Vector3(c.x, z ? 6 : 1, c.z);
+      iso = new THREE.OrthographicCamera(-1, 1, 1, -1, -200, 400);
+      iso.position.setFromSphericalCoords(60, Math.PI / 2 - el, az).add(look); iso.lookAt(look); iso.updateMatrixWorld();
+      // Utsnittet. Platser: plattan och en smalare ring i höjd 18, lika för alla så att de blir en serie. Föremål: boxen och dess skugga, kvadratiskt.
+      const edge = [];
+      if (z) for (let a = 0; a < Math.PI * 2; a += Math.PI / 32) for (const [y, r] of [[0, 11.5], [18, 8]]) edge.push([c.x + Math.cos(a) * r, y, c.z + Math.sin(a) * r]);
+      else {
+        const q = new THREE.Box3().setFromObject(item);
+        for (const x of [q.min.x, q.max.x]) for (const zz of [q.min.z, q.max.z]) edge.push([x, 0, zz], [x, q.max.y, zz], [x - SUN.x / SUN.y * q.max.y, 0, zz - SUN.z / SUN.y * q.max.y]);
+      }
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      for (const p of edge) { tmp.set(...p).applyMatrix4(iso.matrixWorldInverse); x0 = Math.min(x0, tmp.x); x1 = Math.max(x1, tmp.x); y0 = Math.min(y0, tmp.y); y1 = Math.max(y1, tmp.y); }
+      if (ITEM) { const d = (x1 - x0 - y1 + y0) / 2; if (d > 0) { y0 -= d; y1 += d; } else { x0 += d; x1 -= d; } }
+      const pad = (z ? 0.06 : 0.1) * (x1 - x0);
+      Object.assign(iso, { left: x0 - pad, right: x1 + pad, top: y1 + pad, bottom: y0 - pad }); iso.updateProjectionMatrix();
+      renderer.setSize(W, Math.round(W * (y1 - y0 + 2 * pad) / (x1 - x0 + 2 * pad)), false);
+      name = `${ITEM ? ITEM.split('/').pop() : z.id}${bare && z ? '-fri' : ''}-${lage}-${hex ? hex.slice(1) : bg}`;
+    }
+    name += '.png';
+    document.body.classList.add('render');
+    document.head.insertAdjacentHTML('beforeend', `<style>
+      body.render > :not(canvas, #save) { display: none !important; }
+      body.render { display: grid; place-items: center; min-height: 100vh; margin: 0; background: #8a8a8a; }
+      body.render canvas { position: static; width: auto !important; height: auto !important; max-width: 96vw; max-height: 96vh; cursor: default;
+        background: repeating-conic-gradient(#e4e4e4 0 25%, #fff 0 50%) 0 0 / 24px 24px; } /* rutor = genomskinligt */
+      #save { position: fixed; top: 12px; left: 12px; font: 600 14px system-ui; padding: 8px 14px; border-radius: 99px; border: 0; background: #fff; cursor: pointer; }
+    </style>`);
+    const save = Object.assign(document.createElement('button'), { id: 'save', type: 'button', textContent: 'Spara PNG' });
+    save.onclick = () => { renderer.render(scene, iso); renderer.domElement.toBlob(b => Object.assign(document.createElement('a'), { href: URL.createObjectURL(b), download: name }).click()); };
+    document.body.append(save);
+    // &spara: skicka bilden till render/export.py efter några bilder, när skuggor och lägen har satt sig.
+    if (params.has('spara')) setTimeout(() => { renderer.render(scene, iso); renderer.domElement.toBlob(b => fetch('/spara', { method: 'POST', headers: { 'x-name': name }, body: b })); }, 1500);
+  }
 
   // ---------- Intro ----------
   camera.position.copy(overview.pos); controls.target.copy(overview.target);
