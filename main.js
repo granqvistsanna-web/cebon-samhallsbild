@@ -470,7 +470,7 @@ async function init(stepsDone) {
   const lane = road([[54, 3], [64, 22], [96, 40], [150, 52], [210, 60], [290, 66]], 90);
   // Gatorna upp till plattorna. Militärbasen och Företag ligger bakom Storgatan, Skola och Bostäder framför.
   const sideAt = { sjukhus: [[30, 1], [30, -5.6]], bostader: [[22, 0.6], [22, 9.4]], skola: [[-30, 1.75], [-30, 4.4]], militarbas: [[-54, 4.15], [-54, -0.4]], foretag: [[60, 3.5], [60, -0.4]] };
-  const sides = Object.fromEntries(Object.entries(sideAt).map(([id, pts]) => [id, pts.map(([x, z]) => { const [wx, wz] = PLAN(x, z); return new Vector3(wx, 0, wz); })]));
+  const sides = Object.fromEntries(Object.entries(sideAt).map(([id, pts]) => [id, road(pts, 12)])); // många punkter, så kantstenens lucka bara blir där gatan ansluter
   const roads = [west, east, lane, ...Object.values(sides)];
   // Bron: där Storgatan skär ån. Brobanan räcker över vattnet och den blöta kanten, längre om vägen går snett över.
   const bridges = [];
@@ -497,10 +497,10 @@ async function init(stepsDone) {
     if ([SG, SG + Math.PI].some(f => Math.cos(a - f) > 0 && R * Math.abs(Math.sin(a - f)) < RW + KW + 0.45)) continue;
     put('kerb', Math.cos(a) * R, 0, Math.sin(a) * R, KW, KY, R * Math.PI * 2 / 64 + 0.02, -a);
   }
-  // Lyktor växelvis på var sida av Storgatan genom stan, inte på bron eller inne på plattorna.
+  // Lyktor växelvis på var sida av Storgatan genom stan, inte på bron, i en gatumynning eller inne på plattorna.
   for (const main of [west, east]) for (let i = 4, side = 1; i < main.length; i += 4, side = -side) {
     const q = main[i], d = main[i - 1], L = q.distanceTo(d), x = q.x + (q.z - d.z) / L * 1.75 * side, z = q.z - (q.x - d.x) / L * 1.75 * side;
-    if (Math.hypot(x, z) > TOWN - 6 || polyDist(river, x, z) < 5 || ids.some(id => Math.hypot(LAYOUT[id].pos[0] - x, LAYOUT[id].pos[1] - z) < 10.6)) continue;
+    if (Math.hypot(x, z) > TOWN - 6 || polyDist(river, x, z) < 5 || [lane, ...Object.values(sides)].some(m => polyDist(m, x, z) < 2.4) || ids.some(id => Math.hypot(LAYOUT[id].pos[0] - x, LAYOUT[id].pos[1] - z) < 10.6)) continue;
     lamp(x, z);
   }
   for (let a = 0; a < Math.PI * 2; a += Math.PI / 4) lamp(Math.cos(a) * 4.8, Math.sin(a) * 4.8); // torget är rondellens mitt
