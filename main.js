@@ -1460,18 +1460,34 @@ async function init(stepsDone) {
   hoverRing.visible = false; scene.add(hoverRing);
   // Varje batteri får en orange ring som vidgas och tonar ut, så att man ser att det går att klicka på.
   // I översikten är träffytorna större (inte mittbatteriets, det är stort nog), och en lapp säger "Klicka på ett batteri" tills man har öppnat en produkt.
-  const pulse = new THREE.InstancedMesh(new THREE.RingGeometry(0.85, 1.4, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: ORANGE, transparent: true, depthWrite: false, toneMapped: false }), prodHits.length);
+  // Ringen är en mjuk krusning: skarp framkant, svans som tonar inåt, växer snabbt och saktar in (ease-out) medan den tonar ut.
+  // Varje batteri har sin egen fas, så att de inte blinkar i takt. Vid reducerad rörelse står ringen still.
+  const pulseGeo = new THREE.RingGeometry(0.6, 1.4, 64).rotateX(-Math.PI / 2);
+  pulseGeo.setAttribute('phase', new THREE.InstancedBufferAttribute(Float32Array.from(prodHits, (_, i) => reduceMotion ? 0 : (i * 0.618) % 1), 1));
+  const pulse = new THREE.InstancedMesh(pulseGeo, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { t: { value: 0.3 }, c: { value: ORANGE } },
+    vertexShader: `attribute float phase; uniform float t; varying float vP; varying float vR;
+      void main(){ vP = fract(t + phase); vR = length(position.xz);
+        float grow = 1. + .55 * (1. - pow(1. - vP, 3.));
+        gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position * vec3(grow, 1., grow), 1.); }`,
+    fragmentShader: `uniform vec3 c; varying float vP; varying float vR;
+      void main(){ float band = smoothstep(.6, 1.28, vR) * (1. - smoothstep(1.3, 1.4, vR));
+        float fade = smoothstep(0., .08, vP) * pow(1. - vP, 1.8);
+        gl_FragColor = vec4(c, band * band * fade * .6);
+        #include <colorspace_fragment>
+      }`,
+  }), prodHits.length);
   pulse.frustumCulled = false; scene.add(pulse);
   let seenProduct = false;
   function pulseRings(now) {
     pulse.visible = battGroup.visible;
-    const ph = reduceMotion ? 0.3 : (now / 3000) % 1; // lugn: en ring var tredje sekund
-    pulse.material.opacity = reduceMotion ? 0.35 : (1 - ph) ** 2 * 0.45;
+    if (!reduceMotion) pulse.material.uniforms.t.value = now / 3000; // lugn: en ring var tredje sekund per batteri
     const k = current < 0 ? 1.8 : 1;
     prodHits.forEach((m, i) => {
       const kk = m.userData.product === hubProd ? 1 : k; m.scale.set(kk, 1, kk);
       dummy.position.set(m.position.x, m.position.y + 0.3, m.position.z); dummy.rotation.set(0, 0, 0);
-      dummy.scale.setScalar(m.userData.s * kk * (1 + 0.4 * ph)); dummy.updateMatrix(); pulse.setMatrixAt(i, dummy.matrix);
+      dummy.scale.setScalar(m.userData.s * kk); dummy.updateMatrix(); pulse.setMatrixAt(i, dummy.matrix); // växten sker i shadern
     });
     pulse.instanceMatrix.needsUpdate = true;
     // ?.: en gammal cachad index.html utan lappen får inte fälla hela 3D-vyn
