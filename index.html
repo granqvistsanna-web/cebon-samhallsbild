@@ -234,13 +234,15 @@
   .cta::after, .card-nav .arr { content: ""; flex: none; width: 15px; height: 15px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 8h11M9 3.5 13.5 8 9 12.5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 8h11M9 3.5 13.5 8 9 12.5'/%3E%3C/svg%3E") center / contain no-repeat; }
   .card-nav .arr.back { scale: -1 1; }
   .cta:hover { background: #9a0000; }
-  /* Produktkort: en <dialog> mitt på skärmen, med kortets stil */
-  .card.product { top: 50%; left: 50%; bottom: auto; transform: translate(-50%, -50%); visibility: visible; transition: none; max-height: calc(100dvh - 32px); margin: 0; border: 0; }
-  .card.product:not([open]) { display: none; }
-  .card.product[open] { animation: pop .35s var(--ease); }
-  @keyframes pop { from { opacity: 0; transform: translate(-50%, calc(-50% + 10px)); } }
-  .product::backdrop { background: rgba(1, 8, 12, .35); }
-  .card.product h2 { font-size: 34px; }
+  /* Produkt i platskortet: platsens avbrottsruta, produktlänk och bläddring göms, en tillbaka-knapp visas */
+  /* Om oss på bred skärm: bredare kort så att mer syns på en gång. Ingressen över hela bredden, punkterna i två spalter, varumärken och kontakt bredvid varandra. */
+  @media (min-width: 761px) {
+    .card.about { width: min(760px, calc(100vw - 32px)); display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; align-content: start; }
+    .about :is(.hero, .card-nav), .about section:first-of-type { grid-column: 1 / -1; }
+    .about section:first-of-type dl { grid-template-columns: 1fr 1fr; gap: 16px 32px; }
+    body.about .bar { opacity: 0; visibility: hidden; }
+  }
+  #card.is-product :is(.moment, #card-product, #prev, #next), #card:not(.is-product) #card-back { display: none; }
   .prod-link { align-self: flex-start; margin-top: 14px; min-height: 40px; border: 0; padding: 0; background: none; font-weight: 600; font-size: 14px; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
   .prod-link:hover { color: var(--red); }
   /* Sticky längst ner i kortet: når ut till kortets kanter så att texten inte syns bakom. */
@@ -402,22 +404,14 @@
       <div class="moment-ctrl" id="moment-ctrl"></div>
     </section>
     <div id="card-body"></div>
-    <div class="keeps"><h3>Det här hålls igång</h3><ul id="card-keeps"></ul></div>
+    <div class="keeps"><h3 id="card-keeps-title">Det här hålls igång</h3><ul id="card-keeps"></ul></div>
     <button class="prod-link" id="card-product" type="button"></button>
     <a class="cta" id="card-cta" href="https://batteriberedskap.cebonsales.workers.dev/" target="_top"></a>
     <div class="card-nav">
-      <button id="prev" type="button"><i class="arr back" aria-hidden="true"></i>Föregående</button><span><b id="card-kicker"></b><span id="card-count"></span></span><button id="next" type="button">Nästa<i class="arr" aria-hidden="true"></i></button>
+      <button id="card-back" type="button"></button><button id="prev" type="button"><i class="arr back" aria-hidden="true"></i>Föregående</button><span><b id="card-kicker"></b><span id="card-count"></span></span><button id="next" type="button">Nästa<i class="arr" aria-hidden="true"></i></button>
     </div>
   </div>
 </aside>
-<dialog class="card product" id="product" aria-labelledby="product-title" closedby="any">
-  <form method="dialog"><button class="close" aria-label="Stäng"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button></form>
-  <p class="kicker" id="product-kicker"></p>
-  <h2 id="product-title"></h2>
-  <p class="lead" id="product-lead"></p>
-  <div class="keeps"><h3>I korthet</h3><ul id="product-facts"></ul></div>
-  <a class="cta" id="product-cta" target="_top"></a>
-</dialog>
 
 <aside class="card about" id="about" aria-labelledby="about-title" tabindex="-1" inert>
   <button class="close" id="about-close" type="button" aria-label="Stäng och visa hela samhället">

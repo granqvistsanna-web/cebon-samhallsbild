@@ -1218,13 +1218,13 @@ async function init(stepsDone) {
   let keepFocus = false;
   function open(i, focus) {
     const p = PLACES.find(q => q.id === zones[i].id), card = $('card');
-    current = i;
+    current = i; prodOn = null; card.classList.remove('is-product'); $('card-keeps-title').textContent = 'Det här hålls igång';
     $('card-kicker').textContent = p.kicker; $('card-title').textContent = p.title; $('card-lead').textContent = p.lead;
     $('card-body').innerHTML = (p.image ? `<img src="${esc(p.image)}" alt="${esc(p.imageAlt || '')}">` : '') + p.text.map(t => `<p>${esc(t)}</p>`).join('');
     $('card-keeps').innerHTML = p.keeps.map(k => `<li>${esc(k)}</li>`).join('');
     $('card-cta').href = href(p); $('card-cta').textContent = p.cta;
     const prod = productAt(p.id); $('card-product').hidden = !prod;
-    if (prod) { $('card-product').textContent = 'Batteriet här: ' + prod.title; $('card-product').onclick = () => openProduct(prod); }
+    if (prod) { $('card-product').textContent = 'Batteriet här: ' + prod.title; $('card-product').onclick = () => goProduct(prod, p.id); }
     $('card-count').textContent = `${i + 1} av ${zones.length}`;
     card.classList.remove('fresh'); void card.offsetWidth; card.classList.add('fresh');
     card.inert = false; card.scrollTop = 0;
@@ -1236,14 +1236,14 @@ async function init(stepsDone) {
     if (focus) card.focus({ preventScroll: true });
   }
   function close() {
-    if (current < 0) return;
+    if (current < 0 && !prodOn) return;
     const was = current, card = $('card'), hadFocus = card.contains(document.activeElement) || document.activeElement === document.body;
-    current = -1; renderMoment();
+    current = -1; prodOn = null; renderMoment();
     document.body.classList.remove('open');
     card.inert = true;
     pins.forEach(b => b.classList.remove('active'));
     flyTo(overview.pos, overview.target, 1500, () => (controls.minDistance = 28));
-    if (hadFocus) pins[was].focus({ preventScroll: true });
+    if (hadFocus) (pins[was] || hubPin)?.focus({ preventScroll: true });
   }
   // Om oss: kortet öppnas över samhället. Utan 3D (reservläget) går länken kvar till kampanjsajten.
   const aboutLink = $('about-link'), workLink = $('menu').querySelector('a[href="./"]');
@@ -1251,7 +1251,8 @@ async function init(stepsDone) {
   let aboutOpen = false;
   function route() {
     const i = zones.findIndex(z => location.hash === '#/omrade/' + z.id), about = location.hash === '#/om';
-    if (i >= 0) open(i, !keepFocus); else close();
+    const [, pid, from] = location.hash.match(/^#\/produkt\/([^/]+)\/?(.*)$/) || [], prod = PRODUCTS.find(q => q.id === pid);
+    if (i >= 0) open(i, !keepFocus); else if (prod) openProduct(prod, zones.findIndex(z => z.id === from), !keepFocus); else close();
     keepFocus = false;
     if (about === aboutOpen) return;
     aboutOpen = about;
@@ -1264,24 +1265,39 @@ async function init(stepsDone) {
   }
   addEventListener('hashchange', route);
   $('card-close').onclick = $('about-close').onclick = $('about-back').onclick = () => go();
-  $('overview').onclick = () => (current >= 0 ? go() : flyTo(overview.pos, overview.target, 1500));
+  $('overview').onclick = () => (current >= 0 || prodOn ? go() : flyTo(overview.pos, overview.target, 1500));
   $('next').onclick = () => { keepFocus = true; go(zones[(current + 1) % zones.length].id); };
   $('prev').onclick = () => { keepFocus = true; go(zones[(current + zones.length - 1) % zones.length].id); };
-  addEventListener('keydown', e => { if (e.key === 'Escape' && !$('product').open && (current >= 0 || aboutOpen)) go(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && (current >= 0 || prodOn || aboutOpen)) go(); });
 
   // ---------- Produkter: varje batteri är klickbart och öppnar sin produkt (texterna står i content.js) ----------
   const productAt = place => PRODUCTS.find(p => p.at.includes(place));
-  function openProduct(p) {
-    $('product-kicker').textContent = p.kicker; $('product-title').textContent = p.title; $('product-lead').textContent = p.lead;
-    $('product-facts').innerHTML = p.facts.map(f => `<li>${esc(f)}</li>`).join('');
-    $('product-cta').href = href(p); $('product-cta').textContent = p.cta;
-    $('product').showModal(); hideHint(); seenProduct = true;
+  // Produkten visas i samma kort som platserna (#/produkt/<id>/<plats>). Kameran flyger till batteriets plats; mittbatteriet har ingen plats.
+  const goProduct = (p, place) => (location.hash = '#/produkt/' + p.id + (place && place !== 'torget' ? '/' + place : ''));
+  let prodOn = null;
+  function openProduct(p, i, focus) {
+    const card = $('card'), from = i >= 0 ? PLACES.find(q => q.id === zones[i].id) : null;
+    prodOn = p; current = i; seenProduct = true; hideHint();
+    card.classList.add('is-product');
+    $('card-title').textContent = p.title; $('card-lead').textContent = p.lead; $('card-body').innerHTML = '';
+    $('card-keeps-title').textContent = 'I korthet'; $('card-keeps').innerHTML = p.facts.map(f => `<li>${esc(f)}</li>`).join('');
+    $('card-cta').href = href(p); $('card-cta').textContent = p.cta;
+    $('card-kicker').textContent = p.kicker; $('card-count').textContent = '';
+    $('card-back').innerHTML = '<i class="arr back" aria-hidden="true"></i>' + esc(from ? 'Tillbaka till ' + from.title : 'Tillbaka till samhället');
+    $('card-back').onclick = () => go(from?.id);
+    card.classList.remove('fresh'); void card.offsetWidth; card.classList.add('fresh');
+    card.inert = false; card.scrollTop = 0;
+    document.body.classList.add('open');
+    pins.forEach((b, j) => b.classList.toggle('active', j === i)); hubPin?.classList.toggle('active', i < 0);
+    renderMoment();
+    if (i >= 0) { controls.minDistance = 12; const v = placeView(zones[i]); flyTo(v.pos, v.target, 1700); }
+    if (focus) card.focus({ preventScroll: true });
   }
   // Osynliga träffytor runt varje batteri och mittbatteriet; en orange ring på marken visar vilket man pekar på.
   const prodHits = [...batteries.map(b => ({ x: b.x, z: b.z, base: b.base || 0, s: (b.y - (b.base || 0)) / 1.2, place: b.place })),
     { x: 0, z: 0, base: 0.3, s: 3.1, h: 10, place: 'torget' }].filter(b => productAt(b.place)).map(b => {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(1.1 * b.s, 1.1 * b.s, b.h || 1.4 * b.s, 12).translate(0, (b.h || 1.4 * b.s) / 2, 0));
-    m.position.set(b.x, b.base, b.z); m.visible = false; m.userData = { product: productAt(b.place), s: b.s }; scene.add(m); return m;
+    m.position.set(b.x, b.base, b.z); m.visible = false; m.userData = { product: productAt(b.place), place: b.place, s: b.s }; scene.add(m); return m;
   });
   const hoverRing = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.4, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: ORANGE, toneMapped: false }));
   hoverRing.visible = false; scene.add(hoverRing);
@@ -1310,7 +1326,7 @@ async function init(stepsDone) {
   const hubPin = hubProd && (() => {
     const li = document.createElement('li'), b = document.createElement('button');
     b.type = 'button'; b.className = 'pin glass'; b.textContent = hubProd.title;
-    b.onclick = () => openProduct(hubProd);
+    b.onclick = () => goProduct(hubProd);
     b.onpointerenter = () => ringAt(hubHit);
     b.onpointerleave = b.onblur = () => ringAt(null);
     b.onfocus = () => { if (b.matches(':focus-visible')) ringAt(hubHit); };
@@ -1333,7 +1349,7 @@ async function init(stepsDone) {
   cv.addEventListener('click', e => { // click, inte pointerup: annars stänger samma klick produktkortet direkt (closedby=any)
     if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6) return;
     const { zone, prod } = pick(e);
-    if (prod) openProduct(prod.userData.product); else if (zone >= 0) go(zones[zone].id);
+    if (prod) goProduct(prod.userData.product, prod.userData.place); else if (zone >= 0) go(zones[zone].id);
   });
   cv.addEventListener('pointermove', e => {
     moveHint(e);
