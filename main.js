@@ -570,9 +570,9 @@ async function init(stepsDone) {
 
   // ---------- Rörliga detaljer: flaggan vajar, radarn snurrar (står still vid reducerad rörelse) ----------
   const Y = 0.22; // platsplattans ovansida
-  function flag(x, y, z, owner) {
+  function flag(x, y, z, owner, s = 1) {
     const geo = new THREE.PlaneGeometry(1.3, 0.8, 6, 1).translate(0.69, -0.4, 0), pos = geo.attributes.position, x0 = Float32Array.from({ length: pos.count }, (_, i) => pos.getX(i));
-    const m = new THREE.Mesh(geo, M.flag); m.position.set(x, y, z); m.castShadow = true; world.add(m);
+    const m = new THREE.Mesh(geo, M.flag); m.position.set(x, y, z); m.scale.setScalar(s); m.castShadow = true; world.add(m);
     anims.push({ owner, obj: m, fn: t => {
       for (let i = 0; i < pos.count; i++) pos.setZ(i, Math.sin(x0[i] * 4 - t * 3) * 0.1 * x0[i]);
       pos.needsUpdate = true; m.rotation.y = Math.sin(t * 0.4) * 0.3;
@@ -584,6 +584,18 @@ async function init(stepsDone) {
     const dish = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 0.8, 8, 1, true, -0.55, 1.1).translate(0, 0.85, -2), M.sheet);
     for (const o of [foot, dish]) { o.castShadow = o.receiveShadow = true; g.add(o); }
     anims.push({ owner, obj: g, fn: t => (g.rotation.y = t * 0.7) });
+  }
+
+  function beacon(x, y, z, owner) { // varningsljus som blinkar i toppen av en mast
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), M.accent); m.position.set(x, y, z); world.add(m);
+    anims.push({ owner, obj: m, fn: t => (m.visible = t % 1.6 < 0.2) });
+  }
+  function barrier(x, y, z, owner) { // bommen vid grinden: armen (mot -x) lyfts då och då och sänks igen
+    const g = new THREE.Group(); g.position.set(x, y, z); world.add(g);
+    const arm = new THREE.Mesh(G.box, M.clay); arm.scale.set(1.3, 0.06, 0.05); arm.position.set(-0.7, -0.03, 0); g.add(arm);
+    for (const d of [0.23, 0.58, 0.93, 1.28]) { const s = new THREE.Mesh(G.box, M.roofInk); s.scale.set(0.16, 0.07, 0.06); s.position.set(-d, -0.035, 0); g.add(s); }
+    g.traverse(o => o.isMesh && (o.castShadow = true));
+    anims.push({ owner, obj: g, fn: t => { const p = t % 14, up = p < 1.2 ? p / 1.2 : p < 4.5 ? 1 : p < 5.7 ? 1 - (p - 4.5) / 1.2 : 0; g.rotation.z = -1.35 * (0.5 - Math.cos(up * Math.PI) / 2); } });
   }
 
   // ---------- De fem platserna: bara byggnaderna som berättelsen nämner har batteri (B) ----------
@@ -666,6 +678,9 @@ async function init(stepsDone) {
       b.battery(3.8, 4.4, 0, 1.25);
       b.put('post', -6, 0, 2.5, 0.35, 7, 0.35); b.put('box', -6, 7, 2.5, 1.6, 0.25, 1.6); // mast med roterande radar
       b.radar(-6, 7.25, 2.5);
+      b.flag(-3.4, Y + 3.98, 6.35, 0.55); // på modellens flaggstång vid entrén
+      b.beacon(1.85, Y + 5.08, 3.45); // på antennen på ledningscentralens tak
+      b.barrier(6.08, Y + 0.77, 3.65); // på modellens bomstolpe
       b.put('box', -5.5, Y, 4.1, 1.7, 0.5, 1.7); b.put('dome', -5.5, Y + 0.5, 4.1, 1.15, 1.3, 1.15); // radarkupol
       for (let a = 0; a < Math.PI * 2; a += Math.PI / 22) b.put('post', Math.cos(a) * 8.3, 0, Math.sin(a) * 8.3, 0.1, 0.9, 0.1);
       for (const y of [0.48, 0.82]) b.put('wire', 0, y, 0, 8.3, 4, 8.3); // stängseltråd
@@ -691,8 +706,10 @@ async function init(stepsDone) {
       put: (key, x, y, z, sx, sy, sz, ry = 0, color = null) => put(key, ox + x, y, oz + z, sx, sy, sz, ry, id, color),
       put3: (key, x, y, z, sx, sy, sz, rx, ry, rz, color = null) => put3(key, ox + x, y, oz + z, sx, sy, sz, rx, ry, rz, id, color),
       lit: (x, y, z) => litSpots.push(new Vector3(ox + x, y, oz + z)),
-      flag: (x, y, z) => flag(ox + x, y, oz + z, id),
+      flag: (x, y, z, s) => flag(ox + x, y, oz + z, id, s),
       radar: (x, y, z) => radar(ox + x, y, oz + z, id),
+      beacon: (x, y, z) => beacon(ox + x, y, oz + z, id),
+      barrier: (x, y, z) => barrier(ox + x, y, oz + z, id),
     });
     raise(n0, LIFT);
     litSpots.slice(l0).forEach(v => (v.y += LIFT)); anims.slice(a0).forEach(a => (a.obj.position.y += LIFT));
@@ -1095,14 +1112,15 @@ async function init(stepsDone) {
       try {
         const model = (await loader.loadAsync(MODELS[id])).scene;
         if (!M.camo) (M.camo = M.clay.clone()).color.set('#b9c9c0'); // *_camo: leran i hangarernas grågröna
+        if (!M.camoTone) (M.camoTone = M.clay.clone()).color.set('#a3b6ac'); // *_tone: ett steg mörkare, ribborna på hangarerna
         model.traverse(o => {
           if (!o.isMesh) return;
           const name = `${o.name} ${o.parent?.name ?? ''}`; // gltfpack -kn lägger namnet på en föräldernod, three döper meshen till mesh_N
           const lit = /_(light|window)\b/i.test(name);
           // Namnets slut väljer material: *_light/*_window lyser orange, *_glass släcks (inget batteri), *_roof mörkt tak, *_solar, *_plinth, *_helipad,
-          // *_hedge och *_plot som platshållarens häck och tomt, *_camo militärbasens grågröna hangarer. Resten blir lera.
-          const kind = name.match(/_(glass|roof|solar|plinth|helipad|hedge|plot|camo)\b/i)?.[1].toLowerCase();
-          o.material = lit ? M.winB : { glass: M.winG, roof: M.roofInk, solar: M.solar, plinth: M.plinth, helipad: M.helipad, hedge: P.hedge.mat, plot: P.plot.mat, camo: M.camo }[kind] ?? M.clay;
+          // *_hedge och *_plot som platshållarens häck och tomt, *_camo militärbasens grågröna hangarer, *_tone deras ribbor. Resten blir lera.
+          const kind = name.match(/_(glass|roof|solar|plinth|helipad|hedge|plot|camo|tone)\b/i)?.[1].toLowerCase();
+          o.material = lit ? M.winB : { glass: M.winG, roof: M.roofInk, solar: M.solar, plinth: M.plinth, helipad: M.helipad, hedge: P.hedge.mat, plot: P.plot.mat, camo: M.camo, tone: M.camoTone }[kind] ?? M.clay;
           o.castShadow = !lit; o.receiveShadow = true;
         });
         // Passa in på plattan: högst 15 bred och 14 hög, centrerad, står på plattan (som är lyft LIFT).

@@ -7,7 +7,7 @@ Samma innehåll som platshållaren: ledningscentralen har batteri (fönstren lys
 Stängslet (radie 7.5) bestämmer boxen: x och y från -7.5 till 7.5, så skalan blir 1. Grinden vetter mot vägen (x+, y-).
 Kvar i main.js: batteriet vid x 3.8, y -4.4, reservaggregatet i jämförelsen vid x -4.6, y 5.2 (rök 1.8 upp),
 och radarn som snurrar ovanpå masten vid x -6, y -2.5. Den står på LIFT + 7.25, modellen på LIFT + 0.22: plattformen slutar på z 7.03.
-Hjälpfunktioner och namnregler: sculta.py. *_camo blir hangarernas grågröna färg.
+Hjälpfunktioner och namnregler: sculta.py. *_camo blir hangarernas grågröna färg, *_tone ribborna ett steg mörkare.
 """
 from math import cos, sin, radians, atan2, degrees, hypot
 from sculta import parts, put, box, pts, volume, emit
@@ -31,7 +31,7 @@ for cx, s in ((-3.0, -1), (3.0, 1)):  # s pekar mot porten
     put('hangar_doors', 'box(0.03, 0.5, 0.04, at=' + pts([(end - s * 0.015, HY + dy, z) for dy in (-0.61, 0, 0.61) for z in (0.45, 0.85)]) + ')')
     # Gavelns kant och ribbor runt valvet
     for x in [cx - HL / 2 + 0.06 + i * (HL - 0.12) / 7 for i in range(8)]:
-        put('hangar_ribs', f'torus({HR + 0.01:g}, 0.035, segs=32) | rot(0, 90, 0) | move({x:g}, {HY}, 0)')
+        put('hangar_ribs_tone', f'torus({HR + 0.01:g}, 0.035, segs=32) | rot(0, 90, 0) | move({x:g}, {HY}, 0)')
     # Liten entré på långsidan mot plattan, med dörr och lampa
     put('hangars_camo', box(0.7, 0.55, 0.95, cx - s * 1.2, HY - HR + 0.1, 0))
     put('hangar_doors_roof', box(0.4, 0.04, 0.72, cx - s * 1.2, HY - HR - 0.19, 0.1))
@@ -40,7 +40,7 @@ for cx, s in ((-3.0, -1), (3.0, 1)):  # s pekar mot porten
     put('vents', 'cyl(0.09, 0.25, segs=12, at=' + pts([(cx + d, HY, HR + 0.08) for d in (-1.3, 1.3)]) + ')')
     put('vents', 'cyl(0.16, 0.05, segs=16, at=' + pts([(cx + d, HY, HR + 0.22) for d in (-1.3, 1.3)]) + ')')
 put('hangars_camo', f'cut(box(12, 4, 2, at=(0, {HY}, -1)))')
-put('hangar_ribs', f'cut(box(12, 4, 2, at=(0, {HY}, -1)))')
+put('hangar_ribs_tone', f'cut(box(12, 4, 2, at=(0, {HY}, -1)))')
 # Målade nummer ovanför portarna
 for cx, s, t in ((-3.0, -1, '1'), (3.0, 1, '2')):
     put('hangar_doors', f'text3d("{t}", height=0.22, depth=0.02) | rot(90, 0, {s * 90 + 180}) | align(x, {"max" if s < 0 else "min"}, {cx + s * HL / 2:g}) | align(y, center, {HY}) | align(z, center, 1.32)')
@@ -73,10 +73,9 @@ put('antenna', 'box(0.7, 0.03, 0.03, at=' + pts([(1.85, CY + 0.95, CH + z) for z
 put('antenna', f'cyl(0.025, 1.6, segs=6, at=(-3.9, {CY + 1.0:g}, {CH + 0.8:g}))')  # spröt i andra hörnet
 put('dish', f'cyl(0.05, 0.4, segs=8, at=(-1.0, {CY - 0.55:g}, {CH + 0.2:g}))')
 put('dish', f'cone(0.05, 0.36, 0.14, segs=24) | rot(-50, 0, 0) | move(-1.0, {CY - 0.65:g}, {CH + 0.55:g})')
-# Flaggstång vid entrén, flaggan i takets mörka färg
+# Flaggstång vid entrén. Flaggan som vajar ritas i main.js
 put('flagpole', box(0.36, 0.36, 0.1, -3.4, -6.35, 0) + ' | add(cyl(0.035, 4.0, segs=10, at=(-3.4, -6.35, 2.05)))'
     + ' | add(sphere(0.06, segs=10, at=(-3.4, -6.35, 4.08)))')
-put('flag_roof', box(0.66, 0.025, 0.42, -3.05, -6.35, 3.55))
 
 # ---------- Radarmasten: fackverk, plattform på z 7.03 under den snurrande radarn ----------
 MX, MY, ML, MT = -6.0, -2.5, 0.2, 6.78  # benens halva avstånd, plattformens underkant
@@ -136,10 +135,8 @@ put('booth_glass', box(0.68, 0.46, 0.43, KX, KY, 0.7) + ' | add(' + box(0.46, 0.
 put('booth_roof', box(0.95, 0.95, 0.07, KX, KY, 1.2))
 put('booth', box(0.04, 0.34, 0.68, KX - 0.37, KY + 0.12, 0))
 put('base_plinth', box(0.8, 0.8, 0.1, KX, KY, 0))
-# Bommen: stolpe med motvikt, randig arm tvärs vägen och ett stöd på andra sidan
+# Bommen: stolpe med motvikt och ett stöd på andra sidan. Den randiga armen lyfts i main.js
 put('barrier', box(0.16, 0.16, 0.8, 6.08, -3.65, 0) + ' | add(' + box(0.3, 0.12, 0.14, 6.22, -3.65, 0.7) + ')')
-put('barrier', box(1.3, 0.05, 0.06, 5.38, -3.65, 0.74))
-put('barrier_roof', 'box(0.16, 0.06, 0.07, at=' + pts([(x, -3.65, 0.77) for x in (5.85, 5.5, 5.15, 4.8)]) + ')')
 put('barrier', box(0.06, 0.06, 0.66, 4.75, -3.65, 0) + ' | add(' + box(0.06, 0.16, 0.06, 4.75, -3.65, 0.66) + ')')
 # Sandsäckar framför kuren
 put('sandbags', 'cyl(0.09, 0.34, segs=10, axis=y, at=' + pts([(6.7, KY + dy, z) for dy, z in ((-0.35, 0.09), (0, 0.09), (0.35, 0.09), (-0.17, 0.25), (0.17, 0.25))]) + ') | scale(1, 1, 0.9)')
