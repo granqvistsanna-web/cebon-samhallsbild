@@ -586,6 +586,12 @@ async function init(stepsDone) {
     anims.push({ owner, obj: g, fn: t => (g.rotation.y = t * 0.7) });
   }
 
+  function sweepDish(x, y, z, owner) { // liten parabol på en fot: lutar bakåt och sveper långsamt fram och tillbaka
+    const g = new THREE.Group(); g.position.set(x, y, z); world.add(g);
+    const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.05, 0.14, 24), M.clay);
+    bowl.position.set(0, 0.15, 0.1); bowl.rotation.x = -50 * Math.PI / 180; bowl.castShadow = bowl.receiveShadow = true; g.add(bowl);
+    anims.push({ owner, obj: g, fn: t => (g.rotation.y = Math.sin(t * 0.35) * 0.8) });
+  }
   function beacon(x, y, z, owner) { // varningsljus som blinkar i toppen av en mast
     const m = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), M.accent); m.position.set(x, y, z); world.add(m);
     anims.push({ owner, obj: m, fn: t => (m.visible = t % 1.6 < 0.2) });
@@ -680,6 +686,7 @@ async function init(stepsDone) {
       b.radar(-6, 7.25, 2.5);
       b.flag(-3.4, Y + 3.98, 6.35, 0.55); // på modellens flaggstång vid entrén
       b.beacon(1.85, Y + 5.08, 3.45); // på antennen på ledningscentralens tak
+      b.sweepDish(-1, Y + 3.0, 4.95); // på modellens parabolfot på taket
       b.barrier(6.08, Y + 0.77, 3.65); // på modellens bomstolpe
       b.put('box', -5.5, Y, 4.1, 1.7, 0.5, 1.7); b.put('dome', -5.5, Y + 0.5, 4.1, 1.15, 1.3, 1.15); // radarkupol
       for (let a = 0; a < Math.PI * 2; a += Math.PI / 22) b.put('post', Math.cos(a) * 8.3, 0, Math.sin(a) * 8.3, 0.1, 0.9, 0.1);
@@ -709,6 +716,7 @@ async function init(stepsDone) {
       flag: (x, y, z, s) => flag(ox + x, y, oz + z, id, s),
       radar: (x, y, z) => radar(ox + x, y, oz + z, id),
       beacon: (x, y, z) => beacon(ox + x, y, oz + z, id),
+      sweepDish: (x, y, z) => sweepDish(ox + x, y, oz + z, id),
       barrier: (x, y, z) => barrier(ox + x, y, oz + z, id),
     });
     raise(n0, LIFT);
@@ -1112,7 +1120,7 @@ async function init(stepsDone) {
       try {
         const model = (await loader.loadAsync(MODELS[id])).scene;
         if (!M.camo) (M.camo = M.clay.clone()).color.set('#b9c9c0'); // *_camo: leran i hangarernas grågröna
-        if (!M.camoTone) (M.camoTone = M.clay.clone()).color.set('#a3b6ac'); // *_tone: ett steg mörkare, ribborna på hangarerna
+        if (!M.camoTone) (M.camoTone = M.clay.clone()).color.set('#b2c3ba'); // *_tone: en aning mörkare, ribborna på hangarerna
         model.traverse(o => {
           if (!o.isMesh) return;
           const name = `${o.name} ${o.parent?.name ?? ''}`; // gltfpack -kn lägger namnet på en föräldernod, three döper meshen till mesh_N
@@ -1267,7 +1275,7 @@ async function init(stepsDone) {
     $('product-kicker').textContent = p.kicker; $('product-title').textContent = p.title; $('product-lead').textContent = p.lead;
     $('product-facts').innerHTML = p.facts.map(f => `<li>${esc(f)}</li>`).join('');
     $('product-cta').href = href(p); $('product-cta').textContent = p.cta;
-    $('product').showModal(); hideHint();
+    $('product').showModal(); hideHint(); seenProduct = true;
   }
   // Osynliga träffytor runt varje batteri och mittbatteriet; en orange ring på marken visar vilket man pekar på.
   const prodHits = [...batteries.map(b => ({ x: b.x, z: b.z, base: b.base || 0, s: (b.y - (b.base || 0)) / 1.2, place: b.place })),
@@ -1277,6 +1285,24 @@ async function init(stepsDone) {
   });
   const hoverRing = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.4, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: ORANGE, toneMapped: false }));
   hoverRing.visible = false; scene.add(hoverRing);
+  // Varje batteri får en orange ring som vidgas och tonar ut, så att man ser att det går att klicka på.
+  // I översikten är träffytorna större (inte mittbatteriets, det är stort nog), och en lapp säger "Klicka på ett batteri" tills man har öppnat en produkt.
+  const pulse = new THREE.InstancedMesh(hoverRing.geometry, new THREE.MeshBasicMaterial({ color: ORANGE, transparent: true, depthWrite: false, toneMapped: false }), prodHits.length);
+  pulse.frustumCulled = false; scene.add(pulse);
+  let seenProduct = false;
+  function pulseRings(now) {
+    pulse.visible = battGroup.visible;
+    const ph = reduceMotion ? 0.3 : (now / 1800) % 1;
+    pulse.material.opacity = reduceMotion ? 0.5 : (1 - ph) * 0.85;
+    const k = current < 0 ? 1.8 : 1;
+    prodHits.forEach((m, i) => {
+      if (m.userData.product !== hubProd) m.scale.set(k, 1, k);
+      dummy.position.set(m.position.x, m.position.y + 0.3, m.position.z); dummy.rotation.set(0, 0, 0);
+      dummy.scale.setScalar(m.userData.s * (1 + 0.6 * ph)); dummy.updateMatrix(); pulse.setMatrixAt(i, dummy.matrix);
+    });
+    pulse.instanceMatrix.needsUpdate = true;
+    $('batt-hint').classList.toggle('show', !seenProduct && current < 0 && !aboutOpen && battGroup.visible && !document.body.classList.contains('intro') && !(hintOn && !fine));
+  }
   const ringAt = m => { hoverRing.visible = !!m; if (m) { hoverRing.position.set(m.position.x, m.position.y + 0.3, m.position.z); hoverRing.scale.setScalar(m.userData.s); } };
   // Mittbatteriet får en etikett som platserna, sist i tabbordningen, så att det nås med tangentbordet.
   const hubProd = productAt('torget'), hubHit = prodHits.find(m => m.userData.product === hubProd);
@@ -1752,6 +1778,7 @@ async function init(stepsDone) {
       camera.position.copy(controls.target).add(tmp.setFromSpherical(sph));
       if (k === 1) { const done = fly.done; fly = null; done?.(); }
     }
+    pulseRings(now);
     // Tomgång: långsam pendling runt målet och en andning upp och ner. Lugnar sig vid hover.
     const idle = !reduceMotion && !fly && now - lastTouch > 2500;
     idleK += ((idle ? 1 : 0) - idleK) * (idle ? 0.012 : 0.2);

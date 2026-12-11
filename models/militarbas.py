@@ -31,7 +31,7 @@ for cx, s in ((-3.0, -1), (3.0, 1)):  # s pekar mot porten
     put('hangar_doors', 'box(0.03, 0.5, 0.04, at=' + pts([(end - s * 0.015, HY + dy, z) for dy in (-0.61, 0, 0.61) for z in (0.45, 0.85)]) + ')')
     # Gavelns kant och ribbor runt valvet
     for x in [cx - HL / 2 + 0.06 + i * (HL - 0.12) / 7 for i in range(8)]:
-        put('hangar_ribs_tone', f'torus({HR + 0.01:g}, 0.035, segs=32) | rot(0, 90, 0) | move({x:g}, {HY}, 0)')
+        put('hangar_ribs_tone', f'torus({HR + 0.005:g}, 0.022, segs=32) | rot(0, 90, 0) | move({x:g}, {HY}, 0)')
     # Liten entré på långsidan mot plattan, med dörr och lampa
     put('hangars_camo', box(0.7, 0.55, 0.95, cx - s * 1.2, HY - HR + 0.1, 0))
     put('hangar_doors_roof', box(0.4, 0.04, 0.72, cx - s * 1.2, HY - HR - 0.19, 0.1))
@@ -72,7 +72,7 @@ put('antenna', box(0.3, 0.3, 0.12, 1.85, CY + 0.95, CH) + f' | add(cyl(0.04, 2.4
 put('antenna', 'box(0.7, 0.03, 0.03, at=' + pts([(1.85, CY + 0.95, CH + z) for z in (1.6, 2.0, 2.4)]) + ')')
 put('antenna', f'cyl(0.025, 1.6, segs=6, at=(-3.9, {CY + 1.0:g}, {CH + 0.8:g}))')  # spröt i andra hörnet
 put('dish', f'cyl(0.05, 0.4, segs=8, at=(-1.0, {CY - 0.55:g}, {CH + 0.2:g}))')
-put('dish', f'cone(0.05, 0.36, 0.14, segs=24) | rot(-50, 0, 0) | move(-1.0, {CY - 0.65:g}, {CH + 0.55:g})')
+# Skålen på foten sveper fram och tillbaka: ritas i main.js
 # Flaggstång vid entrén. Flaggan som vajar ritas i main.js
 put('flagpole', box(0.36, 0.36, 0.1, -3.4, -6.35, 0) + ' | add(cyl(0.035, 4.0, segs=10, at=(-3.4, -6.35, 2.05)))'
     + ' | add(sphere(0.06, segs=10, at=(-3.4, -6.35, 4.08)))')
