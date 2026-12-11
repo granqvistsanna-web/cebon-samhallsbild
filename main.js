@@ -1301,7 +1301,8 @@ async function init(stepsDone) {
       dummy.scale.setScalar(m.userData.s * kk * (1 + 0.6 * ph)); dummy.updateMatrix(); pulse.setMatrixAt(i, dummy.matrix);
     });
     pulse.instanceMatrix.needsUpdate = true;
-    $('batt-hint')?.classList.toggle('show', // ?.: en gammal cachad index.html utan lappen får inte fälla hela 3D-vyn !seenProduct && current < 0 && !aboutOpen && battGroup.visible && !document.body.classList.contains('intro') && !(hintOn && !fine));
+    // ?.: en gammal cachad index.html utan lappen får inte fälla hela 3D-vyn
+    $('batt-hint')?.classList.toggle('show', !seenProduct && current < 0 && !aboutOpen && battGroup.visible && !document.body.classList.contains('intro') && !(hintOn && !fine));
   }
   const ringAt = m => { hoverRing.visible = !!m; if (m) { hoverRing.position.set(m.position.x, m.position.y + 0.3, m.position.z); hoverRing.scale.setScalar(m.userData.s); } };
   // Mittbatteriet får en etikett som platserna, sist i tabbordningen, så att det nås med tangentbordet.
