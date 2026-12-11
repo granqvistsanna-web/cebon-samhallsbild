@@ -34,7 +34,9 @@ const LAYOUT = {
 // Riktiga modeller: id → './models/<namn>.glb'. Tom = platshållarna i kod används.
 // En modell ersätter platsens byggnader. Platta, ring och batterienhet ligger kvar. Se README.md.
 // ?platshallare visar platshållarna i stället, för att jämföra.
-const MODELS = new URLSearchParams(location.search).has('platshallare') ? {} : { sjukhus: './models/sjukhus.glb', foretag: './models/foretag.glb', skola: './models/skola.glb', bostader: './models/bostader.glb', militarbas: './models/militarbas.glb' };
+const PLACEHOLDERS = new URLSearchParams(location.search).has('platshallare');
+const MODELS = PLACEHOLDERS ? {} : { sjukhus: './models/sjukhus.glb', foretag: './models/foretag.glb', skola: './models/skola.glb', bostader: './models/bostader.glb', militarbas: './models/militarbas.glb' };
+const BATTERY = PLACEHOLDERS ? null : './models/batteri.glb'; // batterienheten, samma modell vid alla platser (batteri.py)
 
 // ---------- Textversion: för sökmotorer, skärmläsare och som reservläge ----------
 $('places').innerHTML = PLACES.map(p => `
@@ -1150,27 +1152,46 @@ async function init(stepsDone) {
   });
 
   // ---------- Riktiga modeller (om MODELS har några) ----------
-  if (ids.some(id => MODELS[id])) {
+  if (BATTERY || ids.some(id => MODELS[id])) {
     const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
       import('three/addons/loaders/GLTFLoader.js'), import('three/addons/libs/meshopt_decoder.module.js')]);
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     const total = stepsDone + 1 + Object.keys(MODELS).length;
     let done = stepsDone;
+    if (!M.camo) (M.camo = M.clay.clone()).color.set('#b9c9c0'); // *_camo: leran i hangarernas grågröna
+    if (!M.camoTone) (M.camoTone = M.clay.clone()).color.set('#b2c3ba'); // *_tone: en aning mörkare, ribborna på hangarerna
+    const dress = o => { // material efter delens namn
+      const name = `${o.name} ${o.parent?.name ?? ''}`; // gltfpack -kn lägger namnet på en föräldernod, three döper meshen till mesh_N
+      const lit = /_(light|window)\b/i.test(name);
+      // Namnets slut väljer material: *_light/*_window lyser orange, *_glass släcks (inget batteri), *_roof mörkt tak, *_solar, *_plinth, *_helipad,
+      // *_hedge och *_plot som platshållarens häck och tomt, *_camo militärbasens grågröna hangarer, *_tone deras ribbor,
+      // *_accent Cebons orange och *_ink det mörka (batterienheten). Resten blir lera.
+      const kind = name.match(/_(glass|roof|solar|plinth|helipad|hedge|plot|camo|tone|accent|ink)\b/i)?.[1].toLowerCase();
+      o.material = lit ? M.winB : { glass: M.winG, roof: M.roofInk, solar: M.solar, plinth: M.plinth, helipad: M.helipad, hedge: P.hedge.mat, plot: P.plot.mat, camo: M.camo, tone: M.camoTone, accent: M.accent, ink: M.roofInk }[kind] ?? M.clay;
+      o.castShadow = !lit && kind !== 'accent'; o.receiveShadow = true;
+    };
+    // Batterienheten: Sculta-modellen ritas i platshållarlådans lägen, en InstancedMesh per del.
+    // Modellen passas in i enhetslådan (som G.box: 1 × 1 × 1, botten i y 0), så lådans matriser ger rätt storlek och vridning.
+    if (BATTERY) try {
+      const unit = (await loader.loadAsync(BATTERY)).scene; unit.updateMatrixWorld(true);
+      const bb = new THREE.Box3().setFromObject(unit), size = bb.getSize(new Vector3()), c = bb.getCenter(new Vector3());
+      const fit = new THREE.Matrix4().makeScale(1 / size.x, 1 / size.y, 1 / size.z).multiply(new THREE.Matrix4().makeTranslation(-c.x, -bb.min.y, -c.z));
+      const items = P.battBox.items;
+      unit.traverse(o => {
+        if (!o.isMesh) return;
+        dress(o);
+        const im = new THREE.InstancedMesh(o.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(fit, o.matrixWorld)), o.material, items.length);
+        items.forEach((it, i) => im.setMatrixAt(i, it.m));
+        im.castShadow = o.castShadow; im.receiveShadow = true; battGroup.add(im);
+      });
+      P.battBox.mesh.visible = P.battAccent.mesh.visible = false;
+    } catch (e) {
+      console.warn('Samhället: batterimodellen kunde inte laddas, lådorna står kvar.', e);
+    }
     await Promise.all(ids.filter(id => MODELS[id]).map(async id => {
       try {
         const model = (await loader.loadAsync(MODELS[id])).scene;
-        if (!M.camo) (M.camo = M.clay.clone()).color.set('#b9c9c0'); // *_camo: leran i hangarernas grågröna
-        if (!M.camoTone) (M.camoTone = M.clay.clone()).color.set('#b2c3ba'); // *_tone: en aning mörkare, ribborna på hangarerna
-        model.traverse(o => {
-          if (!o.isMesh) return;
-          const name = `${o.name} ${o.parent?.name ?? ''}`; // gltfpack -kn lägger namnet på en föräldernod, three döper meshen till mesh_N
-          const lit = /_(light|window)\b/i.test(name);
-          // Namnets slut väljer material: *_light/*_window lyser orange, *_glass släcks (inget batteri), *_roof mörkt tak, *_solar, *_plinth, *_helipad,
-          // *_hedge och *_plot som platshållarens häck och tomt, *_camo militärbasens grågröna hangarer, *_tone deras ribbor. Resten blir lera.
-          const kind = name.match(/_(glass|roof|solar|plinth|helipad|hedge|plot|camo|tone)\b/i)?.[1].toLowerCase();
-          o.material = lit ? M.winB : { glass: M.winG, roof: M.roofInk, solar: M.solar, plinth: M.plinth, helipad: M.helipad, hedge: P.hedge.mat, plot: P.plot.mat, camo: M.camo, tone: M.camoTone }[kind] ?? M.clay;
-          o.castShadow = !lit; o.receiveShadow = true;
-        });
+        model.traverse(o => o.isMesh && dress(o));
         // Passa in på plattan: högst 15 bred och 14 hög, centrerad, står på plattan (som är lyft LIFT).
         let box = new THREE.Box3().setFromObject(model);
         const size = box.getSize(new Vector3());

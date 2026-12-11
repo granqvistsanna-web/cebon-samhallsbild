@@ -9,6 +9,7 @@ En rad per fil i `models/`. Skriv in källan och licensen innan en modell public
 | `skola.glb` | Skola | Egen, modellerad i [Sculta](https://github.com/wrong-nebula/sculta) med `skola.py` | Egen | – |
 | `bostader.glb` | Bostäder | Egen, modellerad i [Sculta](https://github.com/wrong-nebula/sculta) med `bostader.py` | Egen | – |
 | `militarbas.glb` | Militärbas | Egen, modellerad i [Sculta](https://github.com/wrong-nebula/sculta) med `militarbas.py` | Egen | – |
+| `batteri.glb` | Batterienheten vid alla platser | Egen, modellerad i [Sculta](https://github.com/wrong-nebula/sculta) med `batteri.py` | Egen | – |
 
 Bygg om en modell efter en ändring i skriptet (skriptet skriver Sculta-koden, `sculta.py` har det gemensamma). Byt `sjukhus` mot `foretag`, `skola`, `bostader` eller `militarbas` för de andra:
 
@@ -17,4 +18,6 @@ python3 models/sjukhus.py | npx -y sculta-3d eval --strict --scene --out /tmp/sj
 npx -y gltfpack -i /tmp/sjukhus.glb -o models/sjukhus.glb -cc -kn
 ```
 
-Delarnas namn väljer material: `_window`/`_light` lyser orange vid strömavbrott (har batteri), `_glass` släcks (inget batteri), `_roof`, `_solar`, `_plinth` och `_helipad` får platsernas tak-, solpanel-, sockel- och plattfärg, `_hedge` och `_plot` häckens och tomtens färg, `_camo` militärbasens grågröna. Resten blir lera.
+Delarnas namn väljer material: `_window`/`_light` lyser orange vid strömavbrott (har batteri), `_glass` släcks (inget batteri), `_roof`, `_solar`, `_plinth` och `_helipad` får platsernas tak-, solpanel-, sockel- och plattfärg, `_hedge` och `_plot` häckens och tomtens färg, `_camo` militärbasens grågröna, `_accent` Cebons orange och `_ink` det mörka. Resten blir lera.
+
+`batteri.glb` packas med `-noq` i stället för `-cc` (se `batteri.py`): main.js räknar om dess geometri till enhetslådan, och det går inte med kvantiserade hörn.
