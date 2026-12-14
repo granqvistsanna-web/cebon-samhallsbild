@@ -124,14 +124,14 @@ html:has(.meny[open]) { overflow: hidden; }
 .mer { display: inline-flex; gap: 10px; align-items: center; min-height: 44px; font: 900 15px/1 var(--display); letter-spacing: .03em; text-transform: uppercase; }
 
 /* Verksamheter */
-.vilka .in { display: grid; grid-template-columns: 1fr 1fr; gap: 40px var(--spalt); align-items: first baseline; padding-top: var(--luft); }
+.vilka .in { display: grid; grid-template-columns: 1fr 1fr; gap: 40px var(--spalt); align-items: first baseline; padding-block: var(--luft); }
 .vilka .mer { margin-top: 16px; }
 .vilka li { padding: 24px 0 20px; border-bottom: 1px solid var(--linje); font: 900 clamp(18px, 1.55vw, 22px)/1.2 var(--display); text-transform: uppercase; }
 .vilka li:first-child { padding-top: 0; }
 .vilka li:last-child { border-bottom: 0; }
 
 /* Guider och verktyg: kort där hela ytan är en länk */
-.guider { padding-block: var(--luft); }
+.guider { padding-block: var(--luft); background: var(--sand); box-shadow: 0 0 0 100vmax var(--sand); clip-path: inset(0 -100vmax); } /* sandfärgen går ut till fönstrets kanter */
 .guider header { display: grid; grid-template-columns: 1fr 1fr; gap: 16px var(--spalt); align-items: first baseline; }
 .guider header p { max-width: 25em; font-size: 20px; line-height: 1.5; }
 .guider ul { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 72px; }
@@ -143,14 +143,14 @@ html:has(.meny[open]) { overflow: hidden; }
 .guider li p { margin-block: 10px 24px; font-size: 15px; }
 .guider .mer { margin: auto 0 -14px; }
 .guider .mer::before { content: ""; position: absolute; inset: 0; border-radius: 16px; }
-.guider li:hover { background: var(--sand); }
+.guider li:hover { background: var(--paper); }
 .guider li:hover .mer::after { translate: 5px 0; }
 .guider li:has(:focus-visible) { outline: 2px solid var(--svart); outline-offset: 3px; }
 .guider .mer:focus-visible { outline: 0; }
 
 /* Privatpersoner: en rad med länk */
-.hushall a { display: block; background: var(--sand); }
-.hushall .in { display: flex; gap: 24px; align-items: center; justify-content: space-between; padding-block: 56px; font-size: 22px; }
+.hushall a { display: block; }
+.hushall .in { display: flex; gap: 24px; align-items: center; justify-content: space-between; padding-block: 56px; border-bottom: 1px solid var(--linje); font-size: 22px; }
 .hushall h2 { font-size: clamp(18px, 1.55vw, 22px); }
 
 .kontakt { display: grid; grid-template-columns: 1fr 1fr; gap: 24px var(--spalt); align-items: first baseline; padding-block: var(--luft); }
