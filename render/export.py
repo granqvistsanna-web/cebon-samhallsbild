@@ -42,7 +42,7 @@ for q in shots:
     got.clear()
     print(q)
     chrome = subprocess.Popen([CHROME, '--headless=new', '--hide-scrollbars', '--window-size=1400,1000', '--enable-unsafe-swiftshader',
-                               f'--user-data-dir={PROFILE}', f'http://127.0.0.1:{port}/?{q}&spara'],
+                               f'--user-data-dir={PROFILE}', f'http://127.0.0.1:{port}/{q if ".html" in q else "?" + q}&spara'],
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     if not got.wait(90): print('  ingen bild efter 90 s')
     chrome.terminate(); chrome.wait()

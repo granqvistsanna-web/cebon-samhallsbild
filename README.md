@@ -42,7 +42,8 @@ Parametrar:
 - `platta=nej` husen utan sockel, bara med sin skugga
 - `w=2400` bredd i px, `h` höjd (bara hero), `vinkel=35.26` höjd i grader (isometri), `vrid=45` varvet runt
 - `luft=0.06` marginal runt motivet (inte hero), större värde = mindre motiv
-- `sken=nej` utan det stora ljusskenet på marken. Korten i `webb/` använder `lage=avbrott&platta=nej&sken=nej&bg=0b3242`
+- `sken=nej` utan det stora ljusskenet på marken.
+- `modell` sparar motivet som en 3D-modell till korten i `webb/` (bara via `render/kort.py`)
 
 Alla bilder på en gång hamnar i `render/out/` (Chrome behövs):
 
@@ -52,7 +53,7 @@ python3 render/export.py skola
 python3 render/export.py 'render=skola&lage=natt&bg=f5eae5'
 ```
 
-Byggnaderna på landningssidans två kort vrids när man pekar på dem. Bildserien (32 steg, 16°) görs om med `python3 render/kort.py` (Pillow behövs).
+Byggnaderna på landningssidans två kort snurrar i 3D när man pekar på dem (`webb/snurra.js`, three.js från samma CDN som samhället). Modellerna och stillbilderna görs om med `python3 render/kort.py` (Pillow behövs), efter ändringar i `models/skola.glb`, `models/sjukhus.glb` eller `webb/snurra.js`.
 
 ## Landningssidan i `webb/`
 
