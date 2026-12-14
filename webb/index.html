@@ -44,8 +44,8 @@ h3 { font: 600 16px/1.5 var(--body); }
 .btn { display: inline-flex; align-items: center; min-height: 48px; padding: .2em 28px 0; border-radius: 32px; background: var(--orange); color: var(--svart); font: 900 15px/1 var(--display); letter-spacing: .06em; text-transform: uppercase; }
 .btn:hover { background: var(--svart); color: var(--paper); }
 /* Versalerna i Uni Sans sitter .1em över radens mitt. Marginalen under lyfter pilen lika mycket. */
-.mer::after, .kort a::after, .hushall .in::after { content: ""; margin-bottom: .2em; flex: none; width: 14px; height: 12px; background: currentColor; -webkit-mask: var(--pil) center/contain no-repeat; mask: var(--pil) center/contain no-repeat; }
-:is(.mer, .kort a):hover::after, .hushall a:hover .in::after { translate: 5px 0; }
+.mer::after, .kort a::after { content: ""; margin-bottom: .2em; flex: none; width: 14px; height: 12px; background: currentColor; -webkit-mask: var(--pil) center/contain no-repeat; mask: var(--pil) center/contain no-repeat; }
+:is(.mer, .kort a):hover::after { translate: 5px 0; }
 @media (prefers-reduced-motion: no-preference) {
   .btn { transition: background .15s, color .15s; }
   /* Entré: texten först, sedan korten */
@@ -56,7 +56,7 @@ h3 { font: 600 16px/1.5 var(--body); }
   .kort a + a { animation-delay: .24s; }
   .kort img { transition: scale .6s cubic-bezier(.2, .75, .15, 1); }
   .kort a:hover img { scale: 1.03; }
-  .mer::after, .kort a::after, .hushall .in::after { transition: translate .2s cubic-bezier(.2, .75, .15, 1); }
+  .mer::after, .kort a::after { transition: translate .2s cubic-bezier(.2, .75, .15, 1); }
 }
 
 /* Toppen: genomskinlig över bilden, blå när man rullat. Varje val fäller ner en duk med sin plats i 3D. */
@@ -148,11 +148,6 @@ html:has(.meny[open]) { overflow: hidden; }
 .guider li:has(:focus-visible) { outline: 2px solid var(--svart); outline-offset: 3px; }
 .guider .mer:focus-visible { outline: 0; }
 
-/* Privatpersoner: en rad med länk */
-.hushall a { display: block; }
-.hushall .in { display: flex; gap: 24px; align-items: center; justify-content: space-between; padding-block: 56px; border-bottom: 1px solid var(--linje); font-size: 22px; }
-.hushall h2 { font-size: clamp(18px, 1.55vw, 22px); }
-
 .kontakt { display: grid; grid-template-columns: 1fr 1fr; gap: 24px var(--spalt); align-items: first baseline; padding-block: var(--luft); }
 .kontakt p { max-width: 25em; margin-bottom: 32px; font-size: 20px; line-height: 1.5; }
 
@@ -194,7 +189,6 @@ footer .fin { max-width: 46em; margin-bottom: 0; font-size: 14px; line-height: 1
   .vilka .in { grid-template-columns: 1fr; }
   .guider header { grid-template-columns: 1fr; }
   .guider ul { margin-top: 36px; gap: 12px; }
-  .hushall .in { padding-block: 40px; }
   .kontakt { grid-template-columns: 1fr; }
 }
 @media (max-width: 600px) {
@@ -376,12 +370,6 @@ footer .fin { max-width: 46em; margin-bottom: 0; font-size: 14px; line-height: 1
         <a class="mer" href="https://batteriberedskap.cebonsales.workers.dev/#kunskap" aria-label="Läs guiden: Ladda litiumbatterier säkert">Läs guiden</a>
       </li>
     </ul>
-  </section>
-
-  <section class="hushall">
-    <a href="https://batteriberedskap.cebonsales.workers.dev/#privatpersoner">
-      <div class="in"><h2>Batteriberedskap för privatpersoner</h2></div>
-    </a>
   </section>
 
   <section class="kontakt in">
