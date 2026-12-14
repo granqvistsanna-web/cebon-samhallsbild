@@ -55,7 +55,7 @@ python3 render/export.py 'render=skola&lage=natt&bg=f5eae5'
 
 Byggnaderna på landningssidans två kort snurrar i 3D när man pekar på dem, och fönster tänds och släcks då och då (`webb/snurra.js`, three.js från samma CDN som samhället). Modellerna och stillbilderna görs om med `python3 render/kort.py` (Pillow behövs), efter ändringar i `models/skola.glb`, `models/sjukhus.glb` eller `webb/snurra.js`.
 
-Skogen och kullarna runt staden i landningssidans sidfot, och den tända ficklampan, görs om med `python3 render/landskap.py`.
+Skogen och kullarna runt staden i landningssidans sidfot, och den tända ficklampan, görs om med `python3 render/landskap.py`. De släckta fönstren, som tonas bort när logotypen laddas, görs om med `python3 render/stad_slackt.py`.
 
 ## Landningssidan i `webb/`
 
