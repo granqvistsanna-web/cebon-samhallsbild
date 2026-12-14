@@ -52,7 +52,7 @@ python3 render/export.py 'render=skola&lage=natt&bg=f5eae5'
 
 ## Landningssidan i `webb/`
 
-Landningssidan för Batteriberedskap. Statisk sida utan byggsteg, fristående från 3D-samhället: `index.html` (text och CSS), `raster.js` (ritar prickbilderna på korten och glöden i sidfoten) och `img/`.
+Landningssidan för Batteriberedskap. Statisk sida utan byggsteg, fristående från 3D-samhället: `index.html` (text och CSS), `fonts/` (Uni Sans Heavy) och `img/` (stillbilder ur samhället). Färger och typsnitt följer Figma. Orange används bara för ljus, laddning och knappen.
 
 På GitHub Pages: `https://granqvistsanna-web.github.io/cebon-samhallsbild/webb/`
 
