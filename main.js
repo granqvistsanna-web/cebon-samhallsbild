@@ -2268,7 +2268,7 @@ async function init(stepsDone) {
       let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
       for (const p of edge) { tmp.set(...p).applyMatrix4(iso.matrixWorldInverse); x0 = Math.min(x0, tmp.x); x1 = Math.max(x1, tmp.x); y0 = Math.min(y0, tmp.y); y1 = Math.max(y1, tmp.y); }
       if (ITEM) { const d = (x1 - x0 - y1 + y0) / 2; if (d > 0) { y0 -= d; y1 += d; } else { x0 += d; x1 -= d; } }
-      const pad = (z ? 0.06 : 0.1) * (x1 - x0);
+      const pad = +(params.get('luft') ?? (z ? 0.06 : 0.1)) * (x1 - x0);
       Object.assign(iso, { left: x0 - pad, right: x1 + pad, top: y1 + pad, bottom: y0 - pad }); iso.updateProjectionMatrix();
       renderer.setSize(W, Math.round(W * (y1 - y0 + 2 * pad) / (x1 - x0 + 2 * pad)), false);
       name = `${ITEM ? ITEM.split('/').pop() : z.id}${bare && z ? '-fri' : ''}-${lage}-${hex ? hex.slice(1) : bg}`;
