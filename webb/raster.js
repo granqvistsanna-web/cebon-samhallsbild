@@ -57,13 +57,15 @@ function glodfarg(styrka) {
 }
 
 function glod(canvas) {
-  raster(canvas, 6, (g, w, h) => {
-    const typsnitt = px => `800 ${px}px "Barlow Semi Condensed", sans-serif`;
+  // Ordet är logotypens konturer, så inget typsnitt behöver laddas
+  const namn = document.querySelector('.logo .namn'), ruta = namn.getBBox();
+  raster(canvas, canvas.clientWidth < 700 ? 2.5 : 6, (g, w, h) => {
+    const skala = .92 * w / ruta.width;
     g.fillStyle = '#fff';
-    g.textAlign = 'center';
-    g.font = typsnitt(100);
-    g.font = typsnitt(92 * w / g.measureText('BATTERIBEREDSKAP').width);
-    g.fillText('BATTERIBEREDSKAP', w / 2, h * .84);
+    g.translate(w * .04, h * .84);
+    g.scale(skala, skala);
+    g.translate(-ruta.x, -ruta.y - ruta.height);
+    g.fill(new Path2D(namn.getAttribute('d')));
   }, (r, g, b, x, y) => {
     if (r > 120) return [0]; // ordet stansas ut
     const p = Math.max(0, 1 - Math.hypot((x - .5) * 1.25, (1.12 - y) * 1.02));
@@ -78,5 +80,4 @@ for (const canvas of document.querySelectorAll('.card canvas')) {
   bild.decode().then(() => new ResizeObserver(() => kort(canvas, bild)).observe(canvas));
 }
 const slut = document.querySelector('.slut');
-document.fonts.load('800 100px "Barlow Semi Condensed"').catch(() => {})
-  .then(() => new ResizeObserver(() => glod(slut)).observe(slut));
+new ResizeObserver(() => glod(slut)).observe(slut);
