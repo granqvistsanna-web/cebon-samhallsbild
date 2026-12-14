@@ -109,7 +109,7 @@ h3 { font: 600 16px/1.5 var(--body); }
 html:has(.meny[open]) { overflow: hidden; }
 
 /* Hero: natthimmel, korten går ner över kanten */
-.hero { --kort: clamp(400px, 36vw, 570px); position: relative; isolation: isolate; margin-top: calc(-1 * var(--topp)); padding-top: clamp(160px, 17vw, 310px); color: var(--paper); }
+.hero { --kort: clamp(370px, 33vw, 520px); position: relative; isolation: isolate; margin-top: calc(-1 * var(--topp)); padding-top: clamp(160px, 17vw, 310px); color: var(--paper); }
 .hero::before, .hero::after { content: ""; position: absolute; z-index: -2; inset: 0 0 230px; background: linear-gradient(#04141C, #0A2B39 45%, var(--ink)); }
 .hero::after { z-index: -1; background: url(img/stjarnor.svg) 50% 0; -webkit-mask: linear-gradient(#000 30%, #0000 85%); mask: linear-gradient(#000 30%, #0000 85%); }
 .hero p { max-width: 27em; margin-top: 24px; font-size: 18px; }
@@ -117,7 +117,7 @@ html:has(.meny[open]) { overflow: hidden; }
 .kort a { position: relative; isolation: isolate; overflow: hidden; display: flex; justify-content: space-between; height: var(--kort); padding: 32px; border-radius: 16px; background: var(--card); }
 .kort a::after { margin-top: 27.5px; } /* mitt för versalerna i rubriken */
 .kort img { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 84%; }
-.kort a::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px #F5F0E526; background: linear-gradient(#0B3242 8%, #0B324200 48%); }
+.kort a::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px #F5F0E526; background: linear-gradient(#0B3242 8%, #0B324200 48%), linear-gradient(90deg, #0B3242D9, #0B324200 24% 76%, #0B3242D9); } /* mörka kanter, så att bara huvudbyggnaden lyser */
 .kort small { display: block; font: 400 15px/20px var(--body); }
 .kort h2 { margin-top: 4px; font-size: 24px; line-height: 28px; }
 
@@ -188,9 +188,9 @@ footer .fin { max-width: 46em; margin-bottom: 0; font-size: 14px; line-height: 1
   .logo svg { width: 190px; }
   .topp.rullad .logo svg { width: 172px; }
   .hero { --kort: 340px; padding-top: 112px; }
-  .hero::before, .hero::after { bottom: 300px; }
+  .hero::before, .hero::after { bottom: 170px; }
   .hero p { font-size: 17px; }
-  .kort { grid-template-columns: 1fr; margin-top: 48px; gap: 12px; }
+  .kort { margin-top: 48px; gap: 12px; }
   .kort a { padding: 24px; }
   .lag { grid-template-columns: 1fr; }
   .lag p:first-of-type, .guider header p, .kontakt p { font-size: 18px; }
@@ -203,6 +203,9 @@ footer .fin { max-width: 46em; margin-bottom: 0; font-size: 14px; line-height: 1
   .kontakt { grid-template-columns: 1fr; }
 }
 @media (max-width: 600px) {
+  .hero { --kort: 310px; }
+  .hero::before, .hero::after { bottom: 300px; }
+  .kort { grid-template-columns: 1fr; }
   .guider ul { grid-template-columns: 1fr; }
   .guider li { min-height: 0; padding: 28px 24px; }
   .guider h3 { min-height: 0; }
@@ -288,11 +291,11 @@ footer .fin { max-width: 46em; margin-bottom: 0; font-size: 14px; line-height: 1
     </div>
     <div class="kort">
       <a href="https://batteriberedskap.cebonsales.workers.dev/#kommuner">
-        <img src="img/skola-avbrott-stad.webp" width="1600" height="1783" alt="">
+        <img src="img/skola-avbrott-vy.webp" width="1600" height="1739" alt="">
         <div><small>Beredskap för</small><h2>Kommuner</h2></div>
       </a>
       <a href="https://batteriberedskap.cebonsales.workers.dev/#myndigheter">
-        <img src="img/sjukhus-avbrott-stad.webp" width="1600" height="1783" alt="">
+        <img src="img/sjukhus-avbrott-vy.webp" width="1600" height="1739" alt="">
         <div><small>Beredskap för</small><h2>Myndigheter</h2></div>
       </a>
     </div>
