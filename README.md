@@ -41,7 +41,8 @@ Parametrar:
 - `bg=none` genomskinligt (standard), `bg=stad` med staden runt om, `bg=f5eae5` en färg (inte hero)
 - `platta=nej` husen utan sockel, bara med sin skugga
 - `w=2400` bredd i px, `h` höjd (bara hero), `vinkel=35.26` höjd i grader (isometri), `vrid=45` varvet runt
-- `luft=0.06` marginal runt motivet (inte hero), större värde = mindre motiv. Korten i `webb/` använder `lage=avbrott&bg=stad&luft=0.24`
+- `luft=0.06` marginal runt motivet (inte hero), större värde = mindre motiv
+- `sken=nej` utan det stora ljusskenet på marken. Korten i `webb/` använder `lage=avbrott&platta=nej&sken=nej&bg=0b3242`
 
 Alla bilder på en gång hamnar i `render/out/` (Chrome behövs):
 
@@ -50,6 +51,8 @@ python3 render/export.py
 python3 render/export.py skola
 python3 render/export.py 'render=skola&lage=natt&bg=f5eae5'
 ```
+
+Byggnaderna på landningssidans två kort vrids när man pekar på dem. Bildserien (32 steg, 16°) görs om med `python3 render/kort.py` (Pillow behövs).
 
 ## Landningssidan i `webb/`
 

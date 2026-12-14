@@ -2237,7 +2237,7 @@ async function init(stepsDone) {
             const stage = bare && [P.stage, P.stageEdge, P.ring].some(p => p.mesh === o);
             for (let i = 0; i < o.count; i++) {
               o.getMatrixAt(i, m4); const [x, y, zz] = [12, 13, 14].map(k => m4.elements[k]), rim = Math.abs(Math.hypot(x - c.x, zz - c.z) - 8.75) < 0.05;
-              if (far(x, zz) || (ground && y < LIFT) || stage || o === P.siteBulb.mesh || (o === P.post.mesh && rim)) o.setMatrixAt(i, zero); // lyktringen: renare utan
+              if (far(x, zz) || (ground && y < LIFT) || (params.get('sken') === 'nej' && o === P.glow.mesh && Math.hypot(x - c.x, zz - c.z) < 0.01) || stage || o === P.siteBulb.mesh || (o === P.post.mesh && rim)) o.setMatrixAt(i, zero); // lyktringen: renare utan
             }
             o.instanceMatrix.needsUpdate = true;
           } else if (o.isMesh || o.isLine) {
@@ -2260,7 +2260,7 @@ async function init(stepsDone) {
       iso.position.setFromSphericalCoords(60, Math.PI / 2 - el, az).add(look); iso.lookAt(look); iso.updateMatrixWorld();
       // Utsnittet. Platser: plattan och en smalare ring i höjd 18, lika för alla så att de blir en serie. Föremål: boxen och dess skugga, kvadratiskt.
       const edge = [];
-      if (z) for (let a = 0; a < Math.PI * 2; a += Math.PI / 32) for (const [y, r] of [[0, 11.5], [18, 8]]) edge.push([c.x + Math.cos(a) * r, y, c.z + Math.sin(a) * r]);
+      if (z) for (let a = 0; a < Math.PI * 2; a += Math.PI / 32) for (const [y, r] of [[0, 11.5], [18, 8]]) edge.push([c.x + Math.cos(a + Math.PI / 4 - az) * r, y, c.z + Math.sin(a + Math.PI / 4 - az) * r]); // ringen följer vrid, så att utsnittet står still i en bildserie
       else {
         const q = new THREE.Box3().setFromObject(item);
         for (const x of [q.min.x, q.max.x]) for (const zz of [q.min.z, q.max.z]) edge.push([x, 0, zz], [x, q.max.y, zz], [x - SUN.x / SUN.y * q.max.y, 0, zz - SUN.z / SUN.y * q.max.y]);
@@ -2271,7 +2271,7 @@ async function init(stepsDone) {
       const pad = +(params.get('luft') ?? (z ? 0.06 : 0.1)) * (x1 - x0);
       Object.assign(iso, { left: x0 - pad, right: x1 + pad, top: y1 + pad, bottom: y0 - pad }); iso.updateProjectionMatrix();
       renderer.setSize(W, Math.round(W * (y1 - y0 + 2 * pad) / (x1 - x0 + 2 * pad)), false);
-      name = `${ITEM ? ITEM.split('/').pop() : z.id}${bare && z ? '-fri' : ''}-${lage}-${hex ? hex.slice(1) : bg}`;
+      name = `${ITEM ? ITEM.split('/').pop() : z.id}${bare && z ? '-fri' : ''}-${lage}-${hex ? hex.slice(1) : bg}${params.has('vrid') ? `-v${params.get('vrid')}` : ''}`;
     }
     name += '.png';
     document.body.classList.add('render');
