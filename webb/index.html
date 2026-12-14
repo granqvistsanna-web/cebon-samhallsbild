@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Batteriberedskap för kommuner och myndigheter</title>
-<meta name="description" content="Batterier och energilager för kommuner, regioner och myndigheter. Så håller ni samhällsviktig verksamhet igång när elen är borta, och så ställer ni krav när ni upphandlar.">
+<meta name="description" content="Batterier och energilager för kommuner, regioner och myndigheter. Så håller ni samhällsviktig verksamhet igång när elen är borta.">
 <meta name="theme-color" content="#0F3E51">
 <link rel="icon" href="data:image/svg+xml,%3Csvg role='img' xmlns='http://www.w3.org/2000/svg' aria-label='Batteriberedskap' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230f3e51' rx='6'/%3E%3Cg fill-rule='evenodd'%3E%3Cpath fill='%23fd9215' d='M8.5 9.75H11v12.5H8.5a2.5 2.5 0 0 1-2.5-2.5v-7.5a2.5 2.5 0 0 1 2.5-2.5m3.75 0h5v12.5h-5z'/%3E%3Cpath fill='%23f5eae5' d='M18.5 9.75H21a2.5 2.5 0 0 1 2.5 2.5v7.5a2.5 2.5 0 0 1-2.5 2.5h-2.5zm5.94 3.75h.81a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-.75.75h-.81z'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -34,7 +34,7 @@ h1, h2 { font: 900 clamp(26px, 2.25vw, 32px)/1.1 var(--display); text-transform:
 h1 { font-size: clamp(36px, 4.2vw, 60px); max-width: 11em; line-height: 1.05; }
 h3 { font: 600 16px/1.5 var(--body); }
 :focus-visible { outline: 2px solid var(--svart); outline-offset: 3px; }
-:is(.topp:not(:has([aria-expanded=true])), .hero, .vilka, footer) :focus-visible { outline-color: var(--orange); }
+:is(.topp:not(:has([aria-expanded=true])), .hero, footer) :focus-visible { outline-color: var(--orange); }
 
 .in { width: min(1400px, 100% - 2 * var(--marginal)); margin-inline: auto; }
 .hoppa { position: fixed; z-index: 10; top: 8px; left: 8px; padding: 12px 18px; border-radius: 32px; background: var(--paper); }
@@ -113,29 +113,20 @@ html:has(.meny[open]) { overflow: hidden; }
 .lag div { display: grid; gap: 20px; max-width: 34em; }
 .lag a { text-decoration: underline; text-underline-offset: 3px; }
 
-/* Två paneler: avbrottet och vardagen. Batteriet som på cebon.com */
+/* Två paneler: avbrottet med en tänd lykta, vardagen med batterilagret */
 .delad { display: grid; grid-template-columns: 1fr 1fr; }
-.delad > div { display: flex; flex-direction: column; justify-content: end; gap: 56px; min-height: clamp(460px, 36vw, 620px); padding: 80px calc(var(--spalt) / 2) 80px max(var(--marginal), (100vw - 1400px) / 2); background: var(--ink); color: var(--paper); }
+.delad > div { display: flex; flex-direction: column; gap: clamp(56px, 6vw, 104px); padding: 80px calc(var(--spalt) / 2) 80px max(var(--marginal), (100vw - 1400px) / 2); background: var(--ink); color: var(--paper); }
 .delad > div + div { padding-inline: calc(var(--spalt) / 2) max(var(--marginal), (100vw - 1400px) / 2); background: var(--sand); color: var(--svart); }
-.delad .lagt { height: 132px; width: 79px; margin: -26px 0 auto 26px; rotate: 90deg; } /* filen står upp, batteriet ska ligga */
-.sol { display: flex; gap: 24px; align-items: end; margin: -24px 0 auto; }
-.sol img { width: auto; height: clamp(120px, 11.6vw, 168px); }
-.delad p { max-width: 33em; min-height: 6.4em; margin-top: 16px; } /* fyra rader, så att rubrikerna står på samma linje */
+.delad img { align-self: start; width: auto; height: clamp(150px, 14vw, 200px); }
+.delad p { max-width: 33em; margin-block: 16px 20px; }
+.delad > div > div { flex: 1; display: flex; flex-direction: column; align-items: start; }
+.delad .mer { margin: auto 0 -14px; } /* länkarna på samma linje */
 .mer { display: inline-flex; gap: 10px; align-items: center; min-height: 44px; font: 900 15px/1 var(--display); letter-spacing: .03em; text-transform: uppercase; }
 
-/* Upphandling */
-.krav { padding-block: var(--luft); }
-.krav > div { display: grid; grid-template-columns: 1fr 1fr; gap: 12px var(--spalt); align-items: last baseline; }
-.krav ul { display: grid; grid-template-columns: 1fr 1fr; gap: 48px var(--spalt); margin-top: 72px; }
-.krav li { padding-top: 20px; border-top: 1px solid var(--linje); }
-.krav li p { max-width: 33em; margin-top: 6px; }
-.krav .mer { justify-self: start; }
-
 /* Verksamheter */
-.vilka { background: var(--ink); color: var(--paper); }
-.vilka .in { display: grid; grid-template-columns: 1fr 1fr; gap: 40px var(--spalt); align-items: first baseline; padding-block: var(--luft); }
+.vilka .in { display: grid; grid-template-columns: 1fr 1fr; gap: 40px var(--spalt); align-items: first baseline; padding-top: var(--luft); }
 .vilka .mer { margin-top: 16px; }
-.vilka li { padding: 24px 0 20px; border-bottom: 1px solid #F5F0E533; font: 900 clamp(18px, 1.55vw, 22px)/1.2 var(--display); text-transform: uppercase; }
+.vilka li { padding: 24px 0 20px; border-bottom: 1px solid var(--linje); font: 900 clamp(18px, 1.55vw, 22px)/1.2 var(--display); text-transform: uppercase; }
 .vilka li:first-child { padding-top: 0; }
 .vilka li:last-child { border-bottom: 0; }
 
@@ -195,15 +186,12 @@ footer .fin { max-width: 46em; margin-bottom: 0; font-size: 14px; line-height: 1
   .hero p { font-size: 17px; }
   .kort { grid-template-columns: 1fr; margin-top: 48px; gap: 12px; }
   .kort a { padding: 24px; }
-  .lag, .krav > div { grid-template-columns: 1fr; }
+  .lag { grid-template-columns: 1fr; }
   .lag p:first-of-type, .guider header p, .kontakt p { font-size: 18px; }
   .delad { grid-template-columns: 1fr; }
   .delad > div:nth-child(n) { gap: 40px; min-height: 0; padding: 56px var(--marginal); }
-  .delad p { min-height: 0; }
-  .sol { margin-top: 0; }
-  .sol img { height: auto; width: 42%; max-width: 190px; }
+  .delad img { height: 160px; }
   .vilka .in { grid-template-columns: 1fr; }
-  .krav ul { grid-template-columns: 1fr; gap: 32px; margin-top: 40px; }
   .guider header { grid-template-columns: 1fr; }
   .guider ul { margin-top: 36px; gap: 12px; }
   .hushall .in { padding-block: 40px; }
@@ -324,30 +312,17 @@ footer .fin { max-width: 46em; margin-bottom: 0; font-size: 14px; line-height: 1
 
   <section class="delad">
     <div>
-      <img class="lagt" src="img/batteri-lagt.svg" width="119" height="198" alt="" loading="lazy">
+      <img src="img/lykta-avbrott.webp" width="438" height="560" alt="" loading="lazy">
       <div><h2>När inget fungerar</h2>
-      <p>I en kris måste det viktigaste fortsätta gå: medicinteknik, servrar, kylar och kommunikation. Med rätt batterilager klarar verksamheten avbrottet.</p></div>
+      <p>I en kris måste det viktigaste fortsätta gå: medicinteknik, servrar, kylar och kommunikation. Med rätt batterilager klarar verksamheten avbrottet.</p>
+      <a class="mer" href="https://batteriberedskap.cebonsales.workers.dev/#kommuner" aria-label="Läs mer: När inget fungerar">Läs mer</a></div>
     </div>
     <div>
-      <div class="sol"><img src="img/solpanel-dag.webp" width="560" height="470" alt="" loading="lazy"><img src="img/batteri-dag.webp" width="560" height="499" alt="" loading="lazy"></div>
+      <img src="img/batteri-dag.webp" width="560" height="499" alt="" loading="lazy">
       <div><h2>Ta kontroll över vardagen</h2>
-      <p>Ett batterilager gör nytta även när elnätet fungerar. Det lagrar egen solel, kapar dyra effekttoppar och jämnar ut elanvändningen över dygnet. För offentlig sektor är det ett sätt att ta ansvar för sin egen förmåga att leverera samhällsservice.</p></div>
+      <p>Ett batterilager gör nytta även när elnätet fungerar. Det lagrar egen solel, kapar dyra effekttoppar och jämnar ut elanvändningen över dygnet. För offentlig sektor är det ett sätt att ta ansvar för sin egen förmåga att leverera samhällsservice.</p>
+      <a class="mer" href="https://batteriberedskap.cebonsales.workers.dev/#kunskap" aria-label="Läs mer: Ta kontroll över vardagen">Läs mer</a></div>
     </div>
-  </section>
-
-  <section class="krav in">
-    <div>
-      <h2>Att tänka på när ni upphandlar energilager</h2>
-      <a class="mer" href="https://batteriberedskap.cebonsales.workers.dev/#myndigheter">Läs vägledningen</a>
-    </div>
-    <ul>
-      <li><h3>Hög driftsäkerhet</h3><p>Lösningen ska ge stabil el dygnet runt, året runt, även vid hög belastning och strömavbrott.</p></li>
-      <li><h3>En helhet, inte bara hårdvara</h3><p>Det räcker inte att köpa en battericontainer. Styrsystem och brandskydd behöver ingå.</p></li>
-      <li><h3>Anpassad efter verksamheten</h3><p>Ett sjukhus, en skola och en hel kommun har olika behov. Utgå från er egen verksamhet.</p></li>
-      <li><h3>Inbyggd brandsäkerhet</h3><p>Välj en leverantör som kan både batteriteknik och brandskydd, med system som släcker aktivt.</p></li>
-      <li><h3>Stöd för energiomställningen</h3><p>Prioritera lösningar som bidrar till en mer hållbar energiförsörjning.</p></li>
-      <li><h3>Säkerhet före pris</h3><p>När samhällskritiska funktioner hänger på lösningen kan priset inte avgöra ensamt.</p></li>
-    </ul>
   </section>
 
   <section class="vilka">
