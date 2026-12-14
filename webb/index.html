@@ -107,7 +107,8 @@ h2 { font-size: clamp(26px, 2.5vw, 36px); max-width: 17em; }
 .dagar li { padding: 16px; border-radius: 2px; background: var(--vit); font: 500 12px/1.2 var(--body); }
 .sju dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 16px; }
 .sju dl div { padding: 24px; border-radius: 2px; background: var(--vit); }
-.sju dl img { height: 180px; width: 100%; margin: 8px 0 32px; object-fit: contain; object-position: left; }
+.sju dl img { height: 184px; width: 188px; margin: 8px 0 28px; object-fit: contain; object-position: left bottom; }
+.sju dl div:nth-child(2) img { width: 212px; } /* bredare motiv, ska se lika stort ut */
 .sju dt { font-weight: 600; }
 .sju dd { margin: 0; color: var(--soft); }
 
@@ -157,6 +158,7 @@ footer { padding-top: 96px; }
   .ljust img { width: 110px; }
   .ljust p { font-size: 15px; }
   .sju { margin-top: 80px; }
+  .sju dl img { height: auto; }
   .dagar { gap: 4px; margin-top: 40px; }
   .dagar li { padding: 12px 0; text-align: center; }
   .sju dl, .vad, .vad div, .verk { grid-template-columns: 1fr; }
