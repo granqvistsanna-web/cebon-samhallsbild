@@ -57,6 +57,11 @@ h3 { font: 600 16px/1.5 var(--body); }
   .meny[open] nav > * { animation: upp .5s cubic-bezier(.2, .75, .15, 1) backwards; }
   .meny nav > :nth-child(2) { animation-delay: .05s; }
   .meny nav > :nth-child(n + 3) { animation-delay: .1s; }
+  @keyframes blink { 50% { opacity: .1; } }
+  .stjarnor i { animation: blink 5s ease-in-out infinite; }
+  .stjarnor i:nth-child(2) { animation-duration: 7s; animation-delay: -2s; }
+  .stjarnor i:nth-child(3) { animation-duration: 8.5s; animation-delay: -5s; }
+  .stjarnor i:nth-child(4) { animation-duration: 11s; animation-delay: -4s; }
   .kort img { transition: scale .6s cubic-bezier(.2, .75, .15, 1); }
   .kort a:hover img { scale: 1.03; }
   .mer::after, .kort a::after { transition: translate .2s cubic-bezier(.2, .75, .15, 1); }
@@ -110,8 +115,13 @@ html:has(.meny[open]) { overflow: hidden; }
 
 /* Hero: natthimmel, korten går ner över kanten */
 .hero { --kort: clamp(370px, 33vw, 520px); position: relative; isolation: isolate; margin-top: calc(-1 * var(--topp)); padding-top: clamp(160px, 17vw, 310px); color: var(--paper); }
-.hero::before, .hero::after { content: ""; position: absolute; z-index: -2; inset: 0 0 230px; background: linear-gradient(#04141C, #0A2B39 45%, var(--ink)); }
-.hero::after { z-index: -1; background: url(img/stjarnor.svg) 50% 0; -webkit-mask: linear-gradient(#000 30%, #0000 85%); mask: linear-gradient(#000 30%, #0000 85%); }
+.hero::before, .stjarnor { content: ""; position: absolute; z-index: -2; inset: 0 0 230px; background: linear-gradient(#04141C, #0A2B39 45%, var(--ink)); }
+.stjarnor { z-index: -1; background: url(img/stjarnor-stilla.svg) 50% 0; -webkit-mask: linear-gradient(#000 30%, #0000 85%); mask: linear-gradient(#000 30%, #0000 85%); }
+/* Fyra lager med var sin grupp stjärnor som bleknar och tänds i egen takt */
+.stjarnor i { position: absolute; inset: 0; background: url(img/stjarnor-1.svg) 50% 0; }
+.stjarnor i:nth-child(2) { background-image: url(img/stjarnor-2.svg); }
+.stjarnor i:nth-child(3) { background-image: url(img/stjarnor-3.svg); }
+.stjarnor i:nth-child(4) { background-image: url(img/stjarnor-4.svg); }
 .hero p { max-width: 27em; margin-top: 24px; font-size: 18px; }
 .kort { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; width: min(1400px, 100% - 2 * var(--marginal)); margin: clamp(56px, 5.5vw, 88px) auto 0; }
 .kort a { position: relative; isolation: isolate; overflow: hidden; display: flex; justify-content: space-between; height: var(--kort); padding: 32px; border-radius: 16px; background: var(--card); }
@@ -131,7 +141,7 @@ html:has(.meny[open]) { overflow: hidden; }
 /* Två paneler: avbrottet med en tänd lykta, vardagen med batterilagret */
 .delad { display: grid; grid-template-columns: 1fr 1fr; }
 .delad > div { display: flex; flex-direction: column; gap: clamp(56px, 6vw, 104px); padding: 80px calc(var(--spalt) / 2) 80px max(var(--marginal), (100vw - 1400px) / 2); background: var(--ink); color: var(--paper); }
-.delad > div + div { padding-inline: calc(var(--spalt) / 2) max(var(--marginal), (100vw - 1400px) / 2); background: var(--sand); color: var(--svart); }
+.delad > div + div { padding-inline: calc(var(--spalt) / 2) max(var(--marginal), (100vw - 1400px) / 2); background: #FFD5A4; color: var(--svart); }
 .delad img { align-self: start; width: auto; height: clamp(120px, 11vw, 156px); }
 .delad p { max-width: 33em; margin-block: 16px 20px; }
 .delad > div > div { flex: 1; display: flex; flex-direction: column; align-items: start; }
@@ -188,7 +198,7 @@ footer .fin { max-width: 46em; margin-bottom: 0; font-size: 14px; line-height: 1
   .logo svg { width: 190px; }
   .topp.rullad .logo svg { width: 172px; }
   .hero { --kort: 340px; padding-top: 112px; }
-  .hero::before, .hero::after { bottom: 170px; }
+  .hero::before, .stjarnor { bottom: 170px; }
   .hero p { font-size: 17px; }
   .kort { margin-top: 48px; gap: 12px; }
   .kort a { padding: 24px; }
@@ -204,7 +214,7 @@ footer .fin { max-width: 46em; margin-bottom: 0; font-size: 14px; line-height: 1
 }
 @media (max-width: 600px) {
   .hero { --kort: 310px; }
-  .hero::before, .hero::after { bottom: 300px; }
+  .hero::before, .stjarnor { bottom: 300px; }
   .kort { grid-template-columns: 1fr; }
   .guider ul { grid-template-columns: 1fr; }
   .guider li { min-height: 0; padding: 28px 24px; }
@@ -285,6 +295,7 @@ footer .fin { max-width: 46em; margin-bottom: 0; font-size: 14px; line-height: 1
 
 <main id="innehall">
   <section class="hero">
+    <div class="stjarnor" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div class="in">
       <h1>Från kris till smart energiplanering</h1>
       <p>Batterier och energilager för kommuner, regioner och myndigheter.</p>
