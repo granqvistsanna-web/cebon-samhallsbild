@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><title>Stillbilder till korten</title>
+<!-- render/kort.py öppnar sidan: ritar byggnaden med webb/snurra.js och skickar bilden till render/export.py. &varv=90 visar den från sidan. -->
+<style>canvas { width: 1200px; height: 880px; }</style><canvas></canvas>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" } }</script>
+<script type="module">
+import { bygg } from '../webb/snurra.js';
+const p = new URLSearchParams(location.search), duk = document.querySelector('canvas'), varv = +(p.get('varv') ?? 0);
+const rita = await bygg(duk, `../webb/img/${p.get('render')}.modell`);
+rita(varv);
+duk.toBlob(b => fetch('/spara', { method: 'POST', headers: { 'x-name': `${p.get('render')}-kort-${varv}.png` }, body: b }));
+</script>

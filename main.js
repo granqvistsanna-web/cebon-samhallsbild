@@ -2237,7 +2237,7 @@ async function init(stepsDone) {
             const stage = bare && [P.stage, P.stageEdge, P.ring].some(p => p.mesh === o);
             for (let i = 0; i < o.count; i++) {
               o.getMatrixAt(i, m4); const [x, y, zz] = [12, 13, 14].map(k => m4.elements[k]), rim = Math.abs(Math.hypot(x - c.x, zz - c.z) - 8.75) < 0.05;
-              if (far(x, zz) || (ground && y < LIFT) || stage || o === P.siteBulb.mesh || (o === P.post.mesh && rim)) o.setMatrixAt(i, zero); // lyktringen: renare utan
+              if (far(x, zz) || (ground && y < LIFT) || (params.get('sken') === 'nej' && o === P.glow.mesh && Math.hypot(x - c.x, zz - c.z) < 0.01) || stage || o === P.siteBulb.mesh || (o === P.post.mesh && rim)) o.setMatrixAt(i, zero); // lyktringen: renare utan
             }
             o.instanceMatrix.needsUpdate = true;
           } else if (o.isMesh || o.isLine) {
@@ -2260,7 +2260,7 @@ async function init(stepsDone) {
       iso.position.setFromSphericalCoords(60, Math.PI / 2 - el, az).add(look); iso.lookAt(look); iso.updateMatrixWorld();
       // Utsnittet. Platser: plattan och en smalare ring i höjd 18, lika för alla så att de blir en serie. Föremål: boxen och dess skugga, kvadratiskt.
       const edge = [];
-      if (z) for (let a = 0; a < Math.PI * 2; a += Math.PI / 32) for (const [y, r] of [[0, 11.5], [18, 8]]) edge.push([c.x + Math.cos(a) * r, y, c.z + Math.sin(a) * r]);
+      if (z) for (let a = 0; a < Math.PI * 2; a += Math.PI / 32) for (const [y, r] of [[0, 11.5], [18, 8]]) edge.push([c.x + Math.cos(a + Math.PI / 4 - az) * r, y, c.z + Math.sin(a + Math.PI / 4 - az) * r]); // ringen följer vrid, så att utsnittet står still i en bildserie
       else {
         const q = new THREE.Box3().setFromObject(item);
         for (const x of [q.min.x, q.max.x]) for (const zz of [q.min.z, q.max.z]) edge.push([x, 0, zz], [x, q.max.y, zz], [x - SUN.x / SUN.y * q.max.y, 0, zz - SUN.z / SUN.y * q.max.y]);
@@ -2271,7 +2271,7 @@ async function init(stepsDone) {
       const pad = +(params.get('luft') ?? (z ? 0.06 : 0.1)) * (x1 - x0);
       Object.assign(iso, { left: x0 - pad, right: x1 + pad, top: y1 + pad, bottom: y0 - pad }); iso.updateProjectionMatrix();
       renderer.setSize(W, Math.round(W * (y1 - y0 + 2 * pad) / (x1 - x0 + 2 * pad)), false);
-      name = `${ITEM ? ITEM.split('/').pop() : z.id}${bare && z ? '-fri' : ''}-${lage}-${hex ? hex.slice(1) : bg}`;
+      name = `${ITEM ? ITEM.split('/').pop() : z.id}${bare && z ? '-fri' : ''}-${lage}-${hex ? hex.slice(1) : bg}${params.has('vrid') ? `-v${params.get('vrid')}` : ''}`;
     }
     name += '.png';
     document.body.classList.add('render');
@@ -2285,8 +2285,44 @@ async function init(stepsDone) {
     const save = Object.assign(document.createElement('button'), { id: 'save', type: 'button', textContent: 'Spara PNG' });
     save.onclick = () => { renderer.render(scene, iso); renderer.domElement.toBlob(b => Object.assign(document.createElement('a'), { href: URL.createObjectURL(b), download: name }).click()); };
     document.body.append(save);
+    // &modell: samma motiv som en 3D-modell till korten i webb/ (render/kort.py, webb/snurra.js). Allt synligt slås ihop till en geometri.
+    // Filen: längden på huvudet, huvudet (JSON), sedan läge (int16 × 3, SKALA steg per enhet), normal (int8 × 4), färg (uint16 × 4, linjär) och index (uint32).
+    // Färgens fjärde tal är kantljuset från tweak('rim') delat med 1,5 × 0,5, och 1 = lyser av sig själv (fönster, batteriets ring).
+    if (params.has('modell') && RENDER !== 'hero') setTimeout(() => { // efter några bilder, som &spara
+      const z = zones.find(q => q.id === RENDER), c = new Vector3(z.pos.x, LIFT + 0.22, z.pos.z), SKALA = 1600, R = 10;
+      const pos = [], nor = [], col = [], idx = [], seen = new Map(), cards = [], m4 = new THREE.Matrix4(), n3 = new THREE.Matrix3(), v = new Vector3(), n = new Vector3(), k = new Color(), ci = new Color();
+      scene.updateMatrixWorld(true);
+      scene.traverseVisible(o => {
+        if (!o.isMesh || !o.layers.test(iso.layers) || o.material.isShadowMaterial) return;
+        const kort = o.material === M.ao ? 'ao' : o.material === M.glow ? 'glow' : null, lyser = o.material.isMeshBasicMaterial || o.material === chargeMat;
+        if (!kort && !lyser && !o.material.isMeshStandardMaterial) return;
+        const g = o.geometry, gp = g.attributes.position, gn = g.attributes.normal, ix = g.index?.array, rim = { [M.roofInk.uuid]: 1.5, [M.roof.uuid]: 1.2, [M.tree.uuid]: 0.5, [M.blob.uuid]: 0.5 }[o.material.uuid] ?? 0;
+        for (let i = 0; i < (o.isInstancedMesh ? o.count : 1); i++) {
+          m4.copy(o.matrixWorld); if (o.isInstancedMesh) { o.getMatrixAt(i, m4); m4.premultiply(o.matrixWorld); }
+          if (Math.abs(m4.determinant()) < 1e-12 || (o.isInstancedMesh && Math.hypot(m4.elements[12] - c.x, m4.elements[14] - c.z) > R)) continue; // övriga långt bort ligger redan i ett annat lager
+          o.instanceColor ? o.getColorAt(i, ci) : ci.set(1, 1, 1);
+          if (kort) { m4.elements[12] -= c.x; m4.elements[13] -= c.y; m4.elements[14] -= c.z; cards.push({ kort, m: m4.elements.map(e => +e.toFixed(4)), i: ci.toArray().map(e => +e.toFixed(3)) }); continue; }
+          n3.getNormalMatrix(m4); const flip = m4.determinant() < 0;
+          const vert = j => {
+            v.fromBufferAttribute(gp, j).applyMatrix4(m4).sub(c); n.fromBufferAttribute(gn, j).applyMatrix3(n3).normalize();
+            k.copy(o.material === chargeMat ? ORANGE : o.material.color).multiply(ci); if (g.attributes.color && o.material.vertexColors) k.multiply(new Color().fromBufferAttribute(g.attributes.color, j));
+            const row = [...v.toArray().map(e => Math.round(e * SKALA)), ...n.toArray().map(e => Math.round(e * 127)), ...k.toArray().map(e => Math.round(Math.min(1, e) * 65535)), lyser ? 65535 : Math.round(rim / 3 * 65535)], key = row.join();
+            if (!seen.has(key)) { seen.set(key, pos.length / 3); pos.push(...row.slice(0, 3)); nor.push(...row.slice(3, 6), 0); col.push(...row.slice(6)); }
+            return seen.get(key);
+          };
+          for (let j = 0, N = ix?.length ?? gp.count; j < N; j += 3) {
+            const t = [0, flip ? 2 : 1, flip ? 1 : 2].map(d => vert(ix ? ix[j + d] : j + d));
+            if (t[0] !== t[1] && t[1] !== t[2] && t[0] !== t[2]) idx.push(...t);
+          }
+        }
+      });
+      if (pos.length / 3 % 2) { pos.push(0, 0, 0); nor.push(0, 0, 0, 0); col.push(0, 0, 0, 0); } // jämna fyra byte
+      let head = JSON.stringify({ punkter: pos.length / 3, index: idx.length, skala: SKALA, cards }); head += ' '.repeat(-new TextEncoder().encode(head).length & 3);
+      const b = new Blob([new Uint32Array([head.length]), head, new Int16Array(pos), new Int8Array(nor), new Uint16Array(col), new Uint32Array(idx)]);
+      fetch('/spara', { method: 'POST', headers: { 'x-name': `${z.id}.modell` }, body: b });
+    }, 1500);
     // &spara: skicka bilden till render/export.py efter några bilder, när skuggor och lägen har satt sig.
-    if (params.has('spara')) setTimeout(() => { renderer.render(scene, iso); renderer.domElement.toBlob(b => fetch('/spara', { method: 'POST', headers: { 'x-name': name }, body: b })); }, 1500);
+    if (params.has('spara') && !params.has('modell')) setTimeout(() => { renderer.render(scene, iso); renderer.domElement.toBlob(b => fetch('/spara', { method: 'POST', headers: { 'x-name': name }, body: b })); }, 1500);
   }
 
   // ---------- Intro ----------

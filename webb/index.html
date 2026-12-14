@@ -66,8 +66,9 @@ h3 { font: 600 16px/1.5 var(--body); }
   @keyframes avbrott { 12% { opacity: .9; } 30% { opacity: .25; } 45%, to { opacity: 1; } }
   .sim a:is(:hover, :focus-visible) img + img { animation: avbrott .7s ease-out; }
   .sim img + img { transition: opacity .4s; }
-  .kort img { transition: scale .6s cubic-bezier(.2, .75, .15, 1); }
-  .kort a:hover img { scale: 1.03; }
+  @keyframes ladda { 50% { opacity: 1; scale: 1.12; } }
+  .hus i { animation: ladda 3.6s ease-in-out infinite; }
+  .hus i + i { animation-delay: -1.2s; }
   .mer::after, .kort a::after { transition: translate .2s cubic-bezier(.2, .75, .15, 1); }
 }
 
@@ -130,8 +131,14 @@ html:has(.meny[open]) { overflow: hidden; }
 .kort { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; width: min(1400px, 100% - 2 * var(--marginal)); margin: clamp(56px, 5.5vw, 88px) auto 0; }
 .kort a { position: relative; isolation: isolate; overflow: hidden; display: flex; justify-content: space-between; height: var(--kort); padding: 32px; border-radius: 16px; background: var(--card); }
 .kort a::after { margin-top: 27.5px; } /* mitt för versalerna i rubriken */
-.kort img { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 84%; }
-.kort a::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px #F5F0E526; background: linear-gradient(#0B3242 8%, #0B324200 48%), linear-gradient(90deg, #0B3242D9, #0B324200 24% 76%, #0B3242D9); } /* mörka kanter, så att bara huvudbyggnaden lyser */
+.kort a::before { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px #F5F0E526; }
+/* Byggnaden: stillbild, vid pekning samma byggnad i 3D ovanpå (snurra.js). Bildernas bakgrund är samma färg som kortet. */
+.hus { position: absolute; z-index: -1; bottom: 0; left: 50%; height: 86%; aspect-ratio: 15 / 11; translate: -50% 0; }
+.hus :is(img, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; -webkit-mask: linear-gradient(90deg, #0000, #000 5% 95%, #0000); mask: linear-gradient(90deg, #0000, #000 5% 95%, #0000); } /* mjuka sidor: komprimeringen ändrar färgen en aning */
+/* Skenet runt batterierna andas, som vid laddning. När huset snurrar sköter 3D-scenen skenet i stället. */
+.hus span { transition: opacity .4s; }
+.hus.snurrar span { opacity: 0; }
+.hus i { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); width: 34%; aspect-ratio: 1.73; margin: -9.8% 0 0 -17%; opacity: 0; mix-blend-mode: screen; background: radial-gradient(closest-side, #FD921526, #FD921599 34%, #FD921533 62%, #FD921500); }
 .kort small { display: block; font: 400 15px/20px var(--body); }
 .kort h2 { margin-top: 4px; font-size: 24px; line-height: 28px; }
 
@@ -222,6 +229,7 @@ footer .fin { max-width: 46em; margin-bottom: 0; font-size: 14px; line-height: 1
   .hero p { font-size: 17px; }
   .kort { margin-top: 48px; gap: 12px; }
   .kort a { padding: 24px; }
+  .hus { height: 78%; }
   .lag { grid-template-columns: 1fr; }
   .lag p:first-of-type, .guider header p, .kontakt p { font-size: 18px; }
   .delad { grid-template-columns: 1fr; }
@@ -329,11 +337,11 @@ footer .fin { max-width: 46em; margin-bottom: 0; font-size: 14px; line-height: 1
     </div>
     <div class="kort">
       <a href="https://batteriberedskap.cebonsales.workers.dev/#kommuner">
-        <img src="img/skola-avbrott-vy.webp" width="1600" height="1739" alt="">
+        <span class="hus" data-hus="skola"><img src="img/skola-kort.webp" width="1200" height="880" alt=""><span><i style="--x:75.4;--y:68.5"></i></span></span>
         <div><small>Beredskap för</small><h2>Kommuner</h2></div>
       </a>
       <a href="https://batteriberedskap.cebonsales.workers.dev/#myndigheter">
-        <img src="img/sjukhus-avbrott-vy.webp" width="1600" height="1739" alt="">
+        <span class="hus" data-hus="sjukhus"><img src="img/sjukhus-kort.webp" width="1200" height="880" alt=""><span><i style="--x:21.2;--y:59.2"></i><i style="--x:56.3;--y:86.8"></i></span></span>
         <div><small>Beredskap för</small><h2>Myndigheter</h2></div>
       </a>
     </div>
@@ -446,6 +454,7 @@ footer .fin { max-width: 46em; margin-bottom: 0; font-size: 14px; line-height: 1
     <p class="fin">Batteriberedskap är inte en myndighetswebbplats. Följ alltid aktuell information från myndigheterna, Krisinformation.se och Sveriges Radio P4 vid en kris. Ring 112 vid nödläge.</p>
   </div>
 </footer>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" } }</script>
 <script>
 // Dukarna i toppen: öppnas med mus, tryck eller tangentbord. Esc, klick utanför eller lämnat fokus stänger.
 const topp = document.querySelector('.topp'), val = [...topp.querySelectorAll('[aria-controls]')], meny = topp.querySelector('.meny');
@@ -503,6 +512,53 @@ const visaSim = () => sim.classList.toggle('fram', scrollY > hero.offsetHeight -
 if (sessionStorage.getItem('sim') === 'stangd') sim.remove();
 else { addEventListener('scroll', visaSim, { passive: true }); visaSim(); }
 sim.querySelector('button').addEventListener('click', () => { sessionStorage.setItem('sim', 'stangd'); sim.remove(); });
+
+// Korten: byggnaden snurrar sakta, som på en skivtallrik, när man pekar på kortet eller når det med tangentbordet. three.js och modellerna hämtas först när musen eller fokus är i heron.
+// På pekskärm, vid reducerad rörelse och om något inte går att hämta blir stillbilden kvar.
+const FART = 36, lugn = matchMedia('(prefers-reduced-motion: reduce)'); // grader per sekund: ett varv på 10 s
+const kort = [...document.querySelectorAll('.hus')].map(hus => {
+  const lank = hus.closest('a');
+  let rita, hamtad, varv = 0, fart = 0, hem = null, andas = 0, tid, ram = 0;
+  const bild = nu => {
+    const dt = Math.max(0, Math.min((nu - tid) / 1000, .05)); // efter ett hack fortsätter den där den var
+    tid = nu;
+    if (!lugn.matches && (lank.matches(':hover') || lank.matches(':focus-visible'))) {
+      hem = null;
+      fart += (FART - fart) * (1 - Math.exp(-dt / .45));
+      andas += dt;
+    } else { // närmaste vägen hem, mjukt och utan att studsa förbi
+      hem ??= Math.round((varv + fart * .3) / 360) * 360;
+      fart += (4.8 * (hem - varv) - 4.4 * fart) * dt;
+      andas = 0;
+    }
+    varv += fart * dt;
+    const framme = hem !== null && Math.abs(hem - varv) < .05 && Math.abs(fart) < .3;
+    if (framme) varv = fart = 0;
+    rita(varv, (1 - Math.cos(andas * 1.75)) / 2);
+    hus.classList.toggle('snurrar', hem === null);
+    ram = framme ? 0 : requestAnimationFrame(bild);
+  };
+  const starta = () => { if (rita && !ram) { tid = performance.now(); ram = requestAnimationFrame(bild); } };
+  for (const h of ['pointerenter', 'pointerleave', 'focus', 'blur']) lank.addEventListener(h, starta);
+  return async () => {
+    if (hamtad) return;
+    hamtad = true;
+    const duk = document.createElement('canvas');
+    duk.style.visibility = 'hidden';
+    duk.addEventListener('webglcontextlost', () => { cancelAnimationFrame(ram); rita = null; duk.remove(); hus.classList.remove('snurrar'); });
+    hus.querySelector('img').after(duk);
+    try {
+      const { bygg } = await import('./snurra.js');
+      const klar = await bygg(duk, `img/${hus.dataset.hus}.modell`);
+      klar(0);
+      rita = klar; duk.style.visibility = '';
+      starta();
+    } catch { duk.remove(); }
+  };
+});
+const hamta = () => { if (!lugn.matches) kort.forEach(h => h()); };
+hero.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') hamta(); });
+hero.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) hamta(); });
 </script>
 </body>
 </html>
