@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Menyn, tre riktningar</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
+<style>
+:root{--ink:#0F3E51;--paper:#F5EAE5;--orange:#FD9215;--card:#0B3242;--vit:#FFF8F4;--dim:#3F6474;--ljusdim:#A9C6CD;
+--display:"Uni Sans Headlines","Uni Sans Heavy","Uni Sans","Barlow Semi Condensed",sans-serif}
+*{box-sizing:border-box;margin:0}
+body{background:#d9d2ce;color:var(--ink);font:400 16px/1.5 Poppins,sans-serif;-webkit-font-smoothing:antialiased;padding:24px 24px 96px}
+a{color:inherit;text-decoration:none}ul{list-style:none;padding:0}button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left}img{display:block}
+:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+h1,h2,h3,.d{font:800 22px/1.1 var(--display);text-transform:uppercase;letter-spacing:.005em}
+.etikett{display:flex;gap:16px;align-items:baseline;margin:0 0 12px}.etikett p{font-size:14px;color:#3b4a50}
+.block{margin-bottom:40px}.block[hidden]{display:none}
+/* Scener */
+.scen{position:relative;overflow:hidden;width:1440px;height:640px;background:var(--ink);border-radius:6px;zoom:var(--z,1)}
+.scen .bg{position:absolute;inset:0;padding-top:150px;text-align:center;color:var(--paper)}
+.scen h1{font-size:64px}.scen .bg p{font-size:19px;color:var(--ljusdim);margin-top:20px}
+.scen .stad{position:absolute;left:0;bottom:-18px;width:100%;height:auto}
+.scen .ljusbg{display:none;position:absolute;inset:0;background:var(--paper);padding:96px 64px 0;grid-template-columns:1fr 1fr;gap:16px}
+.ljusbg div{background:var(--card);border-radius:2px;height:520px;padding:24px}.ljusbg img{width:100%;height:330px;object-fit:contain}.ljusbg h3{color:var(--paper);font-size:34px;margin-top:20px}
+.paljus .bg{display:none}.paljus .ljusbg{display:grid}
+.tel .ljusbg{padding:88px 16px 0;grid-template-columns:1fr}
+.telrad{display:flex;gap:24px;margin-top:24px;zoom:var(--zt,1)}
+.tel{width:390px;height:760px;border-radius:28px;flex:none;zoom:1}
+.tel h1{font-size:38px}.tel .bg{padding:136px 24px 0}.tel .stad{width:230%;left:-70%;max-width:none}
+.alla .scen:not(.tel){height:220px}.alla .b3 .scen:not(.tel){height:480px}.alla .scen:not(.tel) .bg{padding-top:112px}.alla .scen:not(.tel) .stad,.alla .scen:not(.tel) .bg p{display:none}
+.alla .telrad{display:none}.oppna{display:none}.alla .oppna{display:flex}.alla .block{margin-bottom:24px}
+.logo{display:flex;margin-right:auto;padding-block:8px}.logo svg{width:190px;height:auto}.logo .ladd{fill:var(--orange)}
+.pil::after{content:"";width:12px;height:10px;background:currentColor;flex:none;--p:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 10' fill='none' stroke='%23000' stroke-width='1.4'%3E%3Cpath d='M0 5h10.7M4.7-1l6 6-6 6'/%3E%3C/svg%3E");-webkit-mask:var(--p) center/contain no-repeat;mask:var(--p) center/contain no-repeat;transition:translate .2s}
+.pil:hover::after{translate:3px 0}
+
+/* 0 + 1: fliken */
+.flik{position:absolute;z-index:3;top:0;left:64px;right:64px;height:64px;padding:0 8px 0 20px;display:flex;align-items:center;gap:4px;background:var(--b,var(--paper));border-radius:0 0 10px 10px}
+.flik::before,.flik::after{content:"";position:absolute;top:0;width:12px;height:12px;background:radial-gradient(circle at var(--x) 100%,#0000 11.5px,var(--b,var(--paper)) 12px)}
+.flik::before{right:100%;--x:0}.flik::after{left:100%;--x:100%}
+.idag a:not(.logo){padding:12px;font-size:15px;color:var(--dim)}
+.tel .flik{left:16px;right:16px;padding:0 4px 0 16px}
+.ett{--b:var(--vit)}.paljus .ett{filter:drop-shadow(0 6px 18px #0f3e5124)}
+.ett a:not(.logo,.kb){position:relative;padding:12px;font-size:15px;color:var(--dim);transition:color .15s}
+.ett a.stark{font-weight:600;color:var(--ink)}.ett .lucka{margin-left:20px}
+.ett a:not(.logo,.kb):hover{color:var(--ink)}
+.ett a:not(.logo,.kb)::after{content:"";position:absolute;left:12px;right:12px;bottom:5px;height:4px;border-radius:1px;background:var(--orange);scale:0 1;transform-origin:left;transition:scale .25s cubic-bezier(.2,.75,.15,1)}
+.ett a:not(.logo,.kb):is(:hover,[aria-current])::after{scale:1 1}
+.kb{display:flex;gap:8px;align-items:center;height:48px;padding:0 18px;margin-left:16px;border-radius:3px;background:var(--ink);color:var(--paper);font:600 14px/1 Poppins}
+.menyknapp{min-height:48px;padding:0 12px;font:600 14px/1 Poppins;display:flex;gap:10px;align-items:center}
+.ark{position:absolute;z-index:2;left:16px;right:16px;top:54px;padding:22px 8px 8px;background:var(--vit);border-radius:0 0 10px 10px;display:grid}
+.ark a{padding:12px;font-size:16px;color:var(--dim)}.ark .stark{font:800 26px/1.1 var(--display);text-transform:uppercase;color:var(--ink);padding-block:13px}
+.ark .rad{display:grid;grid-template-columns:1fr 1fr;margin:8px 0}.ark .kb{margin:0;height:52px;color:var(--paper);font-size:14px;justify-content:space-between}
+
+/* 2: batteriet */
+.batt{--kropp:var(--paper);--cell:#E8D9D2;--txt:var(--ink);position:absolute;z-index:3;top:16px;left:64px;right:72px;height:64px;padding:6px;display:flex;gap:3px;align-items:stretch;background:var(--kropp);color:var(--txt);border-radius:14px}
+.batt::after{content:"";position:absolute;left:calc(100% + 3px);top:18px;bottom:18px;width:8px;background:var(--kropp);border-radius:0 5px 5px 0}
+.paljus .batt{--kropp:var(--ink);--cell:#1C4D60;--txt:var(--paper)}
+.batt .logo{align-items:center;padding:0 14px}
+.batt a:not(.logo),.batt button{display:flex;align-items:center;padding:0 18px;font-size:15px;border-radius:3px;transition:background .18s,color .18s}
+.batt .c{background:var(--cell);font-weight:600}
+.batt .sist{border-radius:3px 9px 9px 3px}
+.batt a:not(.logo):hover{background:var(--cell)}.batt a.c:not(.logo):is(:hover,[aria-current]),.batt button.c[aria-expanded=true]{background:var(--orange);color:var(--ink)}
+.tel .batt{left:16px;right:27px}.tel .batt .logo{padding:0 8px}
+.celler{position:absolute;z-index:2;left:16px;right:27px;top:84px;padding:6px;display:grid;grid-template-columns:repeat(6,1fr);gap:3px;background:var(--paper);border-radius:14px}
+.celler a{grid-column:span 2;background:#E8D9D2;border-radius:3px;padding:14px;min-height:56px;display:flex;align-items:flex-end;font:600 13px/1.2 Poppins;letter-spacing:-.01em}
+.celler .stor{grid-column:1/-1;min-height:112px;justify-content:space-between;font:800 30px/1 var(--display);text-transform:uppercase;position:relative;overflow:hidden}
+.celler .stor img{position:absolute;right:8px;top:8px;height:96px;width:auto}
+.celler .mellan{grid-column:1/-1;font:800 20px/1 var(--display);text-transform:uppercase;min-height:64px;align-items:center}
+.celler [aria-current]{background:var(--orange)}.celler>:first-child{border-radius:9px 9px 3px 3px}.celler>:last-child{border-radius:3px 3px 9px 3px}.celler>:nth-last-child(3){border-radius:3px 3px 3px 9px}
+
+.batt .c.sist:not(button){font-weight:400;background:color-mix(in srgb,var(--cell) 45%,var(--kropp))}
+.celler .stor{font-size:27px}.celler .stor img{height:78px;top:17px}.celler .mellan{background:#EFE3DD}
+.celler>:nth-last-child(3){grid-column:span 3}.celler>:last-child{grid-column:span 1}
+.paljus .tel .ett{filter:none}.ark .rad{grid-template-columns:repeat(3,auto);justify-content:space-between}
+/* 3: skyltfönstret */
+.tre{--txt:var(--paper);position:absolute;z-index:3;inset:0 0 auto;color:var(--txt);padding:0 64px}
+.tre .bar{display:flex;align-items:center;height:84px;position:relative;z-index:2}
+.tre .logo svg{width:216px}
+.tre .bar button,.tre .bar a:not(.logo){font:800 17px/1 var(--display);text-transform:uppercase;letter-spacing:.02em;padding:16px 14px;opacity:1;transition:opacity .15s}
+.tre .bar .lucka{margin-left:28px}.tre .bar:hover button:not(:hover,[aria-expanded=true]),.tre.oppen .bar button[aria-expanded=false],.tre.oppen .bar a:not(.logo,:hover){opacity:.78}
+.paljus .tre,.tre.oppen{--txt:var(--ink)}.paljus .tre{background:var(--paper)}
+.duk{position:absolute;inset:0 0 auto;height:0;overflow:hidden;background:var(--vit);transition:height .4s cubic-bezier(.2,.75,.15,1)}
+.oppen .duk{height:436px}
+.duk .inne{position:absolute;left:64px;right:64px;top:100px;height:312px;display:grid;grid-template-columns:1fr 1fr 560px;gap:32px;color:var(--ink)}
+.duk h2{font-size:52px}.duk p{color:var(--dim);margin-top:14px;max-width:24em}
+.duk li a{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;padding:0 16px;margin-bottom:4px;border-radius:2px;background:var(--paper);font-weight:500;font-size:15px;transition:background .15s}.duk li a:hover{background:#E8D9D2}
+.duk figure{background:var(--card);border-radius:2px;height:312px;padding:20px}.duk figure.l{background:var(--paper)}.duk figure img{width:100%;height:100%;object-fit:contain}
+.tel .tre{padding:0 16px}.tel .tre .bar{height:72px}.tel .tre .logo svg{width:190px}
+.full{position:absolute;z-index:2;inset:0;background:var(--ink);color:var(--paper);padding:88px 16px 16px;display:flex;flex-direction:column;gap:8px}
+.full a{display:flex}.full .kort{flex:1;background:var(--card);border-radius:2px;padding:20px;align-items:flex-end;position:relative;overflow:hidden;font:800 34px/1 var(--display);text-transform:uppercase}
+.full .kort img{position:absolute;right:-18px;top:14px;height:150px}
+.full .lj{background:var(--vit);color:var(--ink);border-radius:2px;padding:18px 20px;font:800 20px/1 var(--display);text-transform:uppercase;align-items:center;justify-content:space-between}.full .lj img{height:52px;margin-block:-8px}
+.full .sma{display:flex;justify-content:space-between;padding:6px 4px 0}.full .sma a{min-height:48px;align-items:center;font-weight:500;font-size:15px}
+@media (prefers-reduced-motion:reduce){*,*::after{transition:none!important}}
+/* Kontroller */
+.kontroll{position:fixed;z-index:20;left:50%;translate:-50%;bottom:16px;display:flex;gap:2px;padding:5px;background:#101c22;color:#fff;border-radius:8px;white-space:nowrap}
+.kontroll button{padding:9px 13px;border-radius:5px;font-size:13px}.kontroll button[aria-pressed=true]{background:#fff;color:#101c22}
+</style></head><body><main id="m"></main><div class="kontroll" id="k"></div>
+<script>
+const LOGO=`<a class="logo" href="#"><svg role="img" aria-label="Batteriberedskap" viewBox="0 0 160.02 15"><g fill-rule="evenodd"><path class="ladd" d="M2.6 1h2.6v13H2.6A2.6 2.6 0 0 1 0 11.4V3.6A2.6 2.6 0 0 1 2.6 1m3.9 0h5.2v13H6.5z"/><path fill="currentColor" d="M13 1h2.6a2.6 2.6 0 0 1 2.6 2.6v7.8a2.6 2.6 0 0 1-2.6 2.6H13zm6.18 3.9h.84a.8.8 0 0 1 .78.78v3.64a.8.8 0 0 1-.78.78h-.85z"/></g><path  fill="currentColor" d="M33.06 5.55c.06-1.9-1.34-3.05-3.25-3.05H25.8v10h4.08c2.22 0 3.3-.97 3.56-2.58a2.54 2.54 0 0 0-1.41-2.74 2 2 0 0 0 1.03-1.63m-4.72.86V4.63h1.47c1.27 0 1.23 1.78 0 1.78m-1.47 3.87V8.23h1.47c1.5 0 1.53 2.05 0 2.05m9.66-7.78h-2.3l-3.49 10h2.71l.62-2h2.67l.65 2h2.72m-5.47-4.25.73-2.93h.07l.7 2.93m10.97-3.36v-2.4h-7.87v2.4h2.66v7.61h2.56V4.89m11.06 0v-2.4h-7.87v2.4h2.65v7.61h2.56V4.89m6.34-.02h4.4V2.5H59.6v10h6.96v-2.39h-4.4v-1.5h4.05V6.44h-4.06m11.22 6.07h3.15l-2.73-3.43C75 8.7 75.75 7.65 75.75 5.8c-.05-2.34-1.65-3.29-3.71-3.29h-4v10h2.56V9.32h.45m-.45-2.17v-2.3h1.48c1.6 0 1.6 2.3 0 2.3m7.76-4.65H77.3v10h2.53m8.98-6.95c.05-1.9-1.34-3.05-3.25-3.05h-4.01v10h4.08c2.22 0 3.3-.97 3.56-2.58a2.54 2.54 0 0 0-1.41-2.74 2 2 0 0 0 1.03-1.63m-4.72.86V4.63h1.47c1.27 0 1.23 1.78 0 1.78m-1.47 3.87V8.23h1.47c1.5 0 1.53 2.05 0 2.05m7.5-5.4h4.4V2.5H90.5v10h6.97v-2.39h-4.41v-1.5h4.05V6.44h-4.05m11.21 6.07h3.15l-2.72-3.43c1.21-.38 1.96-1.43 1.96-3.28-.05-2.34-1.65-3.29-3.71-3.29h-4v10h2.56V9.32h.45m-.45-2.17v-2.3h1.48c1.6 0 1.6 2.3 0 2.3m7.78-2.28h4.4V2.5h-6.95v10h6.96v-2.39h-4.4v-1.5h4.05V6.44h-4.06m5.9-3.93v10h3.73c2.01.01 3.89-.99 3.89-3.3V5.86c0-2.33-1.88-3.35-3.89-3.35m-1.2 7.63V4.86h1.29c.85 0 1.26.4 1.26 1.06v3.12c0 .65-.4 1.09-1.26 1.09m4.82.7a4.4 4.4 0 0 0 3.4 1.81c1.84 0 3.87-1.06 3.95-3 .12-2.45-1.66-3.07-3.44-3.4-.78-.17-1.3-.45-1.33-.93.04-1.16 1.84-1.2 2.88-.08l1.65-1.28a4.1 4.1 0 0 0-3.41-1.6c-1.84 0-3.62 1.04-3.62 3 0 1.91 1.47 2.93 3.08 3.18.82.11 1.74.44 1.7 1-.06 1.08-2.27 1.02-3.27-.2m9.54-3.13V2.5h-2.55v10h2.55V9.04l.08-.11 2.56 3.57h3.2l-3.94-5.17 3.96-4.83h-3.15m8.84 0h-2.3l-3.5 10h2.72l.62-2h2.67l.65 2h2.71m-5.46-4.25.73-2.93h.07l.7 2.93m4.77 4.25h2.53V9.58h1.48a3.46 3.46 0 0 0 3.64-3.55 3.45 3.45 0 0 0-3.66-3.53h-4m2.54 4.83V4.86h1.46c1.53-.02 1.53 2.48 0 2.47"/></svg></a>`,I='../../webb/img/',STAD=I+'stad-tat-natt.webp';
+const S=[['Kommuner','Reservkraft till äldreomsorg, vatten, avlopp och trygghetspunkter.',['Fem steg till batteriberedskap','Batterilager eller aggregat?','Trygghetspunkter'],'skola-avbrott.webp?v=2'],
+['Myndigheter','Håll ledning och samband igång, och ställ rätt krav när ni köper in.',['Upphandla för kris','Ledning, samband och fält','Personalen är en del av beredskapen'],'sjukhus-avbrott.webp?v=2'],
+['Privatpersoner','En checklista för el hemma och råd om hur du förvarar batterier.',['Checklista','Vad du behöver driva','Tre vanor som gör skillnad'],'bostader-dag.webp',1],
+['Kunskapsbank','Korta guider om batterier.',['Wh, mAh och W','Vilket batteri till vad?','Förvara batterier rätt','Ladda litium säkert'],'engangsbatterier-dag.webp',1],
+['Verktyg','Räkna ut vad du behöver.',['Elbehovskalkylator','Hur länge räcker batteriet?'],'powerstation-dag.webp',1]];
+const a=(t,c='',x='')=>`<a href="#" class="${c}" ${x}>${t}</a>`,NU='aria-current="page"';
+const bild=n=>`<img src="${I+S[n][3]}" alt="">`;
+const bg=`<div class="bg"><h1>Hur är din beredskap?</h1><p>Kunskap om batterier och energilager<br>för kommuner, myndigheter och hushåll.</p><img class="stad" src="${STAD}" alt=""></div><div class="ljusbg"><div>${bild(0)}<h3>Kommuner</h3></div><div>${bild(1)}<h3>Myndigheter</h3></div></div>`;
+const V=[
+{n:'Idag',t:'Sex länkar som väger lika mycket. Ingen markering av var du är.',d:`<header class="flik idag">${LOGO}${['Kommuner','Myndigheter','Privatpersoner','Kunskapsbank','Verktyg','Om'].map(t=>a(t)).join('')}</header>`,
+ m:`<header class="flik">${LOGO}<button class="menyknapp">Meny</button></header>`,
+ o:`<nav class="ark" style="background:var(--paper)">${['Kommuner','Myndigheter','Privatpersoner','Kunskapsbank','Verktyg','Om'].map(t=>`<a href="#" style="font-size:15px">${t}</a>`).join('')}</nav>`},
+{n:'Fliken, ordnad',t:'Samma flik. Kommuner och Myndigheter är starkast, Kunskapsbank blir knapp, orange streck visar var du är.',d:`<header class="flik ett">${LOGO}${a('Kommuner','stark',NU)}${a('Myndigheter','stark')}${a('Privatpersoner')}${a('Verktyg','lucka')}${a('Om')}${a('Kunskapsbank','kb pil')}</header>`,
+ m:`<header class="flik ett">${LOGO}<button class="menyknapp">Meny</button></header>`,
+ o:`<nav class="ark">${a('Kommuner','stark')}${a('Myndigheter','stark')}<div class="rad">${a('Privatpersoner')}${a('Verktyg')}${a('Om')}</div>${a('Öppna kunskapsbanken','kb pil')}</nav>`},
+{n:'Batteriet',t:'Hela menyn är ett batteri. Cellen du är på laddas orange. Blir mörkblå över ljusa delar av sidan.',d:`<header class="batt">${LOGO}${a('Verktyg')}${a('Om')}${a('Kunskapsbank')}<span style="width:13px"></span>${a('Kommuner','c',NU)}${a('Myndigheter','c')}${a('Privatpersoner','c sist')}</header>`,
+ m:`<header class="batt">${LOGO}<button class="c sist">Meny</button></header>`,
+ o:`<nav class="celler"><a href="#" class="stor" ${NU}>Kommuner${bild(0)}</a><a href="#" class="stor">Myndigheter${bild(1)}</a><a href="#" class="mellan">Privatpersoner</a>${a('Kunskapsbank')}${a('Verktyg')}${a('Om')}</nav>`},
+{n:'Skyltfönstret',t:'Ingen platta, rubriktypsnitt i menyn. Varje val fäller ner en duk med sin plats i 3D och vägarna in.',d:`<header class="tre oppen"><div class="bar">${LOGO}${S.map((s,i)=>`<button data-i="${i}" class="${i==3?'lucka':''}" aria-expanded="${i==0}">${s[0]}</button>`).join('')}${a('Om')}</div><div class="duk"><div class="inne"></div></div></header>`,
+ m:`<header class="tre"><div class="bar">${LOGO}<button>Meny</button></div></header>`,
+ o:`<nav class="full"><a href="#" class="kort">Kommuner${bild(0)}</a><a href="#" class="kort">Myndigheter${bild(1)}</a><a href="#" class="lj">Privatpersoner${bild(2)}</a><div class="sma">${a('Kunskapsbank')}${a('Verktyg')}${a('Om')}</div></nav>`}];
+const stang=h=>h.replace('>Meny<',' aria-expanded="true">Stäng<').replace('class="tre"','class="tre" style="--txt:var(--paper);background:none"');
+const tel=(v,o)=>`<div class="scen tel">${bg}${o?stang(v.m)+v.o:v.m}</div>`;
+m.innerHTML=V.map((v,i)=>`<section class="block b${i}"><div class="etikett"><h2>${i?i+'. ':''}${v.n}</h2><p>${v.t}</p></div><div class="scen">${bg}${v.d}</div><div class="telrad">${tel(v)}${tel(v,1)}</div></section>`).join('')+`<div class="telrad oppna">${V.map(v=>tel(v,1)).join('')}</div>`;
+// duken
+const fyll=(h,i)=>{const s=S[i];h.querySelector('.inne').innerHTML=`<div><h2 style="${s[0].length>11?'font-size:40px':''}">${s[0]}</h2><p>${s[1]}</p></div><ul>${s[2].map(t=>`<li><a href="#" class="pil">${t}</a></li>`).join('')}</ul><figure class="${s[4]?'l':''}"><img src="${I+s[3]}" alt=""></figure>`;h.querySelectorAll('button').forEach(b=>b.setAttribute('aria-expanded',b.dataset.i==i));h.classList.add('oppen')};
+document.querySelectorAll('.b3 .scen:not(.tel) .tre').forEach(h=>{fyll(h,0);const st=()=>{h.classList.remove('oppen');h.querySelectorAll('button').forEach(b=>b.setAttribute('aria-expanded',false))};
+h.querySelectorAll('button').forEach(b=>{b.onmouseenter=()=>fyll(h,b.dataset.i);b.onclick=()=>fyll(h,b.dataset.i);b.onfocus=()=>b.matches(':focus-visible')&&fyll(h,b.dataset.i)});h.onmouseleave=st;h.onkeydown=e=>e.key=='Escape'&&st()});
+document.addEventListener('click',e=>{const l=e.target.closest('a');if(!l)return;e.preventDefault();if(l.closest('.ett,.batt,.celler')&&!l.matches('.logo,.kb')){l.parentElement.querySelectorAll('[aria-current]').forEach(x=>x.removeAttribute('aria-current'));l.setAttribute('aria-current','page')}});
+// styrning
+let v=0,ljus=false;const p=location.hash.slice(1);if(p){v=+p[0]||0;ljus=p.includes('l')}
+const rita=()=>{document.body.classList.toggle('alla',!v);document.body.classList.toggle('paljus',ljus);document.querySelectorAll('.block').forEach((b,i)=>b.hidden=v&&i!=v);k.innerHTML=['0 Alla','1 Fliken','2 Batteriet','3 Skyltfönstret'].map((t,i)=>`<button aria-pressed="${v==i}" onclick="v=${i};rita()">${t}</button>`).join('')+`<button aria-pressed="${ljus}" onclick="ljus=!ljus;rita()">d På ljus bakgrund</button>`;history.replaceState(0,'','#'+v+(ljus?'l':''));
+const w=document.documentElement.clientWidth-48;document.body.style.setProperty('--z',Math.min(1,w/1440));document.body.style.setProperty('--zt',Math.min(1,w/(390*4+72)))};
+onresize=rita;onkeydown=e=>{if('0123'.includes(e.key)){v=+e.key;rita()}if(e.key=='d'){ljus=!ljus;rita()}};rita();
+</script></body></html>
