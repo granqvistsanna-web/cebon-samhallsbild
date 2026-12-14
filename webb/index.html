@@ -62,6 +62,10 @@ h3 { font: 600 16px/1.5 var(--body); }
   .stjarnor i:nth-child(2) { animation-duration: 7s; animation-delay: -2s; }
   .stjarnor i:nth-child(3) { animation-duration: 8.5s; animation-delay: -5s; }
   .stjarnor i:nth-child(4) { animation-duration: 11s; animation-delay: -4s; }
+  .sim { transition: opacity .3s, translate .3s cubic-bezier(.2, .75, .15, 1), visibility .3s; }
+  @keyframes avbrott { 12% { opacity: .9; } 30% { opacity: .25; } 45%, to { opacity: 1; } }
+  .sim a:is(:hover, :focus-visible) img + img { animation: avbrott .7s ease-out; }
+  .sim img + img { transition: opacity .4s; }
   .kort img { transition: scale .6s cubic-bezier(.2, .75, .15, 1); }
   .kort a:hover img { scale: 1.03; }
   .mer::after, .kort a::after { transition: translate .2s cubic-bezier(.2, .75, .15, 1); }
@@ -186,6 +190,23 @@ footer a:hover { text-decoration: underline; text-underline-offset: 3px; }
 footer .fin { max-width: 46em; margin-bottom: 0; font-size: 14px; line-height: 1.6; color: #C5D8DD; }
 
 /* Länkarna får inte plats på en rad: visa menyn */
+/* Simuleringen: litet kort i hörnet, från slutet av heron till sidfoten. Krysset gömmer det under besöket.
+   Vid pekning går strömmen i den lilla bilden, och bara skolan med batteri lyser. */
+.sim { position: fixed; z-index: 4; right: 24px; bottom: 24px; border-radius: 16px; background: var(--card); color: var(--paper); box-shadow: 0 0 0 1px #F5F0E533, 0 16px 40px #04141C40; }
+.sim:not(.fram) { visibility: hidden; opacity: 0; translate: 0 16px; }
+.sim a { display: flex; align-items: center; gap: 16px; padding: 8px 48px 8px 8px; border-radius: inherit; }
+.sim a > span:first-child { position: relative; flex: none; overflow: hidden; width: 72px; height: 72px; border-radius: 10px; }
+.sim img { width: 100%; height: 100%; }
+.sim img + img { position: absolute; inset: 0; opacity: 0; }
+.sim a:is(:hover, :focus-visible) img + img { opacity: 1; }
+.sim small { display: block; font-size: 14px; line-height: 20px; }
+.sim strong { display: flex; align-items: center; gap: 8px; margin-top: 5px; font: 900 16px/1 var(--display); letter-spacing: .02em; text-transform: uppercase; }
+.sim strong svg { flex: none; width: 11px; margin-bottom: .2em; fill: var(--orange); }
+.sim button { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 16px; background: none; color: inherit; cursor: pointer; }
+.sim button svg { opacity: .7; }
+.sim button:hover svg { opacity: 1; }
+.sim :focus-visible { outline-color: var(--orange); outline-offset: -3px; }
+
 @media (max-width: 1180px) {
   .topp > nav { display: none; }
   .meny { display: block; }
@@ -213,6 +234,11 @@ footer .fin { max-width: 46em; margin-bottom: 0; font-size: 14px; line-height: 1
   .kontakt { grid-template-columns: 1fr; }
 }
 @media (max-width: 600px) {
+  .sim { right: 12px; bottom: 12px; max-width: calc(100% - 24px); }
+  .sim a { gap: 12px; padding-right: 44px; }
+  .sim a > span:first-child { width: 56px; height: 56px; }
+  .sim small { font-size: 13px; line-height: 18px; }
+  .sim strong { font-size: 15px; }
   .hero { --kort: 310px; }
   .hero::before, .stjarnor { bottom: 300px; }
   .kort { grid-template-columns: 1fr; }
@@ -397,6 +423,14 @@ footer .fin { max-width: 46em; margin-bottom: 0; font-size: 14px; line-height: 1
   </section>
 </main>
 
+<aside class="sim" aria-label="Simulering">
+  <a href="https://granqvistsanna-web.github.io/cebon-samhallsbild/">
+    <span><img src="img/sim-natt.webp" width="288" height="288" alt="" loading="lazy"><img src="img/sim-avbrott.webp" width="288" height="288" alt="" loading="lazy"></span>
+    <span><small>Simulering i 3D</small><strong><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M0 0v14l12-7z"/></svg>Starta strömavbrott</strong></span>
+  </a>
+  <button type="button" aria-label="Stäng"><svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M1 1l12 12M13 1L1 13"/></svg></button>
+</aside>
+
 <footer>
   <div class="in">
     <a href="https://www.cebon.com/" aria-label="Cebon"><svg viewBox="0 0 1279 283" aria-hidden="true"><path d="M141.6,0C62.8,0,0,61.3,0,141.3c0,80.4,62.8,141.3,141.6,141.3c50.6,0,93-24.9,115.4-63l-32.6-24.4c-18.8,29.4-46.5,47.2-82.4,47.2c-55.5,0-97.1-42.7-97.1-101.1S86.5,40.2,142,40.2c35.9,0,63.6,17.8,82.4,47.2L257,63C234.2,24.9,192.1,0,141.6,0z"/><path d="M477.6,4.6h-177V278h181.9v-39.4H343.8V152h100.8v-38.1H343.8v-70h133.8L477.6,4.6L477.6,4.6z"/><path fill-rule="evenodd" d="M699.7,77.5c0,21.1-8.2,38.9-22.8,51.4c31.8,10.4,50.6,35.6,50.6,69.6c0,46-34.3,79.6-87.3,79.6H524.7V4.6h94.2C667.9,4.6,699.7,34.8,699.7,77.5z M656.4,79.6c0-22-14.3-36.5-41.6-36.5h-47.7v73.8v18.9v18.9v84.9h69.4c30.6,0,47.3-16.6,47.3-42.3s-16.7-42.7-47.3-42.7h-41.3v-18.9v-18.9h19.7C642.2,116.8,656.4,101.5,656.4,79.6z"/><path d="M1234.3,11.2v164.4L1065.7,10.1v271.3h44.7v-164L1279,282.6V11.2H1234.3z"/><path d="M890.2,0C811.8,0,749,61.3,749,141.3s62.4,141.3,141.2,141.3c77.9,0,141.6-60.9,141.6-141.3C1031.7,61.3,968.1,0,890.2,0z M890.6,40.2c55.1,0,96.7,43.1,96.7,100.7c0,58.8-41.6,101.5-96.7,101.5c-55.9,0-96.7-42.7-96.7-101.5C793.9,82.9,834.7,40.2,890.6,40.2z"/></svg></a>
@@ -462,6 +496,12 @@ topp.addEventListener('focusin', () => topp.classList.remove('dold'));
 topp.addEventListener('transitionend', e => { if (e.target === topp && topp.matches('.dold')) topp.classList.add('rullad'); });
 if (scrollY > 40) topp.classList.add('rullad');
 farg();
+// Kortet i hörnet: visas efter heron, göms vid sidfoten så att det inte täcker texten där
+const sim = document.querySelector('.sim'), fot = document.querySelector('footer');
+const visaSim = () => sim.classList.toggle('fram', scrollY > hero.offsetHeight - innerHeight / 2 && fot.getBoundingClientRect().top > innerHeight);
+if (sessionStorage.getItem('sim') === 'stangd') sim.remove();
+else { addEventListener('scroll', visaSim, { passive: true }); visaSim(); }
+sim.querySelector('button').addEventListener('click', () => { sessionStorage.setItem('sim', 'stangd'); sim.remove(); });
 </script>
 </body>
 </html>
