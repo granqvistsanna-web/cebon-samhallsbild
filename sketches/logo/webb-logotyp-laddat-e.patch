@@ -1,0 +1,36 @@
+diff --git a/webb/index.html b/webb/index.html
+index a5d07eb..d46984b 100644
+--- a/webb/index.html
++++ b/webb/index.html
+@@ -6,7 +6,7 @@
+ <title>Batteriberedskap – Håll igång när elen går</title>
+ <meta name="description" content="Här hittar hushåll, kommuner och myndigheter praktisk kunskap om hur batterier och energilager håller vardagen och samhällsviktig verksamhet igång under en kris.">
+ <meta name="theme-color" content="#0F3E51">
+-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230F3E51'/%3E%3Crect x='5' y='10' width='19' height='12' rx='3' fill='none' stroke='%23F5EAE5' stroke-width='2'/%3E%3Cpath fill='%23FD9215' d='M8 13h9v6H8z'/%3E%3Cpath fill='%23F5EAE5' d='M26 13h2v6h-2z'/%3E%3C/svg%3E">
++<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230f3e51' rx='6'/%3E%3Cpath fill='%23f5eae5' d='M8 5h16v4H8z'/%3E%3Cpath fill='%23fd9215' d='M8 13h14v4H8zm0 8h16v4H8z'/%3E%3C/svg%3E">
+ <link rel="preconnect" href="https://fonts.googleapis.com">
+ <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+ <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@800&family=Poppins:wght@400;500;600&display=swap">
+@@ -66,9 +66,10 @@ h2 { font-size: clamp(26px, 2.5vw, 36px); max-width: 17em; }
+ .topp::before, .topp::after { content: ""; position: absolute; top: 0; width: 12px; height: 12px; background: radial-gradient(circle at var(--x) 100%, #0000 11.5px, var(--paper) 12px); }
+ .topp::before { right: 100%; --x: 0; }
+ .topp::after { left: 100%; --x: 100%; }
+-.logo { display: flex; align-items: center; gap: 10px; margin-right: auto; font: 600 19px/1 var(--body); letter-spacing: -.02em; }
+-.logo i { position: relative; width: 26px; height: 15px; margin-right: 3px; padding: 1.5px; border: 2px solid; border-radius: 4px; background: linear-gradient(90deg, var(--orange) 68%, #0000 0) content-box; }
+-.logo i::after { content: ""; position: absolute; left: calc(100% + 3px); top: 2px; bottom: 2px; width: 2.5px; background: currentColor; border-radius: 0 2px 2px 0; }
++/* Logotypen: versalhöjd 14 px. Källa och mått i sketches/logo/archivo/ */
++.logo { display: flex; margin-right: auto; padding-block: 8px; }
++.logo svg { width: 223px; height: auto; }
++.logo .ladd { fill: var(--orange); }
+ .topp nav a:not(.btn) { padding: 12px; font-size: 15px; color: #3F6474; }
+ .topp nav a:not(.btn):hover { color: var(--ink); }
+ .topp > nav { display: flex; gap: 4px; }
+@@ -181,7 +182,7 @@ footer { padding-top: 96px; }
+ <a class="hoppa" href="#innehall">Hoppa till innehållet</a>
+ 
+ <header class="topp in">
+-  <a class="logo" href="./"><i aria-hidden="true"></i>Batteriberedskap</a>
++  <a class="logo" href="./"><svg viewBox="75 -699 10948 711" role="img" aria-label="Batteriberedskap"><path fill="currentColor" d="M498 0H75v-687h420q53 0 96 21t68.5 59 25.5 89q0 45-15.5 77t-41 52-57.5 30v4q37 8 67 28.5t47.5 55.5 17.5 85q0 59-28 100.5T601-22 498 0M254-287v149h195q32 0 51.5-19t19.5-58q0-21-8.5-37.5t-25-25.5-40.5-9zm0-267v140h179q22 0 37.5-9t24-25 8.5-38q0-32-19-50t-48-18M937 0H753l258-687h215L1484 0h-191l-41-119H978zm134-398-50 145h187l-49-145q-4-11-9.5-27.5t-11-35T1128-498t-10-33h-7q-4 19-11.5 43l-15 48q-7.5 24-13.5 42M1835 0h-179v-540h-223v-147h625v147h-223M2510 0h-179v-540h-223v-147h625v147h-223M3712 0h-179v-687h399q76 0 127 28.5t76.5 78T4161-470q0 66-30.5 117.5T4045-272L4183 0h-200l-114-242h-157zm0-551v176h185q37 0 59.5-24.5T3979-465q0-27-10-46t-28-29.5-44-10.5M4462 0h-179v-687h179M5035 0h-423v-687h420q53 0 96 21t68.5 59 25.5 89q0 45-15.5 77t-41 52-57.5 30v4q37 8 67 28.5t47.5 55.5 17.5 85q0 59-28 100.5T5138-22 5035 0m-244-287v149h195q32 0 51.5-19t19.5-58q0-21-8.5-37.5t-25-25.5-40.5-9zm0-267v140h179q22 0 37.5-9t24-25 8.5-38q0-32-19-50t-48-18M5933 0h-574v-687h567v140h-388v129h339v137h-339v141h395M6235 0h-179v-687h399q76 0 127 28.5t76.5 78T6684-470q0 66-30.5 117.5T6568-272L6706 0h-200l-114-242h-157zm0-551v176h185q37 0 59.5-24.5T6502-465q0-27-10-46t-28-29.5-44-10.5M7382 0h-574v-687h567v140h-388v129h339v137h-339v141h395M7792 0h-287v-687h287q112 0 189.5 37t118 112.5T8140-344q0 117-40.5 193.5T7981.5-37 7792 0m-108-547v407h106q42 0 73-12t52-35 31-57 10-78v-42q0-45-10-79t-31-57-52-35-73-12m755 559q-65 0-122-11.5T8322.5-37t-68.5-68.5-25-104.5v-9q0-5 1-8h173q0 3-.5 7.5t-.5 7.5q0 32 16.5 51.5t46.5 28 70 8.5q22 0 41-2t34-7 26.5-12.5 17-18 5.5-24.5q0-23-17.5-38t-47-25-66.5-19-77-19-77-25-66.5-38-47-57.5T8243-493q0-54 23-93.5t63.5-64.5 93.5-36.5 113-11.5q59 0 110.5 12t91.5 37.5 62.5 64T8824-493v12h-172v-7q0-23-12.5-40.5t-37.5-28-62-10.5-62.5 7-39 20-13.5 31q0 22 17.5 36t47.5 24 67 18.5 76.5 18 76.5 24 67 37 47.5 55.5 17.5 80q0 82-38.5 132t-106 73T8545 12m591-12h-179v-687h179v305l272-305h222l-256 281L9635 0h-212l-173-284-114 105M9794 0h-184l258-687h215l258 687h-191l-41-119h-274zm134-398-50 145h187l-49-145q-4-11-9.5-27.5t-11-35T9985-498t-10-33h-7q-4 19-11.5 43l-15 48q-7.5 24-13.5 42m674 398h-179v-687h378q70 0 119.5 28.5t76 79T11023-461q0 70-27.5 121t-78 79.5T10797-232h-195zm0-548v178h153q42 0 64-23.5t22-65.5q0-30-9.5-49t-28.5-29.5-48-10.5M2836-687h567v141h-567z"/><path class="ladd" d="M2836-418h518v138h-518zm0 278h574V1h-574z"/></svg></a>
+   <nav aria-label="Huvudmeny">
+     <a href="https://batteriberedskap.cebonsales.workers.dev/#privatpersoner">Privatpersoner</a>
+     <a href="https://batteriberedskap.cebonsales.workers.dev/#kommuner">Kommuner</a>

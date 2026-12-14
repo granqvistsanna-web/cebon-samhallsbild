@@ -31,7 +31,7 @@ img { display: block; }
 ul { list-style: none; padding: 0; }
 p { text-wrap: pretty; }
 h1, h2 { font: 900 clamp(26px, 2.25vw, 32px)/1.1 var(--display); text-transform: uppercase; text-wrap: balance; }
-h1 { font-size: clamp(36px, 4.2vw, 60px); max-width: 11em; line-height: 1.05; }
+h1 { font-size: clamp(min(36px, 8.6vw), 4.2vw, 60px); max-width: 13em; line-height: 1.05; }
 h3 { font: 600 16px/1.5 var(--body); }
 :focus-visible { outline: 2px solid var(--svart); outline-offset: 3px; }
 :is(.topp:not(.vit, :has([aria-expanded=true])), .hero, footer) :focus-visible { outline-color: var(--orange); }
@@ -57,6 +57,15 @@ h3 { font: 600 16px/1.5 var(--body); }
   .meny[open] nav > * { animation: upp .5s cubic-bezier(.2, .75, .15, 1) backwards; }
   .meny nav > :nth-child(2) { animation-delay: .05s; }
   .meny nav > :nth-child(n + 3) { animation-delay: .1s; }
+  @keyframes blink { 50% { opacity: .1; } }
+  .stjarnor i { animation: blink 5s ease-in-out infinite; }
+  .stjarnor i:nth-child(2) { animation-duration: 7s; animation-delay: -2s; }
+  .stjarnor i:nth-child(3) { animation-duration: 8.5s; animation-delay: -5s; }
+  .stjarnor i:nth-child(4) { animation-duration: 11s; animation-delay: -4s; }
+  .sim { transition: opacity .3s, translate .3s cubic-bezier(.2, .75, .15, 1), visibility .3s; }
+  @keyframes avbrott { 12% { opacity: .9; } 30% { opacity: .25; } 45%, to { opacity: 1; } }
+  .sim a:is(:hover, :focus-visible) img + img { animation: avbrott .7s ease-out; }
+  .sim img + img { transition: opacity .4s; }
   @keyframes ladda { 50% { opacity: 1; scale: 1.12; } }
   .hus i { animation: ladda 3.6s ease-in-out infinite; }
   .hus i + i { animation-delay: -1.2s; }
@@ -111,8 +120,13 @@ html:has(.meny[open]) { overflow: hidden; }
 
 /* Hero: natthimmel, korten går ner över kanten */
 .hero { --kort: clamp(370px, 33vw, 520px); position: relative; isolation: isolate; margin-top: calc(-1 * var(--topp)); padding-top: clamp(160px, 17vw, 310px); color: var(--paper); }
-.hero::before, .hero::after { content: ""; position: absolute; z-index: -2; inset: 0 0 230px; background: linear-gradient(#04141C, #0A2B39 45%, var(--ink)); }
-.hero::after { z-index: -1; background: url(img/stjarnor.svg) 50% 0; -webkit-mask: linear-gradient(#000 30%, #0000 85%); mask: linear-gradient(#000 30%, #0000 85%); }
+.hero::before, .stjarnor { content: ""; position: absolute; z-index: -2; inset: 0 0 230px; background: linear-gradient(#04141C, #0A2B39 45%, var(--ink)); }
+.stjarnor { z-index: -1; background: url(img/stjarnor-stilla.svg) 50% 0; -webkit-mask: linear-gradient(#000 30%, #0000 85%); mask: linear-gradient(#000 30%, #0000 85%); }
+/* Fyra lager med var sin grupp stjärnor som bleknar och tänds i egen takt */
+.stjarnor i { position: absolute; inset: 0; background: url(img/stjarnor-1.svg) 50% 0; }
+.stjarnor i:nth-child(2) { background-image: url(img/stjarnor-2.svg); }
+.stjarnor i:nth-child(3) { background-image: url(img/stjarnor-3.svg); }
+.stjarnor i:nth-child(4) { background-image: url(img/stjarnor-4.svg); }
 .hero p { max-width: 27em; margin-top: 24px; font-size: 18px; }
 .kort { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; width: min(1400px, 100% - 2 * var(--marginal)); margin: clamp(56px, 5.5vw, 88px) auto 0; }
 .kort a { position: relative; isolation: isolate; overflow: hidden; display: flex; justify-content: space-between; height: var(--kort); padding: 32px; border-radius: 16px; background: var(--card); }
@@ -138,7 +152,7 @@ html:has(.meny[open]) { overflow: hidden; }
 /* Två paneler: avbrottet med en tänd lykta, vardagen med batterilagret */
 .delad { display: grid; grid-template-columns: 1fr 1fr; }
 .delad > div { display: flex; flex-direction: column; gap: clamp(56px, 6vw, 104px); padding: 80px calc(var(--spalt) / 2) 80px max(var(--marginal), (100vw - 1400px) / 2); background: var(--ink); color: var(--paper); }
-.delad > div + div { padding-inline: calc(var(--spalt) / 2) max(var(--marginal), (100vw - 1400px) / 2); background: var(--sand); color: var(--svart); }
+.delad > div + div { padding-inline: calc(var(--spalt) / 2) max(var(--marginal), (100vw - 1400px) / 2); background: #FFD5A4; color: var(--svart); }
 .delad img { align-self: start; width: auto; height: clamp(120px, 11vw, 156px); }
 .delad p { max-width: 33em; margin-block: 16px 20px; }
 .delad > div > div { flex: 1; display: flex; flex-direction: column; align-items: start; }
@@ -183,6 +197,23 @@ footer a:hover { text-decoration: underline; text-underline-offset: 3px; }
 footer .fin { max-width: 46em; margin-bottom: 0; font-size: 14px; line-height: 1.6; color: #C5D8DD; }
 
 /* Länkarna får inte plats på en rad: visa menyn */
+/* Simuleringen: litet kort i hörnet, från slutet av heron till sidfoten. Krysset gömmer det under besöket.
+   Vid pekning går strömmen i den lilla bilden, och bara skolan med batteri lyser. */
+.sim { position: fixed; z-index: 4; right: 24px; bottom: 24px; border-radius: 16px; background: var(--card); color: var(--paper); box-shadow: 0 0 0 1px #F5F0E533, 0 16px 40px #04141C40; }
+.sim:not(.fram) { visibility: hidden; opacity: 0; translate: 0 16px; }
+.sim a { display: flex; align-items: center; gap: 16px; padding: 8px 48px 8px 8px; border-radius: inherit; }
+.sim a > span:first-child { position: relative; flex: none; overflow: hidden; width: 72px; height: 72px; border-radius: 10px; }
+.sim img { width: 100%; height: 100%; }
+.sim img + img { position: absolute; inset: 0; opacity: 0; }
+.sim a:is(:hover, :focus-visible) img + img { opacity: 1; }
+.sim small { display: block; font-size: 14px; line-height: 20px; }
+.sim strong { display: flex; align-items: center; gap: 8px; margin-top: 5px; font: 900 16px/1 var(--display); letter-spacing: .02em; text-transform: uppercase; }
+.sim strong svg { flex: none; width: 11px; margin-bottom: .2em; fill: var(--orange); }
+.sim button { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 16px; background: none; color: inherit; cursor: pointer; }
+.sim button svg { opacity: .7; }
+.sim button:hover svg { opacity: 1; }
+.sim :focus-visible { outline-color: var(--orange); outline-offset: -3px; }
+
 @media (max-width: 1180px) {
   .topp > nav { display: none; }
   .meny { display: block; }
@@ -195,7 +226,7 @@ footer .fin { max-width: 46em; margin-bottom: 0; font-size: 14px; line-height: 1
   .logo svg { width: 190px; }
   .topp.rullad .logo svg { width: 172px; }
   .hero { --kort: 340px; padding-top: 112px; }
-  .hero::before, .hero::after { bottom: 170px; }
+  .hero::before, .stjarnor { bottom: 170px; }
   .hero p { font-size: 17px; }
   .kort { margin-top: 48px; gap: 12px; }
   .kort a { padding: 24px; }
@@ -211,8 +242,13 @@ footer .fin { max-width: 46em; margin-bottom: 0; font-size: 14px; line-height: 1
   .kontakt { grid-template-columns: 1fr; }
 }
 @media (max-width: 600px) {
+  .sim { right: 12px; bottom: 12px; max-width: calc(100% - 24px); }
+  .sim a { gap: 12px; padding-right: 44px; }
+  .sim a > span:first-child { width: 56px; height: 56px; }
+  .sim small { font-size: 13px; line-height: 18px; }
+  .sim strong { font-size: 15px; }
   .hero { --kort: 310px; }
-  .hero::before, .hero::after { bottom: 300px; }
+  .hero::before, .stjarnor { bottom: 300px; }
   .kort { grid-template-columns: 1fr; }
   .guider ul { grid-template-columns: 1fr; }
   .guider li { min-height: 0; padding: 28px 24px; }
@@ -293,8 +329,9 @@ footer .fin { max-width: 46em; margin-bottom: 0; font-size: 14px; line-height: 1
 
 <main id="innehall">
   <section class="hero">
+    <div class="stjarnor" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div class="in">
-      <h1>Från kris till smart energiplanering</h1>
+      <h1>Smart energiplanering gör dig mer beredd</h1>
       <p>Batterier och energilager för kommuner, regioner och myndigheter.</p>
     </div>
     <div class="kort">
@@ -394,6 +431,14 @@ footer .fin { max-width: 46em; margin-bottom: 0; font-size: 14px; line-height: 1
   </section>
 </main>
 
+<aside class="sim" aria-label="Simulering">
+  <a href="https://granqvistsanna-web.github.io/cebon-samhallsbild/">
+    <span><img src="img/sim-natt.webp" width="288" height="288" alt="" loading="lazy"><img src="img/sim-avbrott.webp" width="288" height="288" alt="" loading="lazy"></span>
+    <span><small>Simulering i 3D</small><strong><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M0 0v14l12-7z"/></svg>Starta strömavbrott</strong></span>
+  </a>
+  <button type="button" aria-label="Stäng"><svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M1 1l12 12M13 1L1 13"/></svg></button>
+</aside>
+
 <footer>
   <div class="in">
     <a href="https://www.cebon.com/" aria-label="Cebon"><svg viewBox="0 0 1279 283" aria-hidden="true"><path d="M141.6,0C62.8,0,0,61.3,0,141.3c0,80.4,62.8,141.3,141.6,141.3c50.6,0,93-24.9,115.4-63l-32.6-24.4c-18.8,29.4-46.5,47.2-82.4,47.2c-55.5,0-97.1-42.7-97.1-101.1S86.5,40.2,142,40.2c35.9,0,63.6,17.8,82.4,47.2L257,63C234.2,24.9,192.1,0,141.6,0z"/><path d="M477.6,4.6h-177V278h181.9v-39.4H343.8V152h100.8v-38.1H343.8v-70h133.8L477.6,4.6L477.6,4.6z"/><path fill-rule="evenodd" d="M699.7,77.5c0,21.1-8.2,38.9-22.8,51.4c31.8,10.4,50.6,35.6,50.6,69.6c0,46-34.3,79.6-87.3,79.6H524.7V4.6h94.2C667.9,4.6,699.7,34.8,699.7,77.5z M656.4,79.6c0-22-14.3-36.5-41.6-36.5h-47.7v73.8v18.9v18.9v84.9h69.4c30.6,0,47.3-16.6,47.3-42.3s-16.7-42.7-47.3-42.7h-41.3v-18.9v-18.9h19.7C642.2,116.8,656.4,101.5,656.4,79.6z"/><path d="M1234.3,11.2v164.4L1065.7,10.1v271.3h44.7v-164L1279,282.6V11.2H1234.3z"/><path d="M890.2,0C811.8,0,749,61.3,749,141.3s62.4,141.3,141.2,141.3c77.9,0,141.6-60.9,141.6-141.3C1031.7,61.3,968.1,0,890.2,0z M890.6,40.2c55.1,0,96.7,43.1,96.7,100.7c0,58.8-41.6,101.5-96.7,101.5c-55.9,0-96.7-42.7-96.7-101.5C793.9,82.9,834.7,40.2,890.6,40.2z"/></svg></a>
@@ -460,6 +505,12 @@ topp.addEventListener('focusin', () => topp.classList.remove('dold'));
 topp.addEventListener('transitionend', e => { if (e.target === topp && topp.matches('.dold')) topp.classList.add('rullad'); });
 if (scrollY > 40) topp.classList.add('rullad');
 farg();
+// Kortet i hörnet: visas efter heron, göms vid sidfoten så att det inte täcker texten där
+const sim = document.querySelector('.sim'), fot = document.querySelector('footer');
+const visaSim = () => sim.classList.toggle('fram', scrollY > hero.offsetHeight - innerHeight / 2 && fot.getBoundingClientRect().top > innerHeight);
+if (sessionStorage.getItem('sim') === 'stangd') sim.remove();
+else { addEventListener('scroll', visaSim, { passive: true }); visaSim(); }
+sim.querySelector('button').addEventListener('click', () => { sessionStorage.setItem('sim', 'stangd'); sim.remove(); });
 
 // Korten: byggnaden snurrar sakta, som på en skivtallrik, när man pekar på kortet eller når det med tangentbordet. three.js och modellerna hämtas först när musen eller fokus är i heron.
 // På pekskärm, vid reducerad rörelse och om något inte går att hämta blir stillbilden kvar.
