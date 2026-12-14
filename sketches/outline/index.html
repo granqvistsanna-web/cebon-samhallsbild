@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Samhället – projektöversikt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700;800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4 landscape; margin: 0; }
+  :root { --ink: #0F3E51; --night: #0B2430; --paper: #F5EAE5; --card: #FBF6F2; --line: #E4D4CD; --accent: #FD9215; --muted: #3F6474;
+    --display: "Barlow Semi Condensed", "Arial Narrow", sans-serif; --body: Poppins, Helvetica, Arial, sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #ccc; color: var(--ink); font: 10.5pt/1.5 var(--body); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { width: 297mm; height: 210mm; margin: 0 auto 10mm; background: var(--paper); position: relative; overflow: hidden; padding: 16mm 18mm; page-break-after: always; }
+  @media print { html, body { background: none; } .page { margin: 0; } }
+  .page:not(.dark) .kicker, .page:not(.dark) .num { color: #A35200; }
+  .page.dark { background: var(--night); color: var(--paper); }
+  h1, h2, h3 { font-family: var(--display); text-transform: uppercase; margin: 0; line-height: .95; letter-spacing: .01em; }
+  h1 { font-size: 52pt; font-weight: 800; }
+  h2 { font-size: 28pt; font-weight: 800; margin-bottom: 6mm; }
+  h3 { font-size: 13pt; font-weight: 700; letter-spacing: .04em; margin-bottom: 1.5mm; }
+  p { margin: 0 0 3mm; }
+  .kicker { font: 600 8pt/1 var(--body); letter-spacing: .16em; text-transform: uppercase; color: var(--accent); margin-bottom: 4mm; }
+  .kn { margin-right: 3mm; opacity: .6; }
+  .num { font: 800 11pt/1 var(--display); color: var(--accent); margin-right: 2mm; }
+  .foot { position: absolute; left: 18mm; right: 18mm; bottom: 9mm; display: flex; justify-content: space-between; font-size: 7.5pt; letter-spacing: .08em; text-transform: uppercase; opacity: .78; }
+  img { display: block; width: 100%; }
+  figure { margin: 0; border-radius: 3mm; overflow: hidden; border: 1px solid var(--line); background: var(--card); }
+  .dark figure { border-color: #17394a; }
+
+  /* omslag */
+  .cover { padding: 0; }
+  .cover img { position: absolute; inset: 0; height: 100%; object-fit: cover; }
+  .cover .title { position: absolute; left: 18mm; top: 16mm; max-width: 120mm; }
+  .cover .title p { font-size: 12pt; opacity: .85; margin-top: 4mm; }
+  .cover .foot { color: var(--paper); }
+
+  /* idén */
+  .two { display: grid; grid-template-columns: 92mm 1fr; gap: 12mm; height: 100%; }
+  .lead { font-size: 13pt; line-height: 1.45; }
+  .steps { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm 6mm; align-content: start; }
+  .steps figure { aspect-ratio: 16 / 10; }
+  .steps figure img { height: 100%; object-fit: cover; }
+  .cap { margin-top: 2mm; font-size: 8.5pt; line-height: 1.4; }
+  .cap b { font-weight: 600; }
+
+  /* platserna */
+  .places { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6mm 7mm; }
+  .places figure { aspect-ratio: 16 / 9; }
+  .places figure img { height: 100%; object-fit: cover; object-position: 66% 56%; }
+  .places .cap { font-size: 8.5pt; }
+
+  /* omfattning */
+  .cols { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 10mm; }
+  ul { margin: 0; padding: 0; list-style: none; }
+  li { padding: 1.6mm 0; border-top: 1px solid var(--line); position: relative; font-size: 9.5pt; line-height: 1.4; }
+  li b { font-weight: 600; }
+  .phase { border-top: 1px solid var(--line); padding: 2.4mm 0; }
+  .phase h3 { font-size: 11.5pt; }
+  .phase p { font-size: 9pt; margin: 0; line-height: 1.4; }
+
+  .blackout { display: grid; grid-template-columns: 1.55fr 1fr; gap: 10mm; align-items: start; }
+  .blackout figure { aspect-ratio: 16 / 10; }
+  .timeline { margin-top: 2mm; }
+  .timeline div { display: grid; grid-template-columns: 17mm 1fr; gap: 3mm; padding: 1.8mm 0; border-top: 1px solid #17394a; font-size: 9pt; line-height: 1.4; }
+  .timeline b { font: 700 11pt/1.2 var(--display); color: var(--accent); text-transform: uppercase; }
+
+  /* stilen */
+  .style { display: grid; grid-template-columns: 1.45fr 1fr; gap: 10mm; height: 100%; }
+  .renders { display: grid; grid-template-rows: 1fr 1fr; gap: 4mm; height: 166mm; }
+  .renders figure { position: relative; }
+  .renders img { height: 100%; object-fit: cover; object-position: 40% 55%; }
+  .renders span { position: absolute; left: 3mm; top: 3mm; font: 600 7pt/1 var(--body); letter-spacing: .14em; text-transform: uppercase; background: rgba(251,246,242,.9); color: var(--ink); padding: 1.5mm 2.5mm; border-radius: 9mm; }
+  .swatches { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2.5mm; margin: 2mm 0 6mm; }
+  .sw i { display: block; height: 13mm; border-radius: 2mm; border: 1px solid rgba(15,62,81,.15); margin-bottom: 1.5mm; }
+  .sw { font-size: 7.5pt; line-height: 1.3; }
+  .sw b { display: block; font-weight: 600; }
+  .type { border-top: 1px solid var(--line); padding: 2.5mm 0; display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 4mm; }
+  .type .d { font: 800 22pt/1 var(--display); text-transform: uppercase; }
+  .type .b { font: 400 12pt/1.2 var(--body); }
+  .type small { font-size: 7.5pt; opacity: .78; }
+  .traits { margin-top: 4mm; }
+  .traits div { border-top: 1px solid var(--line); padding: 2.2mm 0; font-size: 9pt; line-height: 1.4; }
+  .traits b { font: 700 11pt/1.3 var(--display); text-transform: uppercase; letter-spacing: .04em; display: block; }
+
+  /* var den finns */
+  .where { display: grid; grid-template-columns: 82mm 1fr; gap: 12mm; }
+  .opt { border-top: 1px solid var(--line); padding: 2.6mm 0; font-size: 9pt; line-height: 1.4; }
+  .opt b { font: 700 11pt/1.3 var(--display); text-transform: uppercase; letter-spacing: .04em; display: block; }
+  .opt em { font-style: normal; font-size: 7.5pt; letter-spacing: .12em; text-transform: uppercase; color: #A35200; font-weight: 600; margin-left: 2mm; }
+  .flow { display: grid; grid-template-columns: 1fr 9mm 46mm 9mm 1fr; align-items: center; }
+  .col { display: grid; gap: 2.4mm; }
+  .col h3 { font-size: 9pt; letter-spacing: .12em; margin-bottom: 1mm; opacity: .78; }
+  .box { background: var(--card); border: 1px solid var(--line); border-radius: 2.5mm; padding: 2.2mm 3mm; font-size: 8.5pt; line-height: 1.35; }
+  .box b { font-weight: 600; display: block; font-size: 9pt; }
+  .box code { font: 500 7.5pt/1.3 ui-monospace, Menlo, monospace; opacity: .7; }
+  .hub { background: var(--night); color: var(--paper); border-radius: 3mm; padding: 4mm; text-align: center; }
+  .hub img { border-radius: 2mm; margin-bottom: 3mm; }
+  .hub b { font: 800 16pt/1 var(--display); text-transform: uppercase; display: block; }
+  .hub span { font-size: 8pt; opacity: .8; }
+  .arrow { height: 100%; display: flex; align-items: center; }
+  .arrow svg { width: 100%; height: 10mm; }
+</style>
+</head>
+<body>
+
+<!-- 1. Omslag -->
+<section class="page cover dark">
+  <img src="../map/map-night.svg" alt="Skiss: samhället under ett strömavbrott, där bara platserna med batterier lyser.">
+  <div class="title">
+    <div class="kicker">Batteriberedskap</div>
+    <h1>Samhället</h1>
+    <p>En interaktiv samhällsbild som visar vad som håller igång när elen går.</p>
+  </div>
+  <div class="foot"><span>Projektöversikt</span><span>December 2026</span></div>
+</section>
+
+<!-- 2. Idén och upplevelsen -->
+<section class="page">
+  <div class="two">
+    <div>
+      <div class="kicker"><span class="kn">01</span>Idén</div>
+      <h2>Ett samhälle att utforska</h2>
+      <p class="lead">Ett litet svenskt samhälle i 3D, med bostäder, en skola, ett sjukhus, företag och en militärbas.</p>
+      <p>Besökaren drar runt i samhället och klickar på en plats för att läsa mer. Med ett klick slås strömmen av. Då syns vad batterierna håller igång och vad som stannar utan dem.</p>
+      <p>Allt bärs av bilden. Texten är kort, och varje plats leder vidare till rätt del av huvudsajten.</p>
+    </div>
+    <div class="steps">
+      <div><figure><img src="../map/map-night.svg" alt=""></figure><div class="cap"><span class="num">1</span><b>Intro.</b> Kameran sjunker ner mot samhället en vinterkväll, och ljusen tänds.</div></div>
+      <div><figure><img src="../map/map-day-ui.svg" alt=""></figure><div class="cap"><span class="num">2</span><b>Utforska.</b> Dra, vrid och zooma. Platserna är markerade och går att klicka på.</div></div>
+      <div><figure><img src="../map/map-day-skola-ui.svg" alt=""></figure><div class="cap"><span class="num">3</span><b>Platsen.</b> Kameran flyger in och ett kort visar text, bild och vad som hålls igång.</div></div>
+      <div><figure><img src="../map/map-night-ui.svg" alt=""></figure><div class="cap"><span class="num">4</span><b>Strömavbrott.</b> Nätet går ner. En tidslinje visar de första timmarna och dygnen.</div></div>
+    </div>
+  </div>
+  <div class="foot"><span>Samhället</span><span>2</span></div>
+</section>
+
+<!-- 3. Stilen -->
+<section class="page">
+  <div class="style">
+    <div class="renders">
+      <figure><img src="render-dag.jpg" alt="3D-samhället på dagen."><span>Dag</span></figure>
+      <figure><img src="render-natt.jpg" alt="3D-samhället på natten."><span>Natt</span></figure>
+    </div>
+    <div>
+      <div class="kicker"><span class="kn">02</span>Stilen</div>
+      <h2>Low poly i lera och ljus</h2>
+      <p>Samhället byggs i low poly: enkla former med synliga ytor, som en modell i lera. Bilderna här är tagna ur prototypen. Skisserna i resten av översikten är förenklade.</p>
+      <div class="traits">
+        <div><b>Låg detaljnivå</b>Hus, träd och kullar byggs av få, raka ytor. Det håller bilden lugn och sidan snabb, även i mobilen.</div>
+        <div><b>Ett gemensamt material</b>Allt har samma matta yta, så att byggnader från olika källor ser ut att höra ihop.</div>
+        <div><b>Orange betyder el</b>Färgen används bara där batterierna håller något igång. På natten är den det enda som lyser.</div>
+      </div>
+      <h3 style="margin-top:5mm">Färger</h3>
+      <div class="swatches">
+        <div class="sw"><i style="background:#0F3E51"></i><b>Bläck</b>#0F3E51</div>
+        <div class="sw"><i style="background:#0B2430"></i><b>Natt</b>#0B2430</div>
+        <div class="sw"><i style="background:#F5EAE5"></i><b>Papper</b>#F5EAE5</div>
+        <div class="sw"><i style="background:#9ED2D3"></i><b>Vatten</b>#9ED2D3</div>
+        <div class="sw"><i style="background:#FD9215"></i><b>Orange</b>#FD9215</div>
+      </div>
+      <div class="type"><span class="d">Rubrik Aa</span><small>Barlow Semi Condensed</small></div>
+      <div class="type"><span class="b">Brödtext Aa</span><small>Poppins</small></div>
+    </div>
+  </div>
+  <div class="foot"><span>Samhället</span><span>3</span></div>
+</section>
+
+<!-- 3. Platserna -->
+<section class="page">
+  <div class="kicker"><span class="kn">03</span>Platserna</div>
+  <h2>Fem platser och ett torg</h2>
+  <div class="places">
+    <div><figure><img src="../map/map-day-bostader.svg" alt=""></figure><div class="cap"><h3>Bostäder</h3>Ljus, en telefon som fungerar och ett sätt att ta emot viktig information.</div></div>
+    <div><figure><img src="../map/map-day-skola.svg" alt=""></figure><div class="cap"><h3>Skola</h3>Blir trygghetspunkt där grannarna samlas när det blir allvar.</div></div>
+    <div><figure><img src="../map/map-day-sjukhus.svg" alt=""></figure><div class="cap"><h3>Sjukhus</h3>Batteriet bär vården i mellanrummet innan aggregatet är igång.</div></div>
+    <div><figure><img src="../map/map-day-foretag.svg" alt=""></figure><div class="cap"><h3>Företag</h3>Kyl, kassa och nätverk fortsätter, så butiken kan hålla öppet.</div></div>
+    <div><figure><img src="../map/map-day-militarbas.svg" alt=""></figure><div class="cap"><h3>Militärbas</h3>Kraft utan motorljud och avgaser, och därmed en lägre signatur.</div></div>
+    <div><figure><img src="../map/map-day.svg" alt="" style="object-position: 52% 48%; transform: scale(1.9);"></figure><div class="cap"><h3>Torget</h3>Ett stort energilager i mitten som driver gemensamma funktioner.</div></div>
+  </div>
+  <div class="foot"><span>Samhället</span><span>4</span></div>
+</section>
+
+<!-- 4. Strömavbrottet -->
+<section class="page dark">
+  <div class="kicker"><span class="kn">04</span>Strömavbrottet</div>
+  <h2>Med och utan batterier</h2>
+  <div class="blackout">
+    <figure><img src="../map/map-night-sjukhus-ui.svg" alt=""></figure>
+    <div>
+      <p>Strömavbrottet är kärnan i upplevelsen. Samhället blir mörkt och bara det som har batteri lyser. En växel jämför samma plats med och utan batterier.</p>
+      <div class="timeline">
+        <div><b>Nu</b><span>Elnätet går ner. Gatljus och trafikljus slocknar.</span></div>
+        <div><b>15 min</b><span>Butiken och sjukhuset klarar sig, eller inte.</span></div>
+        <div><b>3 tim</b><span>Mobilmasten tystnar. Radion blir viktig.</span></div>
+        <div><b>1 dygn</b><span>Skolan är trygghetspunkt, eller står mörk.</span></div>
+        <div><b>3–7 dygn</b><span>Solen laddar batterierna. Det viktigaste är igång.</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Samhället</span><span>5</span></div>
+</section>
+
+<!-- Var den finns -->
+<section class="page">
+  <div class="kicker"><span class="kn">05</span>Var den finns</div>
+  <h2>Så hittar man till samhället</h2>
+  <div class="where">
+    <div>
+      <p>Samhället blir en del av Batteriberedskap. I prototypen ligger det som "Vad vi gör" i sajtens meny, med samma logga och meny som resten av sajten.</p>
+      <h3 style="margin-top:4mm">Två sätt att lägga ut det</h3>
+      <div class="opt"><b>På huvudsajten<em>Förslag</em></b>En egen sida under Batteriberedskap, nådd från menyn. Besökaren stannar på samma sajt hela vägen.</div>
+      <div class="opt"><b>På en egen adress</b>En fristående sida som länkas från huvudsajten och kampanjer. Passar om den ska leva längre än kampanjen.</div>
+      <h3 style="margin-top:4mm">Alla ska kunna använda den</h3>
+      <div class="opt">Utan 3D-stöd, eller med minskad rörelse, visas samma innehåll som en enkel textsida.</div>
+    </div>
+    <div class="flow">
+      <div class="col">
+        <h3>Vägar in</h3>
+        <div class="box"><b>Menyn</b>"Vad vi gör" på Batteriberedskap</div>
+        <div class="box"><b>Startsidan</b>En knapp i toppen: utforska samhället</div>
+        <div class="box"><b>Sidor per målgrupp</b>Kommuner och myndigheter länkar till sin plats</div>
+        <div class="box"><b>Annonser och sociala medier</b>Länk direkt till en plats eller till strömavbrottet</div>
+        <div class="box"><b>Tryck och mässor</b>QR-kod till samhället</div>
+      </div>
+      <div class="arrow"><svg viewBox="0 0 30 20"><line x1="2" y1="10" x2="25" y2="10" stroke="#0F3E51" stroke-width="1.6"/><path d="M20,5 L27,10 L20,15" fill="none" stroke="#0F3E51" stroke-width="1.6"/></svg></div>
+      <div class="hub"><img src="../map/map-night.svg" alt=""><b>Samhället</b><span>Överblick, platser och strömavbrott</span></div>
+      <div class="arrow"><svg viewBox="0 0 30 20"><line x1="2" y1="10" x2="25" y2="10" stroke="#0F3E51" stroke-width="1.6"/><path d="M20,5 L27,10 L20,15" fill="none" stroke="#0F3E51" stroke-width="1.6"/></svg></div>
+      <div class="col">
+        <h3>Egna länkar</h3>
+        <div class="box"><b>Varje plats</b><code>…/#/omrade/skola</code></div>
+        <div class="box"><b>Varje produkt</b><code>…/#/produkt/hem</code></div>
+        <div class="box"><b>Vidare till sajten</b>Varje plats leder till rätt sida, till exempel för kommuner</div>
+        <div class="box"><b>Dela</b>Länken öppnar samma vy för den som får den</div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Samhället</span><span>6</span></div>
+</section>
+
+<!-- 5. Omfattning och arbetsgång -->
+<section class="page">
+  <div class="kicker"><span class="kn">06</span>Omfattning</div>
+  <h2>Det här ingår</h2>
+  <div class="cols">
+    <div>
+      <h3>Delar</h3>
+      <ul>
+        <li><b>3D-samhälle</b> med ett gemensamt formspråk i Cebons färger.</li>
+        <li><b>Fem platser och torget</b> med egna kort och egna länkar.</li>
+        <li><b>Strömavbrottsläge</b> med tidslinje och jämförelse med och utan batterier.</li>
+        <li><b>Intro</b> vid första besöket. Går att hoppa över.</li>
+        <li><b>Produkter</b>: klick på ett batteri visar rätt produkt.</li>
+        <li><b>Ljud</b> som besökaren själv slår på.</li>
+        <li><b>Mobil och tillgänglighet</b>: touch, tangentbord, minskad rörelse och en textversion.</li>
+        <li><b>Texter i en fil</b>, enkla att ändra utan att röra koden.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Arbetsgång</h3>
+      <div class="phase"><h3><span class="num">1</span>Koncept och skiss</h3><p>Stadsplan, platser, flöde och gränssnitt. Godkänns innan bygget.</p></div>
+      <div class="phase"><h3><span class="num">2</span>Modeller och stil</h3><p>Byggnader, material, ljus för dag och natt.</p></div>
+      <div class="phase"><h3><span class="num">3</span>Interaktion och innehåll</h3><p>Kamera, kort, strömavbrott, intro och texter.</p></div>
+      <div class="phase"><h3><span class="num">4</span>Test och lansering</h3><p>Mobil, prestanda och tillgänglighet. Publicering.</p></div>
+    </div>
+    <div>
+      <h3>Från Cebon</h3>
+      <ul>
+        <li>Texter till platserna, eller godkännande av våra utkast.</li>
+        <li>Produkterna som ska visas, med namn och fakta.</li>
+        <li>Länkar till rätt sidor på huvudsajten.</li>
+        <li>Var sidan ska ligga: egen adress eller inbäddad.</li>
+        <li>En kontaktperson för avstämningar.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>Samhället</span><span>7</span></div>
+</section>
+
+</body>
+</html>
