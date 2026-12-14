@@ -144,12 +144,11 @@ html:has(.meny[open]) { overflow: hidden; }
 
 /* Två paneler: avbrottet med en tänd lykta, vardagen med batterilagret */
 .delad { display: grid; grid-template-columns: 1fr 1fr; }
-.delad > div { display: flex; flex-direction: column; gap: clamp(56px, 6vw, 104px); padding: 80px calc(var(--spalt) / 2) 80px max(var(--marginal), (100vw - 1400px) / 2); background: var(--ink); color: var(--paper); }
-.delad > div + div { padding-inline: calc(var(--spalt) / 2) max(var(--marginal), (100vw - 1400px) / 2); background: #FFD5A4; color: var(--svart); }
-.delad img { align-self: start; width: auto; height: clamp(120px, 11vw, 156px); }
-.delad p { max-width: 33em; margin-block: 16px 20px; }
-.delad > div > div { flex: 1; display: flex; flex-direction: column; align-items: start; }
-.delad .mer { margin: auto 0 -14px; } /* länkarna på samma linje */
+.delad > div { display: flex; flex-direction: column; align-items: start; justify-content: center; min-height: clamp(420px, 35.5vw, 600px); padding: 64px calc(var(--spalt) / 2) 64px max(var(--marginal), (100vw - 1400px) / 2); background: var(--ink); color: var(--paper); }
+.delad > img + div { padding-inline: calc(var(--spalt) / 2) max(var(--marginal), (100vw - 1400px) / 2); background: #FFD5A4; color: var(--svart); }
+.delad > img { width: 100%; height: 0; min-height: 100%; object-fit: cover; }
+.delad p { max-width: 33em; margin-block: 16px 12px; }
+.delad .mer { margin-bottom: -14px; }
 .mer { display: inline-flex; gap: 10px; align-items: center; min-height: 44px; font: 900 15px/1 var(--display); letter-spacing: .03em; text-transform: uppercase; }
 
 /* Verksamheter */
@@ -226,8 +225,10 @@ footer .fin { max-width: 46em; margin-bottom: 0; font-size: 14px; line-height: 1
   .lag { grid-template-columns: 1fr; }
   .lag p:first-of-type, .guider header p, .kontakt p { font-size: 18px; }
   .delad { grid-template-columns: 1fr; }
-  .delad > div:nth-child(n) { gap: 40px; min-height: 0; padding: 56px var(--marginal); }
-  .delad img { height: 128px; }
+  .delad > div:nth-child(n) { min-height: 0; padding: 48px var(--marginal) 56px; }
+  .delad > img { height: auto; min-height: 0; aspect-ratio: 3 / 2; }
+  .delad > div:first-child { order: 1; }
+  .delad > div:first-child + img ~ * { order: 2; }
   .vilka .in { grid-template-columns: 1fr; }
   .guider header { grid-template-columns: 1fr; }
   .guider ul { margin-top: 36px; gap: 12px; }
@@ -348,16 +349,16 @@ footer .fin { max-width: 46em; margin-bottom: 0; font-size: 14px; line-height: 1
 
   <section class="delad">
     <div>
-      <img src="img/lykta-avbrott.webp" width="438" height="560" alt="" loading="lazy">
-      <div><h2>När inget fungerar</h2>
+      <h2>När inget fungerar</h2>
       <p>I en kris måste det viktigaste fortsätta gå: medicinteknik, servrar, kylar och kommunikation. Med rätt batterilager klarar verksamheten avbrottet.</p>
-      <a class="mer" href="https://batteriberedskap.cebonsales.workers.dev/#kommuner" aria-label="Läs mer: När inget fungerar">Läs mer</a></div>
+      <a class="mer" href="https://batteriberedskap.cebonsales.workers.dev/#kommuner" aria-label="Läs mer: När inget fungerar">Läs mer</a>
     </div>
+    <img src="img/foto-avbrott.webp" width="640" height="427" alt="" loading="lazy">
+    <img src="img/foto-vardag.webp" width="750" height="500" alt="" loading="lazy">
     <div>
-      <img src="img/batteri-dag.webp" width="560" height="499" alt="" loading="lazy">
-      <div><h2>Ta kontroll över vardagen</h2>
+      <h2>Ta kontroll över vardagen</h2>
       <p>Ett batterilager gör nytta även när elnätet fungerar. Det lagrar egen solel, kapar dyra effekttoppar och jämnar ut elanvändningen över dygnet. För offentlig sektor är det ett sätt att ta ansvar för sin egen förmåga att leverera samhällsservice.</p>
-      <a class="mer" href="https://batteriberedskap.cebonsales.workers.dev/#kunskap" aria-label="Läs mer: Ta kontroll över vardagen">Läs mer</a></div>
+      <a class="mer" href="https://batteriberedskap.cebonsales.workers.dev/#kunskap" aria-label="Läs mer: Ta kontroll över vardagen">Läs mer</a>
     </div>
   </section>
 
