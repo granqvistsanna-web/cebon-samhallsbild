@@ -46,5 +46,13 @@ lampa.putalpha(lampa.getchannel('A').point(lambda a: a if a > 235 else 0))
 lampa = lampa.rotate(26, Image.BICUBIC, expand=True)
 lampa = lampa.crop(lampa.getbbox())
 lampa.thumbnail((760, 760))
+# Linsen glöder: ljus i mitten, orange ut mot kanten
+bild, linsen = lampa.load(), (648, 176, 83, 139) # mitt och radier
+for x in range(560, 735):
+    for y in range(34, 318):
+        r, g, b, a = bild[x, y]
+        if r > 225 and 100 < g < 190 and b < 90:
+            t = max(0, 1 - math.hypot((x - linsen[0]) / linsen[2], (y - linsen[1]) / linsen[3])) ** .55
+            bild[x, y] = tuple(round(f + (l - f) * t) for f, l in zip((253, 146, 21), (255, 244, 220))) + (a,)
 lampa.save(ROOT / 'webb/img/ficklampa-natt.webp', quality=85, method=6)
 print(lampa.size)

@@ -189,10 +189,10 @@ html:has(.meny[open]) { overflow: hidden; }
 .natt :focus-visible { outline-color: var(--orange); }
 
 /* Privatpersoner: något extra vid sidan av. Ficklampan lyser upp texten. */
-.hemma { --kant: max(var(--marginal), (100vw - 1400px) / 2); position: relative; height: 400px; }
+.hemma { --kant: max(var(--marginal), (100vw - 1400px) / 2); position: relative; height: 400px; background: radial-gradient(circle at calc(var(--kant) + 300px) 200px, #FD921566, #FD921526 130px, #FD921500 300px); } /* värmen runt linsen */
 /* Ljuset börjar i linsens kant, 85 % in på bilden, och sprider sig lika mycket uppåt och neråt. Den svaga kanten runt om är ströljus. */
-.hemma::before, .hemma::after { content: ""; position: absolute; z-index: -1; inset: 0 0 0 calc(var(--kant) + 290px); background: linear-gradient(90deg, #FFF3DC, var(--paper) 25%, #FFD5A4 130%); clip-path: polygon(0 121px, 100% 0, 100% 100%, 0 279px); }
-.hemma::after { z-index: -2; inset-block: -100px; opacity: .14; clip-path: polygon(0 221px, 100% 24px, 100% calc(100% - 24px), 0 379px); }
+.hemma::before, .hemma::after { content: ""; position: absolute; z-index: -1; inset: 0 0 0 calc(var(--kant) + 290px); background: linear-gradient(#FFD5A4B3, #FFD5A400 38% 62%, #FFD5A4B3), linear-gradient(90deg, #FFCF8A, #FFF1D9 22%, #FFF8EC 45%, #FBEBD3); clip-path: polygon(0 121px, 100% 0, 100% 100%, 0 279px); }
+.hemma::after { z-index: -2; inset-block: -100px; background: linear-gradient(90deg, #FFB65C66, #FFE3B524 45%, #FFE3B50F); clip-path: polygon(0 221px, 100% 24px, 100% calc(100% - 24px), 0 379px); }
 .hemma img { position: absolute; top: 120px; left: var(--kant); width: 345px; height: auto; }
 .hemma div { position: absolute; top: 50%; left: calc(50% + var(--spalt) / 2); translate: 0 -50%; color: var(--svart); }
 .hemma h2 { max-width: 11em; }
@@ -274,9 +274,9 @@ html:has(.meny[open]) { overflow: hidden; }
   .fot ul { gap: 0 48px; }
   .scen { margin-top: 88px; }
   /* Ljuset faller neråt i stället, över hela bredden */
-  .hemma { height: auto; padding: 248px var(--marginal) 56px; }
-  .hemma::before, .hemma::after { inset: 0; background: linear-gradient(#FFF3DC, var(--paper) 45%, #FFD5A4 150%); clip-path: polygon(calc(50% - 34px) 152px, calc(50% + 34px) 152px, 100% 232px, 100% 100%, 0 100%, 0 232px); }
-  .hemma::after { inset: 0; clip-path: polygon(calc(50% - 34px) 152px, calc(50% + 34px) 152px, 100% 196px, 100% 100%, 0 100%, 0 196px); }
+  .hemma { height: auto; padding: 248px var(--marginal) 56px; background: radial-gradient(circle at 50% 152px, #FD921559, #FD921500 150px); }
+  .hemma::before, .hemma::after { inset: 0; background: linear-gradient(90deg, #FFD5A499, #FFD5A400 38% 62%, #FFD5A499), linear-gradient(#FFCF8A 150px, #FFF1D9 220px, #FFF8EC 320px, #FBEBD3); clip-path: polygon(calc(50% - 34px) 152px, calc(50% + 34px) 152px, 100% 232px, 100% 100%, 0 100%, 0 232px); }
+  .hemma::after { inset: 0; background: linear-gradient(#FFB65C66 150px, #FFE3B520 240px); clip-path: polygon(calc(50% - 34px) 152px, calc(50% + 34px) 152px, 100% 196px, 100% 100%, 0 100%, 0 196px); }
   .hemma img { top: 64px; left: calc(50% - 75px); width: 150px; rotate: 90deg; }
   .hemma div { position: static; translate: none; }
 }
