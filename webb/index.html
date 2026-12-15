@@ -221,7 +221,7 @@ html:has(.meny[open]) { overflow: hidden; }
 .fot p { max-width: 30em; margin-top: 28px; }
 .fot ul { display: grid; grid-template: repeat(3, auto) / repeat(2, max-content); grid-auto-flow: column; gap: 0 72px; place-content: start; justify-items: start; margin-top: -12px; }
 .fot li a { position: relative; display: flex; align-items: center; min-height: 44px; font: 900 18px/1 var(--display); letter-spacing: .02em; text-transform: uppercase; }
-.fot li a::after { inset-inline: 0; bottom: 9px; } /* närmare versalerna, som i toppen */
+.fot.in li a::after { inset-inline: 0; bottom: 9px; } /* hela ordet och närmare versalerna. .in behövs för att gå före den delade regeln med menyn */
 .fot :focus-visible { outline-color: var(--orange); } /* svart ring syns inte mot natten */
 /* Staden i landskapet. Den stora logotypen står mellan bergen och skogen och laddas cell för cell när den syns. */
 .scen { position: relative; left: 50%; width: max(100%, 1100px); aspect-ratio: 3600 / 1140; margin-top: 112px; translate: -50% 0; }
