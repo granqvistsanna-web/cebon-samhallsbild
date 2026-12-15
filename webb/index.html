@@ -70,9 +70,9 @@ h3 { font: 600 16px/1.5 var(--body); }
   .stjarnor i:nth-child(4) { animation-duration: 11s; animation-delay: -4s; }
   .sim { transition: opacity .3s, translate .3s cubic-bezier(.2, .75, .15, 1), visibility .3s; }
   @keyframes avbrott { 12% { opacity: .9; } 30% { opacity: .25; } 45%, to { opacity: 1; } }
-  .sim a:is(:hover, :focus-visible) img + img { animation: avbrott .7s ease-out; }
+  .sim .oppna:is(:hover, :focus-visible) img + img { animation: avbrott .7s ease-out; }
   .sim img + img { transition: opacity .4s; }
-  .sim a > svg { transition: scale .25s cubic-bezier(.2, .75, .15, 1), background .25s; }
+  .sim .oppna > svg { transition: scale .25s cubic-bezier(.2, .75, .15, 1), background .25s; }
   @keyframes ladda { 50% { opacity: 1; scale: 1.12; } }
   .hus i { animation: ladda 3.6s ease-in-out infinite; }
   .hus i + i { animation-delay: -1.2s; }
@@ -256,21 +256,31 @@ html:has(.meny[open]) { overflow: hidden; }
    Vid pekning går strömmen i den lilla bilden, och bara skolan med batteri lyser. */
 .sim { position: fixed; z-index: 4; right: 24px; bottom: 24px; border-radius: 16px; background: var(--card); color: var(--paper); box-shadow: 0 0 0 1px #F5F0E533, 0 16px 40px #04141C40; }
 .sim:not(.fram) { visibility: hidden; opacity: 0; translate: 0 16px; }
-.sim a { display: flex; align-items: center; gap: 18px; height: 96px; padding-right: 22px; border-radius: inherit; }
+.sim .oppna { width: 100%; padding-left: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 18px; height: 96px; padding-right: 22px; border-radius: inherit; }
 /* Bilden går ut till kortets kant och tonar in i det */
-.sim a > span:first-child { position: relative; flex: none; overflow: hidden; width: 118px; height: 100%; border-radius: 16px 0 0 16px; -webkit-mask: linear-gradient(90deg, #000 62%, #0000); mask: linear-gradient(90deg, #000 62%, #0000); }
+.sim .oppna > span:first-child { position: relative; flex: none; overflow: hidden; width: 118px; height: 100%; border-radius: 16px 0 0 16px; -webkit-mask: linear-gradient(90deg, #000 62%, #0000); mask: linear-gradient(90deg, #000 62%, #0000); }
 .sim img { width: 100%; height: 100%; object-fit: cover; }
 .sim img + img { position: absolute; inset: 0; opacity: 0; }
-.sim a:is(:hover, :focus-visible) img + img { opacity: 1; }
+.sim .oppna:is(:hover, :focus-visible) img + img { opacity: 1; }
 .sim small { display: block; font-size: 14px; line-height: 20px; color: #C5D8DD; }
 .sim strong { display: block; margin-top: 5px; font: 900 17px/1 var(--display); letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; }
 /* Startknappen. Hela kortet är länken. */
-.sim a > svg { box-sizing: border-box; flex: none; width: 48px; height: 48px; padding: 15px 13px 15px 17px; border-radius: 50%; background: var(--orange); color: var(--svart); }
-.sim a:is(:hover, :focus-visible) > svg { scale: 1.08; background: var(--paper); }
+.sim .oppna > svg { box-sizing: border-box; flex: none; width: 48px; height: 48px; padding: 15px 13px 15px 17px; border-radius: 50%; background: var(--orange); color: var(--svart); }
+.sim .oppna:is(:hover, :focus-visible) > svg { scale: 1.08; background: var(--paper); }
 /* Krysset sitter på hörnet. Ytan att trycka på är 44 px. */
-.sim button { position: absolute; top: -22px; right: -14px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
-.sim button svg { box-sizing: content-box; width: 8px; height: 8px; padding: 8px; border-radius: 50%; background: var(--card); box-shadow: 0 0 0 1px #F5F0E540; }
-.sim button:hover svg { background: var(--paper); color: var(--svart); }
+.sim .bort { position: absolute; top: -22px; right: -14px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.sim .bort svg { box-sizing: content-box; width: 8px; height: 8px; padding: 8px; border-radius: 50%; background: var(--card); box-shadow: 0 0 0 1px #F5F0E540; }
+.sim .bort:hover svg { background: var(--paper); color: var(--svart); }
+/* Dialogen bakom hörnkortet */
+.samhalle { width: min(960px, 100% - 32px); max-width: none; margin: auto; /* nollställningen överst tar bort dialogens centrering */ max-height: calc(100% - 32px); padding: 0; border: 0; border-radius: 16px; overflow: hidden; background: var(--card); color: var(--paper); box-shadow: 0 0 0 1px #F5F0E533, 0 24px 64px #04141C80; }
+.samhalle::backdrop { background: #04141CB3; }
+.samhalle img { box-sizing: content-box; width: 100%; height: auto; padding-top: clamp(40px, 8vw, 96px); background: linear-gradient(#04141C, #0A2B39 45%, var(--ink)); }
+.samhalle div { padding: 28px 32px 32px; }
+.samhalle small { display: inline-block; padding: 6px 12px 5px; border-radius: 32px; background: #F5F0E51A; color: #C5D8DD; font-size: 13px; line-height: 1; }
+.samhalle h2 { margin-top: 14px; }
+.samhalle form button { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: #0B3242CC; color: var(--paper); cursor: pointer; }
+.samhalle form button:hover { background: var(--paper); color: var(--svart); }
+.samhalle :focus-visible { outline-color: var(--orange); }
 .sim :focus-visible { outline-color: var(--orange); outline-offset: 2px; }
 
 @media (max-width: 1180px) {
@@ -314,11 +324,11 @@ html:has(.meny[open]) { overflow: hidden; }
 @media (max-width: 600px) {
   :root { --luft: 80px; }
   .sim { right: 16px; bottom: 16px; }
-  .sim a { gap: 12px; height: 76px; padding-right: 16px; }
-  .sim a > span:first-child { width: 84px; }
+  .sim .oppna { gap: 12px; height: 76px; padding-right: 16px; }
+  .sim .oppna > span:first-child { width: 84px; }
   .sim small { font-size: 13px; line-height: 18px; }
   .sim strong { font-size: 15px; }
-  .sim a > svg { width: 44px; height: 44px; padding: 14px 12px 14px 16px; }
+  .sim .oppna > svg { width: 44px; height: 44px; padding: 14px 12px 14px 16px; }
   .hero { --kort: 310px; }
   .hero::before, .stjarnor { bottom: 300px; }
   .kort { grid-template-columns: 1fr; }
@@ -540,13 +550,19 @@ html:has(.meny[open]) { overflow: hidden; }
 </div>
 
 <aside class="sim" aria-label="Simulering">
-  <a href="https://granqvistsanna-web.github.io/cebon-samhallsbild/">
+  <button type="button" class="oppna" aria-haspopup="dialog">
     <span><img src="img/sim-natt.webp" width="288" height="288" alt="" loading="lazy"><img src="img/sim-avbrott.webp" width="288" height="288" alt="" loading="lazy"></span>
     <span><small>Simulering i 3D</small><strong>Starta strömavbrott</strong></span>
     <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 2v14l13-7z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
-  </a>
-  <button type="button" aria-label="Stäng"><svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M1 1l12 12M13 1L1 13"/></svg></button>
+  </button>
+  <button type="button" class="bort" aria-label="Stäng"><svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M1 1l12 12M13 1L1 13"/></svg></button>
 </aside>
+<!-- Platshållare tills 3D-samhället är klart att visa -->
+<dialog class="samhalle" aria-labelledby="samhalle-rubrik" closedby="any">
+  <img src="img/stad-tat-natt.webp" width="3600" height="1150" alt="En stad med tända fönster i natten" loading="lazy">
+  <div><small>Koncept · WIP</small><h2 id="samhalle-rubrik">Interaktiv samhällsbild i 3D</h2></div>
+  <form method="dialog"><button aria-label="Stäng"><svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M1 1l12 12M13 1L1 13"/></svg></button></form>
+</dialog>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" } }</script>
 <script>
 // Dukarna i toppen: öppnas med mus, tryck eller tangentbord. Esc, klick utanför eller lämnat fokus stänger.
@@ -604,7 +620,10 @@ const sim = document.querySelector('.sim'), fot = document.querySelector('.natt'
 const visaSim = () => sim.classList.toggle('fram', scrollY > hero.offsetHeight - innerHeight / 2 && fot.getBoundingClientRect().top > innerHeight);
 if (sessionStorage.getItem('sim') === 'stangd') sim.remove();
 else { addEventListener('scroll', visaSim, { passive: true }); visaSim(); }
-sim.querySelector('button').addEventListener('click', () => { sessionStorage.setItem('sim', 'stangd'); sim.remove(); });
+const samhalle = document.querySelector('.samhalle');
+sim.querySelector('.oppna').addEventListener('click', () => samhalle.showModal());
+samhalle.addEventListener('click', e => { if (e.target === samhalle) samhalle.close(); }); // klick utanför, för webbläsare utan closedby
+sim.querySelector('.bort').addEventListener('click', () => { sessionStorage.setItem('sim', 'stangd'); sim.remove(); });
 
 // Allt som väntar på att komma in i bild får klassen syns, en gång. Det som syns samtidigt kommer efter varandra.
 const nar = (delar, val) => {
