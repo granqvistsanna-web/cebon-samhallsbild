@@ -149,9 +149,9 @@ html:has(.meny[open]) { overflow: hidden; }
 .kort small { display: block; font: 400 15px/20px var(--body); }
 .kort h2 { margin-top: 4px; font-size: 24px; line-height: 28px; }
 /* Privatpersoner: en låg rad under de två korten, samma blå men mindre plats */
-.kort .privat { grid-column: 1 / -1; height: auto; align-items: center; gap: 24px; padding: 12px 32px 12px 12px; }
+.kort .privat { grid-column: 1 / -1; height: auto; align-items: center; gap: 20px; padding: 14px 32px 14px 24px; }
 .kort .privat::after { margin: 0 0 0 auto; }
-.privat img { flex: none; width: 132px; height: 84px; border-radius: 10px; object-fit: cover; }
+.privat img { flex: none; width: auto; height: 72px; }
 .privat h2 { font-size: 20px; line-height: 24px; }
 
 /* Ingress om lagen */
@@ -288,7 +288,7 @@ html:has(.meny[open]) { overflow: hidden; }
   .hero::before, .stjarnor { bottom: 170px; }
   .kort { margin-top: 48px; gap: 12px; }
   .kort a { padding: 24px; }
-  .kort .privat { padding: 10px 24px 10px 10px; gap: 20px; }
+  .kort .privat { padding: 12px 24px 12px 20px; gap: 16px; }
   .hus { height: 78%; }
   .lag { grid-template-columns: 1fr; }
   .lag p:first-of-type, .guider header p, .kontakt p { font-size: 18px; }
@@ -322,7 +322,7 @@ html:has(.meny[open]) { overflow: hidden; }
   .hero { --kort: 310px; }
   .hero::before, .stjarnor { bottom: 300px; }
   .kort { grid-template-columns: 1fr; }
-  .privat img { width: 88px; height: 64px; }
+  .privat img { height: 60px; }
   .guider ul { grid-template-columns: 1fr; }
   .guider li { display: grid; grid-template-columns: 76px 1fr; column-gap: 20px; min-height: 0; padding: 24px 20px 14px; }
   .guider li img { grid-row: 1 / 6; height: 76px; margin: 0; object-position: 50% 0; }
@@ -408,7 +408,7 @@ html:has(.meny[open]) { overflow: hidden; }
         <div><small>Beredskap för</small><h2>Myndigheter</h2></div>
       </a>
       <a class="privat" href="https://batteriberedskap.cebonsales.workers.dev/#privatpersoner">
-        <img src="img/bostader-dag.webp" width="900" height="585" alt="">
+        <img src="img/powerstation-dag.webp" width="480" height="440" alt="">
         <div><small>Beredskap för</small><h2>Privatpersoner</h2></div>
       </a>
     </div>
